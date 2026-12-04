@@ -3,7 +3,7 @@ import { PAYMENT_METHODS, PROCEDURES, balance, claimEvent, draftClaim, draftInvo
   workOrderOverview, planStatus } from "@kiorly/dental-domain";
 import type { Claim, ClaimEvent, FeeSchedule, Invoice, InvoiceLine, PaymentEvent, TreatmentPlan } from "@kiorly/dental-domain";
 import { emit } from "./outbox.ts";
-import { arr, bad, checkRev, ident, nextCounter, notFound, num, obj, oneOf, row, str } from "./core.ts";
+import { arr, bad, checkRev, dateOnly, ident, nextCounter, notFound, num, obj, oneOf, row, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { postLedger, postMirror } from "@kiorly/vertical-framework";
 
@@ -125,7 +125,7 @@ export function moneyApi(op: Op) {
     const id = ident(i.claimId, "claimId"); const inv = (await row(x.c, "invoices", x.orgId, ident(i.invoiceId, "invoiceId"))).invoice as Invoice;
     const cov = (await x.c.query("select * from coverage where org_id=$1 and patient_ref=$2 and payer_id=$3", [x.orgId, inv.patientRef, ident(i.payerId, "payerId")])).rows[0] as Rec | undefined;
     if (!cov) throw new DomainError("COVERAGE_REQUIRED", "record the patient's coverage with this payer first");
-    if (cov.valid_to && (cov.valid_to as Date).toISOString().slice(0, 10) < x.now.slice(0, 10)) throw new DomainError("COVERAGE_EXPIRED", "the recorded coverage has expired");
+    if (cov.valid_to && dateOnly(cov.valid_to as Date) < x.now.slice(0, 10)) throw new DomainError("COVERAGE_EXPIRED", "the recorded coverage has expired");
     const c = draftClaim(inv, { id, payerId: cov.payer_id, memberId: cov.member_id, ...(cov.policy_no ? { policyNo: cov.policy_no } : {}), ...(i.amountMinor !== undefined ? { amountMinor: num(i.amountMinor, "amountMinor") } : {}), at: x.now });
     await x.c.query("insert into claims(org_id,id,invoice_id,patient_ref,state,claim) values($1,$2,$3,$4,$5,$6)", [x.orgId, id, inv.id, inv.patientRef, c.state.state, JSON.stringify(c)]);
     return clView(await row(x.c, "claims", x.orgId, id));

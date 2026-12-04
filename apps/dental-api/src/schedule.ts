@@ -2,7 +2,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import { RECALL_KINDS, REMINDER_TEXT, appointmentEvent, appointmentReminders, assignChair, bookAppointment, dentistConflicts, dueDateAfter, freeSlots, mayMessage, openRecall, recallEvent } from "@kiorly/dental-domain";
 import type { Appointment, AppointmentEvent, Chair, ChairBooking, PatientProfile, Recall, RecallEvent } from "@kiorly/dental-domain";
 import { emit } from "./outbox.ts";
-import { arr, bad, checkRev, ident, isoDate, notFound, num, oneOf, patientDob, row, str } from "./core.ts";
+import { arr, bad, checkRev, dateOnly, ident, isoDate, notFound, num, oneOf, patientDob, row, str } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { commsModeOf, dentalComms } from "./comms.ts";
 
@@ -131,7 +131,7 @@ export function scheduleApi(d: Deps, op: Op) {
   const recallList = op({ name: "list-recalls", perm: ["dental.view"] }, async (x, i: { status?: string; patientRef?: string; dueBefore?: string }) => {
     const rows = (await x.c.query("select r.*, p.profile->>'fullName' name, p.profile->>'phone' phone, (p.profile->>'messagingOptIn')::boolean opt from recalls r left join patients p on p.org_id=r.org_id and p.patient_ref=r.patient_ref where r.org_id=$1 and ($2::text is null or r.patient_ref=$2) and ($3::date is null or r.due_on <= $3) and ($4::text='all' or r.state in ('DUE','CONTACTED','BOOKED')) order by r.due_on limit 300", [x.orgId, i.patientRef ?? null, i.dueBefore ?? null, i.status ?? "open"])).rows;
     const today = x.now.slice(0, 10);
-    return { recalls: rows.map((r) => ({ ...rcView(r as Rec), patientRef: r.patient_ref, patientName: r.name ?? r.patient_ref, hasPhone: !!r.phone, optedIn: r.opt === true, overdue: (r.state === "DUE" || r.state === "CONTACTED") && (r.due_on as Date).toISOString().slice(0, 10) < today })) };
+    return { recalls: rows.map((r) => ({ ...rcView(r as Rec), patientRef: r.patient_ref, patientName: r.name ?? r.patient_ref, hasPhone: !!r.phone, optedIn: r.opt === true, overdue: (r.state === "DUE" || r.state === "CONTACTED") && dateOnly(r.due_on as Date) < today })) };
   });
   /** Queue a recall reminder for the patient (never sent without an opt-in). The worker below delivers whatever is due. */
   const recallRemind = op({ name: "remind-recall", perm: SCHED, write: true, entity: "reminder" }, async (x, i: Rec) => {

@@ -2,8 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { DomainError } from "@kiorly/vertical-framework";
 import { alertsOf, ageYearsAt, validateProfile } from "@kiorly/dental-domain";
 import type { PatientProfile } from "@kiorly/dental-domain";
-import { bad, checkRev, ident, isoDate, notFound, obj, row, str } from "./core.ts";
-import type { Ctx, Op, Rec } from "./core.ts";
+import { bad, checkRev, dateOnly, ident, isoDate, notFound, obj, row, str } from "./core.ts";
+import type { Ctx, Deps, Op, Rec } from "./core.ts";
+import { identity } from "./identity.ts";
 
 const FD = ["dental.front_desk", "dental.chart", "dental.plan", "dental.admin"];
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -15,21 +16,27 @@ const cleanProfile = (v: unknown): PatientProfile => {
   return p;
 };
 export const patientView = (r: Rec, now: string) => {
-  const dob = (r.dob as Date).toISOString().slice(0, 10); const profile = (r.profile ?? undefined) as PatientProfile | undefined;
+  const dob = dateOnly(r.dob as Date); const profile = (r.profile ?? undefined) as PatientProfile | undefined;
   return { id: r.patient_ref, patientRef: r.patient_ref, dob, age: ageYearsAt(dob, now), ...(profile ? { profile } : {}), alerts: alertsOf(profile), rev: r.profile_rv };
 };
 
-export function patientsApi(op: Op) {
+export function patientsApi(op: Op, d: Deps) {
+  const ident_ = identity(d);
   const registerPatient = op({ name: "register-patient", perm: FD, write: true, entity: "patient" }, async (x, i: Rec) => {
     const ref = ident(i.patientRef, "patientRef"); const dob = isoDate(i.dob, "dob").slice(0, 10);
     if (Date.parse(dob) > Date.parse(x.now)) throw bad("date of birth is in the future");
-    await x.c.query("insert into patients(org_id,patient_ref,dob,profile) values($1,$2,$3,$4)", [x.orgId, ref, dob, i.profile ? JSON.stringify(cleanProfile(i.profile)) : null]);
-    return { id: ref, patientRef: ref };
+    const idn = ident_.prepare(i); const profile = i.profile ? { ...cleanProfile(i.profile), ...(idn.masked ? { nationalIdMasked: idn.masked } : {}) } : (idn.masked ? { nationalIdMasked: idn.masked } : null);
+    const possibleDuplicates = await ident_.duplicates(x.c, x.orgId, { ref, ...(i.profile?.fullName ? { name: String(i.profile.fullName) } : {}), dob, phone: idn.phone, toks: idn.toks }); // E10: warn, never merge
+    await x.c.query("insert into patients(org_id,patient_ref,dob,profile) values($1,$2,$3,$4)", [x.orgId, ref, dob, profile ? JSON.stringify(profile) : null]);
+    await ident_.saveTokens(x.c, x.orgId, ref, idn.toks);
+    return { id: ref, patientRef: ref, possibleDuplicates };
   });
   const updateProfile = op({ name: "update-patient-profile", perm: FD, write: true, entity: "patient" }, async (x, i: Rec) => {
     const ref = ident(i.patientRef, "patientRef"); const r = await row(x.c, "patients", x.orgId, ref, true);
     if (i.expectedRev !== undefined && i.expectedRev !== r.profile_rv) throw new DomainError("VERSION_CONFLICT", `expected revision ${String(i.expectedRev)}, record is at ${String(r.profile_rv)}`);
-    await x.c.query("update patients set profile=$3, profile_rv=profile_rv+1 where org_id=$1 and patient_ref=$2", [x.orgId, ref, JSON.stringify(cleanProfile(i.profile))]);
+    const next = { ...cleanProfile(i.profile), ...(r.profile?.nationalIdMasked ? { nationalIdMasked: r.profile.nationalIdMasked } : {}) }; // the masked id is kept (the raw one was never stored)
+    await x.c.query("update patients set profile=$3, profile_rv=profile_rv+1 where org_id=$1 and patient_ref=$2", [x.orgId, ref, JSON.stringify(next)]);
+    const toks = ident_.tokens({ phone: next.phone ?? null }); await x.c.query("delete from patient_identity_tokens where org_id=$1 and patient_ref=$2 and purpose='mobile'", [x.orgId, ref]); await ident_.saveTokens(x.c, x.orgId, ref, toks); // E10: phone token follows the profile
     return { ...patientView(await row(x.c, "patients", x.orgId, ref), x.now) };
   });
   const getPatient = op({ name: "get-patient", perm: ["dental.view"], audit: true, entity: "patient" }, async (x, i: { patientRef: string }) => patientView(await row(x.c, "patients", x.orgId, i.patientRef), x.now));
@@ -52,7 +59,7 @@ export function patientsApi(op: Op) {
     const [bal] = await q("select coalesce(sum((select coalesce(sum((l->>'qty')::int*(l->>'unitMinor')::int-(l->>'discountMinor')::int),0) from jsonb_array_elements(invoice->'lines') l) - (select coalesce(sum(case when r->>'kind'='PAYMENT' then (r->>'amountMinor')::int else -(r->>'amountMinor')::int end),0) from jsonb_array_elements(invoice->'receipts') r)),0)::int as due from invoices where org_id=$1 and patient_ref=$2 and status='ISSUED'");
     const [counts] = await q("select (select count(*) from attachments where org_id=$1 and patient_ref=$2 and archived_at is null)::int attachments, (select count(*) from consents where org_id=$1 and patient_ref=$2 and not withdrawn)::int consents, (select count(*) from notes where org_id=$1 and patient_ref=$2)::int notes");
     return { patient: p, latestExam: exam ?? null, latestPerio: perio ?? null, plans: plans.map((r) => ({ id: r.id, state: r.clinical_state })), upcoming: appts.map((r) => ({ id: r.id, state: r.state, start: (r.starts_at as Date).toISOString(), chairId: r.chair_id })),
-      recalls: recalls.map((r) => ({ id: r.id, kind: r.kind, dueOn: (r.due_on as Date).toISOString().slice(0, 10), state: r.state })), balanceDueMinor: bal?.due ?? 0, counts };
+      recalls: recalls.map((r) => ({ id: r.id, kind: r.kind, dueOn: dateOnly(r.due_on as Date), state: r.state })), balanceDueMinor: bal?.due ?? 0, counts };
   });
 
   // ---- patient app link: staff issue a one-time code, the patient enters it in the Kiorex app, the platform redeems it with its service token
