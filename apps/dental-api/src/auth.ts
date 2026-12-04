@@ -8,6 +8,8 @@ export interface Principal {
   credentialStatus?: "VERIFIED" | "UNVERIFIED" | "EXPIRED" | "SUSPENDED";
   /** PATIENT tokens only: the practice's patient reference this token speaks for (set by the identity engine, never by a request body). A patient token reaches only /v1/me/ routes. */
   patientRef?: string;
+  /** Set only by the server for a signed Kiorex `/vertical/v1` call (vertical.ts): Kiorex has verified the patient, so no Dental account link is needed. */
+  via?: "KIOREX_VERTICAL";
 }
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
@@ -31,6 +33,7 @@ export class TokenService {
     let claims: Principal & { exp: number };
     try { claims = JSON.parse(Buffer.from(body, "base64url").toString()); } catch { throw new DomainError("UNAUTHENTICATED", "malformed token"); }
     if (!claims.userId || !claims.orgId || !(claims.exp * 1000 > nowMs)) throw new DomainError("UNAUTHENTICATED", "token expired or incomplete");
+    delete claims.via; // only a signed /vertical/v1 call (vertical.ts) sets this marker, never a bearer token
     return claims;
   }
 }

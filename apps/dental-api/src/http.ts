@@ -366,6 +366,12 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
         if (opts.metricsToken ? tok !== opts.metricsToken : !loopback(req.socket.remoteAddress)) return send(res, 403, { error: "FORBIDDEN", code: "FORBIDDEN" });
         res.writeHead(200, { "content-type": "text/plain; version=0.0.4", "cache-control": "no-store" }); return res.end(metrics.render(await (opts.scrapeGauges?.() ?? Promise.resolve({}))));
       }
+      if (url.pathname.startsWith("/vertical/v1/")) { // contracts 1.57.0 (KVF router, vertical.ts): signed over the raw bytes, answered in the contract's own error shape
+        const chunks: Buffer[] = []; let size = 0;
+        for await (const ch of req) { size += (ch as Buffer).length; if (size > 2 * 1024 * 1024) return send(res, 413, { code: "TOO_LARGE", message: "body too large" }); chunks.push(ch as Buffer); }
+        const out = await app.verticalRequest({ method: req.method ?? "GET", path: url.pathname.slice("/vertical/v1".length), query: url.searchParams, headers: req.headers, rawBody: Buffer.concat(chunks).toString() });
+        return send(res, out.status, out.body);
+      }
       const route = routes.find((x) => x.method === req.method && x.re.test(url.pathname));
       if (!route) { code = 404; return send(res, 404, { error: "NOT_FOUND", code: "NOT_FOUND" }); }
       pattern = route.path;

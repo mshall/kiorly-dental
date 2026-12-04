@@ -14,6 +14,10 @@ const dayBounds = (date: string, tz: string, startH: number, endH: number) => {
   const at = (h: number) => { const probe = Date.parse(`${date}T${String(h % 24).padStart(2, "0")}:00:00Z`); return probe - off(probe - off(probe)); };
   return { start: new Date(at(startH)).toISOString(), end: new Date(endH === 24 ? at(0) + 86_400_000 : at(endH)).toISOString() };
 };
+/** Choosing one option closes the others of its decision: a presented sibling is DECLINED, a draft one CANCELLED (each through the plan state machine). */
+export async function closeSiblingOptions(x: Ctx, group: string, keepId: string): Promise<void> {
+  for (const s of (await x.c.query("select id, plan from plans where org_id=$1 and option_group=$2 and id<>$3 and clinical_state in ('DRAFT','PRESENTED')", [x.orgId, group, keepId])).rows) { const sp = s.plan as TreatmentPlan; const ev = sp.clinical.state === "PRESENTED" ? "decline" : "cancel"; const n = { ...sp, clinical: applyEvent({ name: "dental-treatment-plan", initial: "DRAFT", terminal: [], transitions: { DRAFT: { cancel: "CANCELLED" }, PRESENTED: { decline: "DECLINED" } } }, sp.clinical, ev, { key: `${x.key}:${s.id}`, actor: "system", at: x.now }).entity }; await x.c.query("update plans set plan=$3, clinical_state=$4, rv=rv+1 where org_id=$1 and id=$2", [x.orgId, s.id, JSON.stringify(n), n.clinical.state]); }
+}
 async function prices(x: Ctx): Promise<PriceList> { const r = await x.c.query("select value from config where org_id=$1 and key='price_list' order by version desc limit 1", [x.orgId]); return r.rowCount ? r.rows[0].value : { currency: (await x.cfg()).currency, pricesMinor: {} }; }
 async function downtime(x: Ctx) { return (await vr.list(x.c, x.orgId, "downtime", { state: "OPEN" })).map((r) => ({ chairId: r.data.resourceRef as string, start: r.data.startsAt as string, end: (r.data.endsAt as string | undefined) ?? "2999-01-01T00:00:00.000Z" })); }
 
@@ -170,7 +174,7 @@ export function clinicalWcApi(op: Op) {
     if (!consentSupports(c as ConsentRecord, ref, { planId: plan.id }).ok) throw new DomainError("CONSENT_REQUIRED", "consent");
     const a = acceptPlan(plan, { by: "PATIENT", consentRef: cid, patientIsMinor: false }, { key: x.key, actor: `patient:${user}`, at: x.now });
     await x.c.query("update plans set plan=$3, clinical_state=$4, rv=rv+1 where org_id=$1 and id=$2", [x.orgId, plan.id, JSON.stringify(a), a.clinical.state]);
-    if (pr.option_group) for (const s of (await x.c.query("select id, plan from plans where org_id=$1 and option_group=$2 and id<>$3 and clinical_state in ('DRAFT','PRESENTED')", [x.orgId, pr.option_group, plan.id])).rows) { const sp = s.plan as TreatmentPlan; const ev = sp.clinical.state === "PRESENTED" ? "decline" : "cancel"; const n = { ...sp, clinical: applyEvent({ name: "dental-treatment-plan", initial: "DRAFT", terminal: [], transitions: { DRAFT: { cancel: "CANCELLED" }, PRESENTED: { decline: "DECLINED" } } }, sp.clinical, ev, { key: `${x.key}:${s.id}`, actor: "system", at: x.now }).entity }; await x.c.query("update plans set plan=$3, clinical_state=$4, rv=rv+1 where org_id=$1 and id=$2", [x.orgId, s.id, JSON.stringify(n), n.clinical.state]); }
+    if (pr.option_group) await closeSiblingOptions(x, pr.option_group, plan.id);
     await emit(x.c, x.orgId, "DentalTreatmentPlanAccepted", { planId: a.id, patientRef: ref, version: a.version, acceptedDigest: a.acceptedDigest, acceptedAt: x.now }, `DentalTreatmentPlanAccepted:${a.id}:${a.version}`, x.now);
     return { id: plan.id, state: a.clinical.state, consentId: cid };
   });
