@@ -1,0 +1,33 @@
+# Kiorly Pay threat 5 (checkout script integrity) for the Dental staff web app.
+# Static: no inline script, handler or third-party script in the shipped pages, and the API and container policies stay strict.
+# Browser: the built app under its real policy in Chromium (zero violations, injected code blocked), on a throwaway PostgreSQL service. No deploy.
+name: checkout-integrity
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  csp:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      KD_TEST_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
+      KX_REQUIRE_BROWSER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm i --no-save --no-audit --no-fund playwright@1.65.1 && npx playwright install --with-deps chromium   # browser tooling only for this job
+      - name: Static checks (pages, policies)
+        run: node --test test/checkout-integrity.test.ts
+      - name: Dental in a real browser
+        run: node --test test/web-csp.e2e.test.ts
+        working-directory: apps/dental-api

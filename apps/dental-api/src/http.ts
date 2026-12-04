@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Metrics } from "./metrics.ts";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { DomainError } from "@kiorly/vertical-framework";
@@ -253,13 +254,18 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
     throw new DomainError("BAD_REQUEST", "body must be a JSON object");
   };
   const WEB = resolve(opts.webRoot ?? join(import.meta.dirname, "../../dental-web/public"));
+  // The shared Kiorly staff design system (kiorly-ui.css, theme.js, passport-pkce.js, fonts/) is not copied into this repository: it ships in the versioned
+  // @kiorly/vertical-framework package (web/) and is served from there; a file of the same name under WEB would win (none exists, test/kiorly-ui-shared).
+  const SHARED = resolve(fileURLToPath(new URL("./web", import.meta.resolve("@kiorly/vertical-framework/package.json"))));
+  const SHARED_FILES = /^(kiorly-ui\.css|theme\.js|passport-pkce\.js|fonts\/[a-z0-9.-]+\.woff2)$/;
   const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon", ".woff2": "font/woff2" };
   const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   /** Static workspace: GET /app/* only, traversal-safe, strict CSP (no inline script, no third-party origins). */
   const serveStatic = async (pathname: string, res: ServerResponse) => {
     const rel = pathname === "/app" || pathname === "/app/" ? "index.html" : pathname.slice("/app/".length);
-    const file = resolve(WEB, normalize(rel));
-    if (!file.startsWith(WEB + "/") || !MIME[extname(file)]) return send(res, 404, { error: "NOT_FOUND", code: "NOT_FOUND" });
+    const base = SHARED_FILES.test(rel) ? SHARED : WEB;
+    const file = resolve(base, normalize(rel));
+    if (!file.startsWith(base + "/") || !MIME[extname(file)]) return send(res, 404, { error: "NOT_FOUND", code: "NOT_FOUND" });
     let data: Buffer; try { data = await readFile(file); } catch { return send(res, 404, { error: "NOT_FOUND", code: "NOT_FOUND" }); }
     res.writeHead(200, { "content-type": MIME[extname(file)]!, "cache-control": "no-store", "content-security-policy": CSP, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "permissions-policy": "camera=(), microphone=(), geolocation=()" }); res.end(data);
   };

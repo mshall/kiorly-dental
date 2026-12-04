@@ -1,10 +1,20 @@
-# kiorly-radiology dental-web production image (static staff web). Build from the repository root:
-#   docker build -f apps/dental-web/Dockerfile -t dental-web .
+# kiorly-dental staff web production image (static staff web). Build from the repository root:
+#   docker build -f apps/dental-web/Dockerfile -t kiorly-dental-web .
+# The shared Kiorly design system (kiorly-ui.css, theme.js, passport-pkce.js, fonts/) comes from the pinned @kiorly/vertical-framework package, not a copy.
 # Non-root nginx (uid 101) on port 8080. Serves apps/dental-web/public at /app/ with the CSP the API's own static handler sends, and proxies every other path
 # to $API_UPSTREAM (default dental-api:4700) so the UI and API share one origin. Probe: GET /web-healthz (the API's /healthz and /readyz pass through).
+FROM node:24-bookworm-slim AS shared
+WORKDIR /repo
+COPY package.json package-lock.json ./
+COPY packages/dental-domain/package.json packages/dental-domain/
+COPY apps/dental-api/package.json apps/dental-api/
+COPY vendor ./vendor
+RUN npm ci --omit=dev --ignore-scripts
+
 FROM nginxinc/nginx-unprivileged:1.27.5-alpine
 COPY ops/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY apps/dental-web/public /usr/share/nginx/html/app
+COPY --from=shared /repo/node_modules/@kiorly/vertical-framework/web /usr/share/nginx/html/app
 ENV API_UPSTREAM=dental-api:4700
 ENV WEB_CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 # Only the two variables above are substituted; nginx's own $uri, $host and similar are left alone.

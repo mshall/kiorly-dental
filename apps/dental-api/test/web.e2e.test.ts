@@ -12,7 +12,7 @@ import type { World, Site } from "./helpers.ts";
  */
 const here = new URL(".", import.meta.url).pathname; const req = createRequire(here);
 const find = (c: string[]) => c.find((p) => existsSync(p));
-const AXE = find([process.env.AXE_CORE_PATH ?? "", `${here}../../../../../kiorly-lab/node_modules/axe-core/axe.min.js`, `${here}../../../../../kiorex-platform/node_modules/axe-core/axe.min.js`, `${here}../../../node_modules/axe-core/axe.min.js`, `${here}../../../../kiorly-radiology/node_modules/axe-core/axe.min.js`].filter(Boolean));
+const AXE = find([process.env.AXE_CORE_PATH ?? "", `${here}../../../../../kiorly-lab/node_modules/axe-core/axe.min.js`, `${here}../../../../../kiorex-platform/node_modules/axe-core/axe.min.js`, `${here}../../../node_modules/axe-core/axe.min.js`, `${here}../../../../kiorex-platform/node_modules/axe-core/axe.min.js`, `${here}../../../../kiorly-lab/node_modules/axe-core/axe.min.js`].filter(Boolean));
 let pw: any = null; for (const p of ["playwright", `${here}../../../../../node_modules/playwright`, `${here}../../../../node_modules/playwright`]) { try { pw = req(p); break; } catch { /* next */ } }
 let w: World; let browser: any; let base = ""; let s: Site; let token = ""; let ready = false;
 

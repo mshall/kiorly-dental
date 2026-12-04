@@ -1,18 +1,12 @@
-# kiorly-radiology dental-api production image. Build from the repository root:
-#   docker build -f apps/dental-api/Dockerfile -t dental-api .
-# Node runs the TypeScript sources directly (type stripping, Node 24); the vendored @kiorex tarballs ship compiled JS.
+# kiorly-dental API production image. Build from the repository root:
+#   docker build -f apps/dental-api/Dockerfile -t kiorly-dental-api .
+# Node runs the TypeScript sources directly (type stripping, Node 24); the vendored tarballs (@kiorex/*, @kiorly/vertical-framework) ship compiled JS.
 # The image contains no web assets: the staff web is its own image (apps/dental-web/Dockerfile) that serves /app and proxies the API on the same origin.
 # Boot: migrations run on start (Db.migrate, additive SQL files in ./migrations), then the HTTP server listens on $PORT (4700). Probes: GET /healthz, GET /readyz.
 FROM node:24-bookworm-slim AS deps
 WORKDIR /repo
 COPY package.json package-lock.json ./
-COPY packages/vertical-framework/package.json packages/vertical-framework/
-COPY packages/radiology-domain/package.json packages/radiology-domain/
 COPY packages/dental-domain/package.json packages/dental-domain/
-COPY packages/edge-gateway/package.json packages/edge-gateway/
-COPY packages/interop-fhir/package.json packages/interop-fhir/
-COPY packages/adapters/package.json packages/adapters/
-COPY apps/api/package.json apps/api/
 COPY apps/dental-api/package.json apps/dental-api/
 COPY vendor ./vendor
 RUN npm ci --omit=dev --ignore-scripts
