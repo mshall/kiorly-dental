@@ -10,7 +10,7 @@ import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
 import { ledgerExport, requestStats, xlsxWriter } from "@kiorex/engines";
 
-const STATUS: Record<string, number> = { PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
+const STATUS: Record<string, number> = { LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
   BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
   VERSION_CONFLICT: 409, SLOT_UNAVAILABLE: 409, DUPLICATE: 409, INVALID_TRANSITION: 409, TERMINAL_STATE: 409, SIGNED_IMMUTABLE: 409, BASE_NOT_SIGNED: 409, CANNOT_START: 409,
   DISINFECTION_REQUIRED: 409, PACK_NOT_RELEASED: 409, PACK_EXPIRED: 409, PACK_ALREADY_USED: 409, PACK_RECALLED: 409, CYCLE_MISMATCH: 409, NO_POLICY_CONFIGURED: 409, BI_ALREADY_RECORDED: 409,
@@ -247,6 +247,12 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   r("/v1/attachments/:id/annotations", ({ p, params }) => wc.listAnnotations(p, { attachmentId: params[0]! } as never));
   r("/v1/patients/:ref/photo-compare", ({ p, params, query }) => wc.photoCompare(p, { ...q(query), patientRef: params[0] } as never));
   r("/v1/imaging/studies/:uid/viewer-link", ({ p, params }) => wc.viewerLink(p, { studyUid: params[0]! } as never));
+  // S04 pay-by-link (flag dental.kiorly_pay, OFF until live payments open): staff create, list, revoke; the payer opens the link and starts the payment
+  w("/v1/invoices/:id/pay-links", ({ p, params, body, key }) => app.payLinkCreate(p, { ...body, invoiceId: params[0] }, key));
+  r("/v1/invoices/:id/pay-links", ({ p, params }) => app.payLinkList(p, { invoiceId: params[0]! }));
+  w("/v1/pay-links/:id/revoke", ({ p, params, body, key }) => app.payLinkRevoke(p, { ...body, linkId: params[0] }, key));
+  add("GET", "/v1/public/pay-links/:org/:token", ({ params }) => app.payLinkShow(params[0]!, params[1]!), { auth: false, read: true });
+  add("POST", "/v1/public/pay-links/:org/:token/start", ({ params, body }) => app.payLinkStart(params[0]!, params[1]!, body ?? {}), { auth: false, read: true });
   // S17 sealed documents: issue (records the hash under a verification code), download the PDF, public check of a code (no patient data)
   w("/v1/documents", ({ p, body, key }) => app.docIssue(p, body, key));
   r("/v1/documents/:code/pdf", async ({ p, params }): Promise<RawReply> => { const o = await app.docPdf(p, { code: params[0]! }); return { __raw: true, headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${o.filename}"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" }, body: o.bytes }; });

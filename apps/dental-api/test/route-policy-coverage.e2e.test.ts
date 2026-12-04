@@ -21,6 +21,8 @@ const PUBLIC: Record<string, string> = {
   "POST /v1/auth/passport": "the Passport code exchange (mounted only when Passport sign-in is wired): the ID token is verified server-side and only invited staff get a session",
   "GET /v1/public/referrals/:org/:link": "S21 referrer view: needs the link secret (hash compared in constant time), consent-bound, expiring, revocable; no staff notes",
   "GET /v1/public/documents/:org/:code": "S17 document check: answers only valid or not, the document type, issue time and content hash for a 10-character random code; no patient data or amounts",
+  "GET /v1/public/pay-links/:org/:token": "S04 pay-by-link: needs the link's random secret (hash compared in constant time), active and unexpired, Kiorly Pay on; answers only practice, invoice number and amount due",
+  "POST /v1/public/pay-links/:org/:token/start": "S04 pay-by-link: same link checks, then the Kiorly Pay patient flow for that one invoice (idempotent by attemptKey); OFF while dental.kiorly_pay is off",
   "POST /v1/public/checkin/:org": "S23 QR self check-in: needs a signed, expiring token bound to the organisation, branch and visit; answers only the last four characters of the visit",
   "GET /v1/auth/dev-orgs": "development and simulated mode only (devLogin option), not mounted in production", "POST /v1/auth/dev-login": "development and simulated mode only, not mounted in production",
 };

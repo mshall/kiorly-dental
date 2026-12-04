@@ -91,6 +91,20 @@ test("D01 calendar in the browser: drag a visit to a later time on the same chai
   assert.deepEqual(problems, []); await bc.close();
 });
 
+test("S04 pay-by-link page in the browser: an invalid link says so; a real link shows only the practice, invoice and amount due; axe-clean, no CSP error", async (ctx) => {
+  if (!ready) return ctx.skip("browser tooling not available");
+  await w.db.system((c) => c.query("insert into flag_state(org_id,key,enabled,updated_by,gate_evidence) values($1,'dental.kiorly_pay',true,'test','G-test') on conflict (org_id,key) do update set enabled=true", [s.orgId]));
+  const l = ok(await w.call({ ...who.viewer(s.orgId), permissions: ["dental.view", "dental.billing.view", "dental.billing.manage"] }, "POST", "/v1/invoices/inv-ui/pay-links", {}));
+  const { page, problems, ctx: bc } = await open({ lang: "ar", scheme: "light", w: 375, h: 780 });
+  await page.goto(`${base}/app/pay.html#nobody/aaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbb`); await page.waitForFunction(() => document.querySelector("#status")?.textContent?.includes("غير صالح"));
+  problems.length = 0; // the browser logs the deliberate 404 of the invalid link
+  await page.goto(`${base}/app/pay.html#${l.url.split("#")[1]}`); await page.reload(); await page.waitForSelector("#box:not([hidden]) dl");
+  const txt = await page.locator("#box").innerText(); assert.ok(!txt.includes("مريض تجريبي"), "no patient name on the payment page"); assert.equal(await page.evaluate(() => document.documentElement.dir), "rtl");
+  assert.deepEqual(await axe(page, "/pay.html"), []); assert.equal(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth + 1), true);
+  await w.db.system((c) => c.query("update flag_state set enabled=false where org_id=$1 and key='dental.kiorly_pay'", [s.orgId]));
+  assert.deepEqual(problems, []); await bc.close();
+});
+
 for (const lang of ["en", "ar"] as const) for (const scheme of ["light", "dark"] as const) for (const [name, vw, vh] of [["desktop", 1280, 900], ["phone", 375, 780]] as const) {
   test(`axe (WCAG 2.2 A/AA + best practice), strict CSP and no horizontal scroll: ${lang} ${scheme} ${name}`, async (ctx) => {
     if (!ready) return ctx.skip("browser tooling not available");
