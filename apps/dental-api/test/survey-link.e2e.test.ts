@@ -45,8 +45,8 @@ test("the score comes back signed: recorded once (same responseId replays, anoth
   assert.equal((await respond(inv.surveyRef, { ...body, patientName: "x" })).status, 400, "only the contract's fields");
   assert.equal((await respond(inv.surveyRef, { ...body, nps: 11 })).status, 400);
   assert.equal((await respond("sv-unknown-ref", body)).status, 404);
-  const r = await respond(inv.surveyRef, body); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.lowScore, true);
-  const rep = await respond(inv.surveyRef, body); assert.equal(rep.status, 200); assert.deepEqual(rep.body, r.body, "the same responseId replays the first answer");
+  const r = await respond(inv.surveyRef, body); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.deepEqual(r.body, { recorded: true, replayed: false });
+  const rep = await respond(inv.surveyRef, body); assert.equal(rep.status, 200); assert.deepEqual(rep.body, { recorded: true, replayed: true }, "the same responseId replays");
   const again = await respond(inv.surveyRef, { ...body, responseId: "resp-0002-xyz" }); assert.equal(again.status, 409); assert.equal(again.body.code, "ALREADY_ANSWERED");
   const sum = ok(await w.call(who.admin(S.orgId), "GET", "/v1/feedback/summary")); assert.equal(sum.responses, 1); assert.equal(sum.complaints.length, 1);
   const bad = await fetch(`${w.base}/vertical/v1/surveys/${inv.surveyRef}/responses`, { method: "POST", headers: { "content-type": "application/json", "X-Kiorly-Org-Ref": S.orgId }, body: JSON.stringify(body) }); assert.equal(bad.status, 401, "unsigned");

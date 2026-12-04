@@ -29,7 +29,7 @@ const NAMES: Record<string, [string, string]> = {
 const FORM_KIND: Record<string, FormDue["kind"]> = { INTAKE: "INTAKE", MEDICAL_HISTORY: "INTAKE", QUESTIONNAIRE: "QUESTIONNAIRE", CONSENT: "CONSENT" };
 const PLAN_STATE: Record<string, "PRESENTED" | "ACCEPTED" | "IN_PROGRESS" | "COMPLETED"> = { PRESENTED: "PRESENTED", ACCEPTED: "ACCEPTED", IN_PROGRESS: "IN_PROGRESS", COMPLETED: "COMPLETED" };
 /** Flag per route family Dental serves; programmes and the family portal are not Dental's (those routes answer ROUTE_NOT_SERVED before any flag). */
-const FLAG: Partial<Record<string, string>> = { online_booking: "dental.online_booking", digital_forms: "dental.digital_forms", insurance_claims: "dental.insurance_claims", plans: "dental.patient_app" };
+const FLAG: Partial<Record<string, string>> = { feedback: "dental.feedback", online_booking: "dental.online_booking", digital_forms: "dental.digital_forms", insurance_claims: "dental.insurance_claims", plans: "dental.patient_app" };
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const header = (h: VerticalRequest["headers"], n: string) => { for (const [k, v] of Object.entries(h)) if (k.toLowerCase() === n) return String(Array.isArray(v) ? v[0] : v ?? ""); return ""; };
 
@@ -164,27 +164,17 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
         return (await c.query("select plan from plans where org_id=$1 and patient_ref=$2 and clinical_state in ('PRESENTED','ACCEPTED','IN_PROGRESS','COMPLETED') order by created_at desc limit 50", [orgRef, patientRef])).rows.map((r) => planView(r.plan as TreatmentPlan, prices, w));
       });
     },
+    /** contracts 1.63.0 (KVF 1.6.0 route): the 0-10 score from the Kiorex review form, recorded as the visit's feedback; the same responseId replays. */
+    async recordSurveyResponse(orgRef, surveyRef, r, caller) {
+      const sv = await d.db.tenant(orgRef, async (c) => (await c.query("select state, data from vertical_records where org_id=$1 and kind='survey' and id=$2", [orgRef, surveyRef])).rows[0]);
+      if (sv?.state === "ANSWERED" && sv.data.responseId === r.responseId) return { recorded: true, replayed: true };
+      await px.surveyResponse(svc(orgRef, caller.clientKey), { surveyRef, responseId: r.responseId, nps: r.nps, ...(r.comment ? { comment: r.comment } : {}), answeredAt: new Date(r.answeredAt).toISOString() }, `kxv-survey:${r.responseId}`);
+      return { recorded: true, replayed: false };
+    },
     async acceptPlan(orgRef, planRef, body, caller) {
       if (!Number.isInteger(body.planVersion) || typeof body.estimateSha256 !== "string" || !/^[a-f0-9]{64}$/.test(body.estimateSha256) || typeof body.acceptedAt !== "string") throw new DomainError("INVALID_INPUT", "planVersion, estimateSha256 and acceptedAt are required");
       return accept(svc(orgRef, caller.clientKey), { planRef, planVersion: body.planVersion, estimateSha256: body.estimateSha256, acceptedAt: body.acceptedAt, ...(body.patientRef !== undefined ? { patientRef: body.patientRef } : {}) }, `kxv-accept:${planRef}:${body.planVersion}`);
     },
   };
-  /**
-   * contracts 1.63.0 POST /surveys/{surveyRef}/responses (not yet in the KVF 1.5.0 router, so bound here with the router's own rules: signature, organisation
-   * header, reach, the product's feedback flag, the contract's error shape). The body is exactly {responseId, nps 0-10, comment?, answeredAt}.
-   */
-  async function surveyResponse(r: VerticalRequest, surveyRef: string): Promise<{ status: number; body: unknown }> {
-    const err = (status: number, code: string, message: string, extra: Rec = {}) => ({ status, body: { code, message, ...extra } });
-    let caller; try { caller = await ports.authenticate(r); } catch { return err(401, "UNAUTHENTICATED", "the request signature does not verify"); }
-    const orgRef = header(r.headers, "x-kiorly-org-ref"); if (!/^[A-Za-z0-9_.:-]{1,80}$/.test(orgRef)) return err(400, "INVALID_INPUT", "X-Kiorly-Org-Ref is required");
-    if (!(await ports.reach(caller, orgRef))) return err(403, "ORG_NOT_REACHABLE", "this client may not reach that organisation");
-    if (!(await ports.featureOn(orgRef, "dental.feedback"))) return err(403, "FEATURE_DISABLED", "dental.feedback is off for this organisation", { key: "dental.feedback", scope: "org" });
-    let b: Rec; try { b = JSON.parse(r.rawBody || ""); if (!b || typeof b !== "object" || Array.isArray(b)) throw new Error(); } catch { return err(400, "INVALID_INPUT", "the body must be a JSON object"); }
-    const extra = Object.keys(b).filter((k) => !["responseId", "nps", "comment", "answeredAt"].includes(k));
-    if (extra.length || typeof b.responseId !== "string" || !/^[A-Za-z0-9_.:~-]{8,64}$/.test(b.responseId) || !Number.isInteger(b.nps) || b.nps < 0 || b.nps > 10 || (b.comment !== undefined && (typeof b.comment !== "string" || b.comment.length > 1000)) || typeof b.answeredAt !== "string" || !(Date.parse(b.answeredAt) > 0))
-      return err(400, "INVALID_INPUT", "responseId, nps (0-10), answeredAt and an optional comment of up to 1000 characters are required");
-    try { return { status: 200, body: await px.surveyResponse(svc(orgRef, caller.clientKey), { surveyRef, responseId: b.responseId, nps: b.nps, ...(b.comment?.trim() ? { comment: b.comment } : {}), answeredAt: new Date(b.answeredAt).toISOString() }, `kxv-survey:${b.responseId}`) }; }
-    catch (e) { const code = (e as { code?: string }).code; if (e instanceof DomainError || (code && /^[A-Z_]+$/.test(code))) return err(({ NOT_FOUND: 404, ALREADY_ANSWERED: 409, FEATURE_DISABLED: 403, FEEDBACK_INVALID: 400, BAD_REQUEST: 400 } as Record<string, number>)[code!] ?? 409, code!, (e as Error).message); return err(500, "INTERNAL", "unexpected error"); }
-  }
-  return { verticalRequest: (r: VerticalRequest) => { const m = /^\/surveys\/([A-Za-z0-9_.:~-]{1,64})\/responses\/?$/.exec(r.path); return r.method.toUpperCase() === "POST" && m ? surveyResponse(r, m[1]!) : handleVerticalRequest(r, ports); } };
+  return { verticalRequest: (r: VerticalRequest) => handleVerticalRequest(r, ports) };
 }
