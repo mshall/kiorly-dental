@@ -6,7 +6,7 @@ import { createHash, createHmac, randomBytes } from "node:crypto";
 import { INTAKE_PATH, enrolmentIdOf, newIntakeNonce, signIntakeRequest } from "@kiorex/contracts";
 import { providerOnboarding } from "@kiorex/engines";
 import { DomainError } from "@kiorly/vertical-framework";
-import type { Deps, Op, Rec } from "./core.ts";
+import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { canRequest, computeDentalSteps, progressPct, type ConnectStatus, type ConnectStep } from "./kiorex-connect.logic.ts";
 
 function dentalProviderPolicy(input: { market?: string; status: ConnectStatus; termsAccepted: boolean; licenceRecorded: boolean }) {
@@ -69,13 +69,17 @@ export function kiorexConnectApi(d: Deps, op: Op) {
     const r = await c.query("select value from config where org_id=$1 and key=$2 order by version desc limit 1", [orgId, CFG_KEY]);
     return (r.rows[0]?.value as Doc | undefined) ?? { status: "STANDALONE" };
   };
-  const save = op({ name: "kiorex-connect-save", perm: ["dental.admin"], write: true, admin: true, entity: "kiorex-connect" }, async (x, next: Doc) => {
+  /**
+   * D-0 fix (verification 2026-12-04): writes save and read back INSIDE the calling op's transaction. Before, each write op called `save` as a second op,
+   * which opened a new pooled transaction and waited on the same `cmd:<org>:<key>` advisory lock the caller held: every Connect write deadlocked.
+   */
+  const save = async (x: Ctx, next: Doc): Promise<Doc> => {
     const ver = ((await x.c.query("select coalesce(max(version),0)::int v from config where org_id=$1 and key=$2 and layer='ORGANIZATION'", [x.orgId, CFG_KEY])).rows[0].v as number) + 1;
     await x.c.query("insert into config(org_id,key,layer,version,value,created_by,reason) values($1,$2,'ORGANIZATION',$3,$4,$5,$6)", [x.orgId, CFG_KEY, ver, JSON.stringify(next), x.p.userId, "kiorex_connect"]);
     return next;
-  });
+  };
 
-  const get = op({ name: "kiorex-connect-get", perm: ["dental.admin"] }, async (x) => {
+  const viewOf = async (x: Ctx) => {
     const doc = await load(x.c, x.orgId);
     const status: ConnectStatus = x.org.kiorex === "CONNECTED" && !doc.request ? "APPROVED" : doc.status;
     const chairs = Number((await x.c.query("select count(*)::int n from chairs where org_id=$1 and status='ACTIVE'", [x.orgId])).rows[0]?.n ?? 0);
@@ -110,13 +114,14 @@ export function kiorexConnectApi(d: Deps, op: Op) {
         licenceRecorded: !!doc.licenceRecorded,
       }),
     };
-  });
+  };
+  const get = op({ name: "kiorex-connect-get", perm: ["dental.admin"] }, async (x) => viewOf(x));
 
   const acceptTerms = op({ name: "kiorex-connect-terms", perm: ["dental.admin"], write: true, admin: true, entity: "kiorex-connect" }, async (x, i: Rec) => {
     if (String(i.version ?? "") !== TERMS) throw new DomainError("BAD_REQUEST", "Reload: terms version changed");
     const doc = await load(x.c, x.orgId);
-    await save(x.p, { ...doc, status: doc.status === "STANDALONE" ? "CONSENTED" : doc.status, terms: { at: new Date().toISOString(), userId: x.p.userId, version: TERMS } }, x.key);
-    return get(x.p, {});
+    await save(x, { ...doc, status: doc.status === "STANDALONE" ? "CONSENTED" : doc.status, terms: { at: new Date().toISOString(), userId: x.p.userId, version: TERMS } });
+    return viewOf(x);
   });
 
   const setPayout = op({ name: "kiorex-connect-payout", perm: ["dental.admin"], write: true, admin: true, entity: "kiorex-connect" }, async (x, i: Rec) => {
@@ -124,18 +129,18 @@ export function kiorexConnectApi(d: Deps, op: Op) {
     if (label.length < 2 || label.length > 40) throw new DomainError("BAD_REQUEST", "Enter a short payout label (2–40 characters)");
     if (/\d{6,}/.test(label.replace(/[\s-]/g, ""))) throw new DomainError("BAD_REQUEST", "Bank account numbers are never stored here");
     const doc = await load(x.c, x.orgId);
-    await save(x.p, { ...doc, payoutLabel: label }, x.key);
-    return get(x.p, {});
+    await save(x, { ...doc, payoutLabel: label });
+    return viewOf(x);
   });
 
   const markLicence = op({ name: "kiorex-connect-licence", perm: ["dental.admin"], write: true, admin: true, entity: "kiorex-connect" }, async (x) => {
     const doc = await load(x.c, x.orgId);
-    await save(x.p, { ...doc, licenceRecorded: true }, x.key);
-    return get(x.p, {});
+    await save(x, { ...doc, licenceRecorded: true });
+    return viewOf(x);
   });
 
   const request = op({ name: "kiorex-connect-request", perm: ["dental.admin"], write: true, admin: true, entity: "kiorex-connect" }, async (x, i: Rec) => {
-    const state = await get(x.p, {});
+    const state = await viewOf(x);
     const doc0 = await load(x.c, x.orgId);
     if (!state.canRequest && state.status !== "REQUESTED") throw new DomainError("CONFLICT", "Finish every required Connect step first");
     const code = typeof i.enrolmentCode === "string" ? i.enrolmentCode.trim() : undefined;
@@ -171,14 +176,14 @@ export function kiorexConnectApi(d: Deps, op: Op) {
       throw new DomainError(res.status === 401 ? "INVALID_SIGNATURE" : "CONFLICT", res.status === 401 ? "Kiorex rejected the enrolment code" : "Kiorex rejected the connection request");
     }
     const sent = (await res.json()) as { id: string; intakeKey?: string };
-    await save(x.p, {
+    await save(x, {
       ...doc0,
       status: "REQUESTED",
       request: { id: sent.id, submittedAt: new Date().toISOString() },
       contactEmail: typeof i.contactEmail === "string" ? i.contactEmail : doc0.contactEmail,
       ...(sent.intakeKey ? { intakeKeyEnc: seal(sent.intakeKey) } : {}),
-    }, x.key);
-    return get(x.p, {});
+    });
+    return viewOf(x);
   });
 
   return {
