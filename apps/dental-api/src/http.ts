@@ -10,7 +10,7 @@ import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
 import { ledgerExport, requestStats, xlsxWriter } from "@kiorex/engines";
 
-const STATUS: Record<string, number> = { REVIEW_NOT_FOUND: 404, KIOREX_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
+const STATUS: Record<string, number> = { PAYOUT_GROSS_MISMATCH: 409, PAYMENT_NOT_CAPTURED: 409, ALREADY_PAID_OUT: 409, AMOUNT_MISMATCH: 409, ALREADY_MATCHED: 409, MAKER_CANNOT_CHECK: 403, CHECKER_LACKS_ROLE: 403, NOT_PENDING: 409, ALREADY_APPROVED: 409, ALREADY_ON_ORDER: 409, NOTHING_TO_ORDER: 409, NOT_APPROVED: 409, REVIEW_NOT_FOUND: 404, KIOREX_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
   BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
   VERSION_CONFLICT: 409, SLOT_UNAVAILABLE: 409, DUPLICATE: 409, INVALID_TRANSITION: 409, TERMINAL_STATE: 409, SIGNED_IMMUTABLE: 409, BASE_NOT_SIGNED: 409, CANNOT_START: 409,
   DISINFECTION_REQUIRED: 409, PACK_NOT_RELEASED: 409, PACK_EXPIRED: 409, PACK_ALREADY_USED: 409, PACK_RECALLED: 409, CYCLE_MISMATCH: 409, NO_POLICY_CONFIGURED: 409, BI_ALREADY_RECORDED: 409,
@@ -256,6 +256,11 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   // S08 provider replies to Kiorex reviews (KVF 1.11): list this practice's reviews, reply once per review (editable)
   r("/v1/reviews", ({ p, query }) => app.reviewsList(p, { page: query.get("page") ?? 1, unreplied: query.get("unreplied") === "true" }));
   w("/v1/reviews/:id/reply", ({ p, params, body, key }) => app.reviewReply(p, { ...body, reviewId: params[0] }, key), "PUT");
+  // E32 Kiorly Pay payouts reconciled with bank lines (engines reconcile)
+  w("/v1/payouts", ({ p, body, key }) => app.payoutImport(p, body, key));
+  w("/v1/bank-lines", ({ p, body, key }) => app.bankLines(p, body, key));
+  w("/v1/reconciliations", ({ p, body, key }) => app.reconRun(p, body, key));
+  w("/v1/reconciliations/matches", ({ p, body, key }) => app.reconManualMatch(p, body, key));
   // S17 sealed documents: issue (records the hash under a verification code), download the PDF, public check of a code (no patient data)
   w("/v1/documents", ({ p, body, key }) => app.docIssue(p, body, key));
   r("/v1/documents/:code/pdf", async ({ p, params }): Promise<RawReply> => { const o = await app.docPdf(p, { code: params[0]! }); return { __raw: true, headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${o.filename}"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" }, body: o.bytes }; });
@@ -311,6 +316,10 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/inventory/consumptions", ({ p, body, key }) => px.invConsume(p, body, key));
   w("/v1/inventory/adjustments", ({ p, body, key }) => px.invAdjust(p, body, key));
   r("/v1/inventory", ({ p }) => px.invView(p, {} as never));
+  w("/v1/purchase-orders", ({ p, body, key }) => px.poFromReorder(p, body, key));
+  r("/v1/purchase-orders", ({ p }) => px.poList(p, {} as never));
+  w("/v1/purchase-orders/:id/approve", ({ p, params, body, key }) => px.poApprove(p, { ...body, poId: params[0] }, key));
+  w("/v1/purchase-orders/:id/receipts", ({ p, params, body, key }) => px.poReceive(p, { ...body, poId: params[0] }, key));
   w("/v1/equipment-assets", ({ p, body, key }) => px.eqRegister(p, body, key));
   w("/v1/equipment-assets/:id/maintenance", ({ p, params, body, key }) => px.eqDone(p, { ...body, assetRef: params[0] }, key));
   r("/v1/equipment-assets/due", ({ p }) => px.eqDue(p, {} as never));
@@ -378,7 +387,9 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
     try {
       const url = new URL(req.url ?? "/", "http://x");
       const origin = req.headers.origin;
-      if (origin && opts.corsOrigins?.includes(origin)) { res.setHeader("access-control-allow-origin", origin); res.setHeader("vary", "origin"); res.setHeader("access-control-allow-headers", "authorization, content-type, idempotency-key"); res.setHeader("access-control-allow-methods", "GET, POST, PUT, OPTIONS"); }
+      // the header carries the configured allow-list entry, never the request's own value (semgrep cors-misconfiguration, weekly scan 47245319669)
+      const allowedOrigin = origin ? opts.corsOrigins?.find((o) => o === origin) : undefined;
+      if (allowedOrigin) { res.setHeader("access-control-allow-origin", allowedOrigin); res.setHeader("vary", "origin"); res.setHeader("access-control-allow-headers", "authorization, content-type, idempotency-key"); res.setHeader("access-control-allow-methods", "GET, POST, PUT, OPTIONS"); }
       if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
       if (req.method === "GET" && url.pathname === "/") { res.writeHead(302, { location: "/app/" }); return res.end(); }
       if (req.method === "GET" && (url.pathname === "/app" || url.pathname.startsWith("/app/"))) return await serveStatic(url.pathname, res);

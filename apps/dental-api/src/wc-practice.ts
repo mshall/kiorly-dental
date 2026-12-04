@@ -1,7 +1,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { DomainError, answerOffer, candidatesFor, checkAnswers, checkinToken, closeDowntime, computeKpis, diffAnswers, freeSlots, issueReferrerLink, maintenanceDue, makeInstalmentPlan, makeOffers, moveReferral, openDowntime, openReferrerLink, placeHold, publishTemplate, readCheckinToken, receiveReferral, recordMaintenance, referrerView, resolveHold, holdsToExpire, instalmentStatus, submitForm, toCsv, depositFor, checkTemplate, nextVersion } from "@kiorly/vertical-framework";
 import type { BookingHold, Downtime, Equipment, FormSubmission, FormTemplate, Interval, Referral, ReferrerLink, SlotOffer, VisitFact, Capacity, WaitlistEntry } from "@kiorly/vertical-framework";
-import { dataProtection, feedback, followupReminders, insuranceCore, inventoryCore, ledgerExport, telehealthSession } from "@kiorex/engines";
+import { dataProtection, feedback, followupReminders, insuranceCore, inventoryCore, ledgerExport, makerChecker, procurement, telehealthSession } from "@kiorex/engines";
 import { signSurveyToken, templateKeyFor } from "@kiorex/contracts";
 import { bookAppointment, ageYearsAt } from "@kiorly/dental-domain";
 import type { Invoice } from "@kiorly/dental-domain";
@@ -230,6 +230,48 @@ export function practiceWcApi(d: Deps, op: Op) {
   const invReceive = invCmd("inventory-receive", "receive", (x, i) => ({ orgRef: x.orgId, sku: ident(i.sku, "sku"), locationRef: ident(i.locationRef ?? "main", "locationRef"), qty: num(i.qty, "qty"), ...(i.lotNo ? { lotNo: str(i.lotNo, "lotNo", 40) } : {}), ...(i.expiresOn ? { expiresOn: str(i.expiresOn, "expiresOn", 10) } : {}), at: x.now, byRef: x.p.userId, idempotencyKey: x.key, lotId: ident(i.lotId, "lotId") }));
   const invConsume = invCmd("inventory-consume", "consume", (x, i) => ({ orgRef: x.orgId, sku: ident(i.sku, "sku"), locationRef: ident(i.locationRef ?? "main", "locationRef"), qty: num(i.qty, "qty"), on: x.now.slice(0, 10), at: x.now, byRef: x.p.userId, idempotencyKey: x.key, ...(i.procedureRef ? { procedureRef: str(i.procedureRef, "procedureRef", 40) } : {}) }));
   const invAdjust = invCmd("inventory-adjust", "adjust", (x, i) => ({ orgRef: x.orgId, lotId: ident(i.lotId, "lotId"), delta: num(i.delta, "delta"), reason: str(i.reason, "reason", 200), at: x.now, byRef: x.p.userId, idempotencyKey: x.key }));
+  // ------------------------------------------------------------------ E27 purchase orders from the reorder list (engines procurement + makerChecker)
+  /** The PO in the engine's shape plus Dental's supplier; amounts integer minor units. Open = DRAFT or APPROVED (not yet received). */
+  const poView = (r: Rec) => { const po = r.data as procurement.PO & { supplierRef: string }; return { id: r.id, rev: r.rv, state: po.state, supplierRef: po.supplierRef, requester: po.requester, approvals: po.approvals, lines: po.lines, totalMinor: procurement.total(po.lines), requiredApprovals: procurement.required(po), ...(r.data.match ? { match: r.data.match } : {}) }; };
+  const poFromReorder = op({ name: "purchase-order-draft", perm: ["dental.admin"], write: true, flag: "dental.inventory", entity: "purchase-order" }, async (x, i: Rec) => {
+    const id = ident(i.poId, "poId"); const supplierRef = str(i.supplierRef, "supplierRef", 80); const prices = obj(i.prices, "prices");
+    for (const v of Object.values(prices)) if (!Number.isSafeInteger(v) || (v as number) < 0) throw bad("prices are whole minor units (0 or more)");
+    const inv = await inventory(x); const due = inv.reorderSuggestions(x.orgId, x.now.slice(0, 10)).filter((r) => r.qty > 0);
+    if (!due.length) throw new DomainError("NOTHING_TO_ORDER", "nothing is below its reorder level");
+    const missing = due.filter((r) => prices[r.sku] === undefined).map((r) => r.sku); if (missing.length) throw new DomainError("PRICE_MISSING", `a unit price is needed for ${missing.join(", ")}`);
+    const open = (await x.c.query("select data from vertical_records where org_id=$1 and kind='purchase_order' and state in ('DRAFT','APPROVED')", [x.orgId])).rows.flatMap((r) => (r.data.lines as procurement.Line[]).map((l) => l.sku));
+    const dup = due.filter((r) => open.includes(r.sku)).map((r) => r.sku); if (dup.length) throw new DomainError("ALREADY_ON_ORDER", `already on an open purchase order: ${dup.join(", ")}`);
+    const po: procurement.PO & { supplierRef: string } = { id, tenantId: x.orgId, requester: x.p.userId, lines: due.map((r) => ({ sku: r.sku, qty: r.qty, unitMinor: prices[r.sku] as number })), approvals: [], state: "DRAFT", supplierRef };
+    procurement.total(po.lines); // the engine refuses a malformed line (quantity or price)
+    return poView(await vr.put(x, "purchase_order", id, po, { state: "DRAFT" }));
+  });
+  /** Maker-checker (engines makerChecker): a qualified manager other than the requester; the engine's value tiers decide how many approvals are needed. */
+  const poApprove = op({ name: "purchase-order-approve", perm: ["dental.admin"], write: true, flag: "dental.inventory", entity: "purchase-order" }, async (x, i: Rec) => {
+    const r = await vr.get(x.c, x.orgId, "purchase_order", ident(i.poId, "poId"), true); const po = r.data as procurement.PO & { supplierRef: string };
+    const v = makerChecker.decideMakerChecker({ state: po.state, makerId: po.requester }, { id: x.p.userId, qualified: x.p.permissions.includes("dental.admin") }, "DRAFT");
+    if (!v.ok) throw new DomainError(v.code, v.code === "MAKER_CANNOT_CHECK" ? "the person who raised the order cannot approve it" : v.code === "NOT_PENDING" ? "this order is not waiting for approval" : "approving needs the manager role");
+    if (po.approvals.includes(x.p.userId)) throw new DomainError("ALREADY_APPROVED", "you have already approved this order");
+    const next = { ...procurement.approve(po, x.p.userId), supplierRef: po.supplierRef };
+    return poView(await vr.update(x, "purchase_order", po.id, next, { state: next.state }));
+  });
+  /** Receipt (and the supplier's invoice total when known): the goods go into stock as lots; the three-way match is advisory and stored with the order. */
+  const poReceive = op({ name: "purchase-order-receive", perm: ["dental.admin", "dental.assist"], write: true, flag: "dental.inventory", entity: "purchase-order" }, async (x, i: Rec) => {
+    await x.c.query("select pg_advisory_xact_lock(hashtext($1))", [`inventory:${x.orgId}`]);
+    const r = await vr.get(x.c, x.orgId, "purchase_order", ident(i.poId, "poId"), true); const po = r.data as procurement.PO & { supplierRef: string; receipts?: Rec[] };
+    if (!["APPROVED", "RECEIVED"].includes(po.state)) throw new DomainError("NOT_APPROVED", "only an approved order is received");
+    const rid = ident(i.receiptId, "receiptId"); const lines = arr<Rec>(i.lines, "lines").map((l, n) => ({ id: ident(l.sku, `lines[${n}].sku`), qty: num(l.qty, "qty"), unitMinor: num(l.unitMinor, "unitMinor"), expiresOn: l.expiresOn ? str(l.expiresOn, "expiresOn", 10) : undefined }));
+    for (const l of lines) if (!Number.isSafeInteger(l.qty) || l.qty <= 0 || !Number.isSafeInteger(l.unitMinor) || l.unitMinor < 0) throw bad("received quantities and prices are whole numbers");
+    const invoice = i.invoiceTotalMinor === undefined ? null : num(i.invoiceTotalMinor, "invoiceTotalMinor"); if (invoice !== null && (!Number.isSafeInteger(invoice) || invoice < 0)) throw bad("invoiceTotalMinor is whole minor units");
+    const inv = await inventory(x); let n = 0;
+    for (const l of lines) { const args = { orgRef: x.orgId, sku: l.id, locationRef: "main", qty: l.qty, ...(l.expiresOn ? { expiresOn: l.expiresOn } : {}), at: x.now, byRef: x.p.userId, idempotencyKey: `${x.key}:${n}`, lotId: `${po.id}-${rid}-${l.id}`.slice(0, 80), lotNo: `${po.id}/${rid}`.slice(0, 40) };
+      try { inv.receive(args as Parameters<inventoryCore.Inventory["receive"]>[0]); } catch (e) { if (e instanceof inventoryCore.InventoryError) throw new DomainError(e.code, e.message); throw e; }
+      await vr.put(x, "inventory_cmd", `${Date.now().toString(36)}-${x.key}-${n++}`.slice(0, 80), { cmd: "receive", args }); }
+    const receipts = [...(po.receipts ?? []), { receiptId: rid, lines: lines.map(({ id, qty, unitMinor }) => ({ id, qty, unitMinor })), invoiceTotalMinor: invoice, at: x.now, by: x.p.userId }];
+    const match = procurement.matchPurchaseOrder(po.lines.map((l) => ({ id: l.sku, qty: l.qty, unitMinor: l.unitMinor })), receipts.map((rc) => ({ invoiceTotalMinor: rc.invoiceTotalMinor, lines: rc.lines })));
+    const state = receipts.some((rc) => rc.invoiceTotalMinor !== null) ? "INVOICED" : "RECEIVED";
+    return poView(await vr.update(x, "purchase_order", po.id, { ...po, receipts, match, state }, { state }));
+  });
+  const poList = op({ name: "purchase-order-list", perm: ["dental.view"] }, async (x) => ({ orders: (await vr.list(x.c, x.orgId, "purchase_order")).map(poView) }));
   const invView = op({ name: "inventory-view", perm: ["dental.view"] }, async (x) => {
     const inv = await inventory(x); const on = x.now.slice(0, 10); const skus = (await x.c.query("select data from vertical_records where org_id=$1 and kind='inventory_cmd' and data->>'cmd'='define'", [x.orgId])).rows.map((r) => r.data.args);
     return { items: skus.map((s) => ({ sku: s.sku, name: s.name, unit: s.unit, onHand: inv.onHand(x.orgId, s.sku), min: s.min, max: s.max })), nearExpiry: inv.nearExpiry(x.orgId, on, 30), reorder: inv.reorderSuggestions(x.orgId, on), usage: inv.usageByProcedure(x.orgId, new Date(Date.parse(x.now) - 30 * 86_400_000).toISOString(), x.now) };
@@ -307,5 +349,5 @@ export function practiceWcApi(d: Deps, op: Op) {
       return { checkedIn: true, visit: visitRef.slice(-4) };
     });
   }
-  return { bookingSlots: slots, bookingHold: hold, bookingConfirm: confirm, bookingRelease: release, bookingSweep: sweep, waitJoin, waitOffer, waitAnswer, waitList, formCreate, formPublish, formRevise, formList, formSubmit, formHistory, instalPlan, instalStatus, eligibility, insuranceShare: share, preauth, followups, fbSubmit, fbSummary, followupQueue, feedbackInvite, surveyResponse, complaintMove, kpis, invDefine, invReceive, invConsume, invAdjust, invView, eqRegister, eqDone, eqDue, downOpen, downClose, teleCreate, ledger, dsrOpen, dsrMove, dsrExport, retention, refReceive, refMove, refLink, refOpen, qrIssue, qrCheckin };
+  return { bookingSlots: slots, bookingHold: hold, bookingConfirm: confirm, bookingRelease: release, bookingSweep: sweep, waitJoin, waitOffer, waitAnswer, waitList, formCreate, formPublish, formRevise, formList, formSubmit, formHistory, instalPlan, instalStatus, eligibility, insuranceShare: share, preauth, followups, fbSubmit, fbSummary, followupQueue, feedbackInvite, surveyResponse, complaintMove, kpis, invDefine, invReceive, invConsume, invAdjust, invView, poFromReorder, poApprove, poReceive, poList, eqRegister, eqDone, eqDue, downOpen, downClose, teleCreate, ledger, dsrOpen, dsrMove, dsrExport, retention, refReceive, refMove, refLink, refOpen, qrIssue, qrCheckin };
 }
