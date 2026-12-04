@@ -42,7 +42,7 @@ if (cfg.auditSealMinutes) setInterval(() => { app.auditSealTick().then((r) => { 
 if (cfg.inboxTick) setInterval(() => { app.inboxTick().catch((e) => console.error(`worker inbox failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, 30_000).unref();
 const server = buildServer(app, tokens, {
   staff: staffSignIn(db, tokens, env),
-  devLogin: env.NODE_ENV !== "production", corsOrigins: cfg.corsOrigins, ...(cfg.metricsToken ? { metricsToken: cfg.metricsToken } : {}),
+  devLogin: cfg.mode !== "production" && env.NODE_ENV !== "production", // production: Kiorex Passport only corsOrigins: cfg.corsOrigins, ...(cfg.metricsToken ? { metricsToken: cfg.metricsToken } : {}),
   // ready = the database answers AND every migration in this image is applied
   log: (l) => console.log(l), ready: async () => (await db.readiness()).ready, scrapeGauges: gauges,
 });

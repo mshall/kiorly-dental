@@ -14,7 +14,7 @@ import { loadDentalConfig, unconfiguredImaging, unconfiguredNotifier } from "../
 import { verifyAuditChain } from "../src/db.ts";
 
 const ADMIN = process.env.KD_TEST_ADMIN_URL ?? "postgres://postgres:postgres@localhost:5433/postgres";
-const good = (o: Record<string, string | undefined> = {}): NodeJS.ProcessEnv => ({ KD_MODE: "production", NODE_ENV: "production", KX_ENV: "prod", DATABASE_URL: "postgres://u:p@db:5432/dental", KD_TOKEN_SECRET: "s".repeat(40), ...o });
+const good = (o: Record<string, string | undefined> = {}): NodeJS.ProcessEnv => ({ KD_MODE: "production", NODE_ENV: "production", KX_ENV: "prod", DATABASE_URL: "postgres://u:p@db:5432/dental", KD_TOKEN_SECRET: "s".repeat(40), KD_PASSPORT_ISSUER: "https://passport.example.test", KD_PASSPORT_WEB_CLIENT_ID: "kiorly-dental-web", ...o });
 
 test("configuration: production needs a database, a strong token secret and NODE_ENV=production; every problem is listed at once", () => {
   assert.equal(loadDentalConfig(good()).mode, "production");
@@ -22,6 +22,14 @@ test("configuration: production needs a database, a strong token secret and NODE
   for (const needle of ["DATABASE_URL", "KD_TOKEN_SECRET", "NODE_ENV"]) assert.match(e, new RegExp(needle), `lists ${needle}`);
   assert.throws(() => loadDentalConfig({ ...good(), KD_MODE: undefined }), /KD_MODE must be/);
   assert.throws(() => loadDentalConfig({ ...good(), KD_MODE: "demo" }), /KD_MODE must be/);
+});
+
+test("configuration: production signs staff in only through Kiorex Passport (issuer https and the web client id are required; no local sign-in)", () => {
+  assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_ISSUER: undefined })), /KD_PASSPORT_ISSUER is required in production/);
+  assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_ISSUER: "http://passport.example.test" })), /KD_PASSPORT_ISSUER must be https/);
+  assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_WEB_CLIENT_ID: "" })), /KD_PASSPORT_WEB_CLIENT_ID is required/);
+  assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_JWKS_URL: "http://passport.example.test/jwks" })), /KD_PASSPORT_JWKS_URL must be https/);
+  assert.equal(loadDentalConfig({ KD_MODE: "simulated", KX_ENV: "dev" }).mode, "simulated", "simulated (local development) does not need Passport");
 });
 
 test("configuration: simulated adapters are refused in production and simulated mode is refused on pilot and prod", () => {
@@ -117,12 +125,14 @@ test("the real main.ts in production: migrates a fresh database, answers /health
   const name = `kd_boot_${process.pid}_${Math.floor(Math.random() * 1e6)}`;
   const a = new pg.Client({ connectionString: ADMIN }); await a.connect(); await a.query(`create database ${name}`); await a.end();
   const port = 47000 + Math.floor(Math.random() * 2000);
-  const p = await boot({ KD_MODE: "production", NODE_ENV: "production", KX_ENV: "test", DATABASE_URL: ADMIN.replace(/\/[^/]*$/, `/${name}`), KD_TOKEN_SECRET: "b".repeat(40), KD_COMMS_PURGE: "off" }, port);
+  const p = await boot({ KD_MODE: "production", NODE_ENV: "production", KX_ENV: "test", DATABASE_URL: ADMIN.replace(/\/[^/]*$/, `/${name}`), KD_TOKEN_SECRET: "b".repeat(40), KD_COMMS_PURGE: "off", KD_PASSPORT_ISSUER: "https://passport.example.test", KD_PASSPORT_WEB_CLIENT_ID: "kiorly-dental-web" }, port);
   try {
     assert.equal(await p.up, true, p.out); assert.match(p.out, /listening \(production\)/);
     for (const path of ["/healthz", "/readyz"]) { const r = await fetch(`http://127.0.0.1:${port}${path}`); assert.equal(r.status, 200, path); }
     const dev = await fetch(`http://127.0.0.1:${port}/v1/auth/dev-login`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     assert.notEqual(dev.status, 200, "development sign-in is off in production");
+    assert.equal((await fetch(`http://127.0.0.1:${port}/v1/auth/dev-orgs`)).status, 404, "no development sign-in route is mounted");
+    const cfg = await (await fetch(`http://127.0.0.1:${port}/v1/auth/config`)).json() as { devLogin: boolean }; assert.equal(cfg.devLogin, false, "the sign-in page offers only Passport");
   } finally { p.kill(); await new Promise((r) => setTimeout(r, 300)); const b = new pg.Client({ connectionString: ADMIN }); await b.connect(); await b.query(`drop database if exists ${name} with (force)`); await b.end(); }
   void mkdirSync;
 });
