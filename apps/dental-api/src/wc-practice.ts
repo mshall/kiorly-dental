@@ -8,6 +8,8 @@ import type { Invoice } from "@kiorly/dental-domain";
 import { arr, bad, ident, isoDate, num, obj, oneOf, patientDob, str } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { vr, view } from "./vrecords.ts";
+import { dentalComms } from "./comms.ts";
+import { emitVertical } from "./vevents.ts";
 
 /** Wave 2 practice rows built on KVF 1.4.0 and @kiorex/engines 0.12.0 (no shared logic is re-implemented here; this file gates, persists and maps). */
 const FD = ["dental.front_desk", "dental.admin"]; const BILL = ["dental.billing.manage", "dental.admin"];
@@ -23,6 +25,8 @@ const busyOf = async (x: Ctx, chairId: string, from: string, to: string): Promis
 const holdsOf = async (x: Ctx) => (await vr.list(x.c, x.orgId, "hold", { state: "HELD" })).map((r) => r.data as BookingHold);
 
 export function practiceWcApi(d: Deps, op: Op) {
+  const comms = dentalComms(d);
+  const localeOf = async (x: Ctx, ref: string) => ((await x.c.query("select profile->>'locale' l from patients where org_id=$1 and patient_ref=$2", [x.orgId, ref])).rows[0]?.l === "en" ? "en" : "ar");
   // ------------------------------------------------------------------ S01 online booking: slots, holds, confirm, release, sweep
   const BOOK = ["dental.view", "dental.patient_service"];
   const slots = op({ name: "booking-slots", perm: BOOK }, async (x, i: { serviceRef: string; date: string }) => {
@@ -42,6 +46,7 @@ export function practiceWcApi(d: Deps, op: Op) {
     const policy = (await x.c.query("select value from config where org_id=$1 and key='booking_deposit' order by version desc limit 1", [x.orgId])).rows[0]?.value ?? { kind: "NONE" };
     const h = placeHold({ holdId: ident(i.holdId, "holdId"), product: "DENTAL", orgRef: x.orgId, serviceRef, resourceRef: chairId, channel: oneOf(i.channel ?? (x.p.role === "SERVICE" ? "KIOREX_APP" : "STAFF"), "channel", ["KIOREX_APP", "WEB_WIDGET", "STAFF"]), startsAt, endsAt, ...(i.patientRef ? { patientRef: ident(i.patientRef, "patientRef") } : {}),
       ...(policy.kind !== "NONE" && Number.isInteger(price) ? { depositRequiredMinor: depositFor(price, policy), currency: "EGP" } : {}), holdMinutes: i.holdMinutes ? num(i.holdMinutes, "holdMinutes") : 10 }, { now: x.now, bookings: await busyOf(x, chairId, new Date(Date.parse(startsAt) - 86_400_000).toISOString(), new Date(Date.parse(endsAt) + 86_400_000).toISOString()), holds: (await holdsOf(x)).filter((o) => o.resourceRef === chairId) });
+    await emitVertical(x, "VerticalBookingHeld", { holdId: h.holdId, serviceRef: h.serviceRef, startsAt: h.startsAt, endsAt: h.endsAt, holdExpiresAt: h.holdExpiresAt, channel: h.channel, patientRef: h.patientRef, depositRequiredMinor: h.depositRequiredMinor, currency: h.currency }, h.holdId);
     return view(await vr.put(x, "hold", h.holdId, h, { state: h.state, patientRef: h.patientRef ?? null }));
   });
   const confirm = op({ name: "booking-confirm", perm: ["dental.front_desk", "dental.patient_service"], write: true, flag: "dental.online_booking", entity: "booking-hold" }, async (x, i: Rec) => {
@@ -51,10 +56,11 @@ export function practiceWcApi(d: Deps, op: Op) {
     const tail = new Date(Date.parse(h.endsAt) + (await x.cfg()).chairTurnoverMinutes * 60_000).toISOString();
     await x.c.query("insert into chair_bookings(org_id,id,chair_id,starts_at,ends_at,turnover_minutes,during) values($1,$2,$3,$4,$5,$6,tstzrange($4::timestamptz,$7::timestamptz,'[)'))", [x.orgId, apptId, h.resourceRef, h.startsAt, h.endsAt, (await x.cfg()).chairTurnoverMinutes, tail]);
     await x.c.query("insert into appointments(org_id,id,patient_ref,chair_id,dentist_id,starts_at,ends_at,state,appointment) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [x.orgId, apptId, patientRef, a.chairId, a.dentistId, a.start, a.end, a.state.state, JSON.stringify({ ...a, channel: h.channel, depositRequiredMinor: h.depositRequiredMinor ?? null })]);
+    await emitVertical(x, "VerticalBookingHoldResolved", { holdId: h.holdId, outcome: "CONFIRMED", bookingRef: apptId, resolvedAt: x.now }, `${h.holdId}:CONFIRMED`);
     return view(await vr.update(x, "hold", h.holdId, done, { state: done.state }));
   });
-  const release = op({ name: "booking-release", perm: ["dental.front_desk", "dental.patient_service"], write: true, entity: "booking-hold" }, async (x, i: Rec) => { const r = await vr.get(x.c, x.orgId, "hold", ident(i.holdId, "holdId"), true); const h = resolveHold(r.data as BookingHold, "RELEASED", { now: x.now }); return view(await vr.update(x, "hold", h.holdId, h, { state: h.state })); });
-  const sweep = op({ name: "booking-expire-holds", perm: FD, write: true, entity: "booking-hold" }, async (x) => { const due = holdsToExpire(await holdsOf(x), x.now); for (const h of due) { const n = resolveHold(h, "EXPIRED", { now: x.now }); await vr.update(x, "hold", h.holdId, n, { state: n.state }); } return { id: "sweep", expired: due.length }; });
+  const release = op({ name: "booking-release", perm: ["dental.front_desk", "dental.patient_service"], write: true, entity: "booking-hold" }, async (x, i: Rec) => { const r = await vr.get(x.c, x.orgId, "hold", ident(i.holdId, "holdId"), true); const h = resolveHold(r.data as BookingHold, "RELEASED", { now: x.now }); await emitVertical(x, "VerticalBookingHoldResolved", { holdId: h.holdId, outcome: "RELEASED", resolvedAt: x.now }, `${h.holdId}:RELEASED`); return view(await vr.update(x, "hold", h.holdId, h, { state: h.state })); });
+  const sweep = op({ name: "booking-expire-holds", perm: FD, write: true, entity: "booking-hold" }, async (x) => { const due = holdsToExpire(await holdsOf(x), x.now); for (const h of due) { const n = resolveHold(h, "EXPIRED", { now: x.now }); await emitVertical(x, "VerticalBookingHoldResolved", { holdId: h.holdId, outcome: "EXPIRED", resolvedAt: x.now }, `${h.holdId}:EXPIRED`); await vr.update(x, "hold", h.holdId, n, { state: n.state }); } return { id: "sweep", expired: due.length }; });
 
   // ------------------------------------------------------------------ S02 waitlist and backfill offers (sending goes through the hub when dental.comms_via_hub is on; here offers are recorded)
   const waitJoin = op({ name: "waitlist-join", perm: FD, write: true, flag: "dental.waitlist", entity: "waitlist" }, async (x, i: Rec) => {
@@ -68,7 +74,8 @@ export function practiceWcApi(d: Deps, op: Op) {
     const c = candidatesFor(entries.map((e) => ({ ...e, contactConsent: optIn.has(e.patientRef) })), slot);
     const slotRef = ident(i.slotRef, "slotRef"); let n = 0; const offers = makeOffers({ ...slot, slotRef }, c.message.filter((e) => optIn.has(e.patientRef)), { now: x.now, newId: () => `${slotRef}-${++n}`, fanOut: Number(i.fanOut ?? 3) });
     await vr.put(x, "slot_offer", slotRef, { slot: { ...slot, slotRef }, offers }, { state: "OPEN" });
-    return { id: slotRef, offers, phoneOnly: [...c.phoneOnly, ...c.message.filter((e) => !optIn.has(e.patientRef))].map((e) => e.entryId), sent: false, note: "Offers are recorded; messages are sent by the MessagingHub only when dental.comms_via_hub is on." };
+    const messages = []; for (const o of offers) { const e = entries.find((q) => q.entryId === o.entryId)!; messages.push({ offerId: o.offerId, ...(await comms.hubMessage(x.c, x.orgId, { purpose: "WAITLIST_OFFER", patientRef: e.patientRef, key: `waitlist:${o.offerId}`, at: slot.startsAt, locale: await localeOf(x, e.patientRef) })) }); }
+    return { id: slotRef, offers, messages, phoneOnly: [...c.phoneOnly, ...c.message.filter((e) => !optIn.has(e.patientRef))].map((e) => e.entryId), sent: messages.some((m) => m.queued === "PRIMARY"), note: "Offers are recorded; each is queued to the MessagingHub per dental.comms_via_hub (shadow: dry run; primary with dental.messaging: sent by the hub)." };
   });
   const waitAnswer = op({ name: "waitlist-answer", perm: ["dental.front_desk", "dental.patient_service"], write: true, flag: "dental.waitlist", entity: "waitlist" }, async (x, i: Rec) => {
     const r = await vr.get(x.c, x.orgId, "slot_offer", ident(i.slotRef, "slotRef"), true); const out = answerOffer(r.data.offers as SlotOffer[], ident(i.offerId, "offerId"), oneOf(i.answer, "answer", ["ACCEPT", "DECLINE"]), x.now);
@@ -90,7 +97,8 @@ export function practiceWcApi(d: Deps, op: Op) {
     if (x.p.role === "SERVICE" && x.p.via !== "KIOREX_VERTICAL" && !(await x.c.query("select 1 from patient_links where org_id=$1 and patient_ref=$2 and kiorex_user_ref=$3 and revoked_at is null", [x.orgId, patientRef, ident(i.kiorexUserRef, "kiorexUserRef")])).rowCount) throw new DomainError("NOT_LINKED", "not linked");
     const prev = (await x.c.query("select data from vertical_records where org_id=$1 and kind='form_submission' and patient_ref=$2 and data->>'templateRef'=$3 order by created_at desc limit 1", [x.orgId, patientRef, t.templateRef])).rows[0]?.data as FormSubmission | undefined;
     const s = submitForm(t, { submissionId: ident(i.submissionId, "submissionId"), patientRef, channel: x.p.role === "SERVICE" ? "PATIENT_APP" : oneOf(i.channel ?? "STAFF", "channel", ["STAFF", "KIOSK"]), answers: checkAnswers(t, obj(i.answers, "answers")), at: x.now, patientIsMinor: ageYearsAt(dob, x.now) < (await x.cfg()).minorAgeYears, ...(prev ? { previous: prev } : {}), ...(i.signature ? { signature: { by: oneOf(i.signature.by ?? "PATIENT", "signature.by", ["PATIENT", "GUARDIAN"]), signerName: str(i.signature.signerName, "signerName", 120), data: str(i.signature.data, "signature.data", 200_000), ...(i.signature.guardianRef ? { guardianRef: ident(i.signature.guardianRef, "guardianRef") } : {}) } } : {}) });
-    await vr.put(x, "form_submission", s.submissionId, s, { patientRef, state: "SUBMITTED" }); return { id: s.submissionId, answersSha256: s.answersSha256, changes: diffAnswers(prev?.answers, s.answers) };
+    await vr.put(x, "form_submission", s.submissionId, s, { patientRef, state: "SUBMITTED" });
+    await emitVertical(x, "FormSubmitted", { submissionId: s.submissionId, templateRef: s.templateRef, templateVersion: s.templateVersion, kind: t.kind, channel: s.channel, patientRef, answersSha256: s.answersSha256, submittedAt: s.submittedAt }, s.submissionId); return { id: s.submissionId, answersSha256: s.answersSha256, changes: diffAnswers(prev?.answers, s.answers) };
   });
   const formHistory = op({ name: "form-history", perm: ["dental.view"], audit: true, entity: "form" }, async (x, i: { patientRef: string }) => ({ submissions: (await vr.list(x.c, x.orgId, "form_submission", { patientRef: i.patientRef })).map(view).reverse() }));
 
@@ -121,19 +129,34 @@ export function practiceWcApi(d: Deps, op: Op) {
       const items: insuranceCore.InsuranceItem[] = arr<Rec>(i.items, "items").map((t, n) => ({ serviceRef: ident(t.serviceRef, `items[${n}].serviceRef`), codeSystem: "CDT", ...(t.code ? { code: str(t.code, "code", 20) } : {}), quantity: num(t.quantity ?? 1, "quantity"), amountMinor: num(t.amountMinor, "amountMinor") }));
       const patientRef = ident(i.patientRef, "patientRef"); await patientDob(x.c, x.orgId, patientRef);
       const p = insuranceCore.newPreauth({ preauthId: id, product: "DENTAL", orgRef: x.orgId, patientRef, payer: { payerRef: ident(i.payerId, "payerId"), mode: oneOf(i.mode ?? "MANUAL", "mode", ["MANUAL", "MOCK"]) }, items, currency: "EGP", updatedAt: x.now });
+      await emitVertical(x, "InsuranceClaimStateChanged", { claimId: id, payerRef: p.payer.payerRef, payerMode: p.payer.mode, stage: "PREAUTHORISATION", status: p.status, amountMinor: p.items.reduce((a, t) => a + t.amountMinor, 0), currency: p.currency, patientRef, changedAt: x.now }, `${id}:${p.status}`);
       return view(await vr.put(x, "preauth", id, p, { patientRef, state: p.status }));
     }
     const p = insuranceCore.movePreauth(ex.data as insuranceCore.Preauthorisation, oneOf(i.to, "to", [...insuranceCore.PREAUTH_STATUSES]), x.now, { byRef: x.p.userId, ...(i.payerReference ? { payerReference: str(i.payerReference, "payerReference", 80) } : {}), ...(i.approvedMinor ? { approvedMinor: arr<number>(i.approvedMinor, "approvedMinor") } : {}) });
+    if (p.status !== "EXPIRED") await emitVertical(x, "InsuranceClaimStateChanged", { claimId: id, payerRef: p.payer.payerRef, payerMode: p.payer.mode, stage: "PREAUTHORISATION", status: p.status, currency: p.currency, patientRef: p.patientRef, changedAt: x.now, ...(i.approvedMinor ? { approvedMinor: (p.items as insuranceCore.InsuranceItem[]).reduce((a, t) => a + (t.approvedMinor ?? 0), 0) } : {}) }, `${id}:${p.status}:${x.key}`);
     return view(await vr.update(x, "preauth", id, p, { state: p.status }));
   });
 
   // ------------------------------------------------------------------ S07 recall due list and reminder plan (engines followupReminders); sending is the hub's job
-  const followups = op({ name: "followup-due", perm: ["dental.front_desk", "dental.admin"] }, async (x) => {
+  async function recallPlan(x: Ctx) {
     const today = x.now.slice(0, 10); const rule: followupReminders.FollowupRule = { id: "dental-checkup", vertical: "DENTAL", kind: "PERIODIC", label: "Check-up", intervalMonths: 6, leadDays: 14, graceDays: 14, lapseDays: 90, maxAttempts: 3, attemptSpacingDays: 7, purpose: "RECALL_REMINDER", templateKey: templateKeyFor("kiorly-dental", "RECALL_REMINDER") ?? "RECALL_REMINDER", channels: ["WHATSAPP", "SMS"] };
     const subs = (await x.c.query("select p.patient_ref, p.profile, (select max(starts_at) from appointments a where a.org_id=p.org_id and a.patient_ref=p.patient_ref and a.state='COMPLETED') last, (select min(starts_at) from appointments a where a.org_id=p.org_id and a.patient_ref=p.patient_ref and a.state in ('BOOKED','CONFIRMED') and a.starts_at > now()) nxt from patients p where p.org_id=$1", [x.orgId])).rows
       .filter((r) => r.last).map((r) => ({ subjectRef: r.patient_ref, orgRef: x.orgId, locale: r.profile?.locale ?? "ar", anchors: { lastVisitOn: (r.last as Date).toISOString().slice(0, 10), ...(r.nxt ? { nextBookingOn: (r.nxt as Date).toISOString().slice(0, 10) } : {}) }, channels: { SMS: { consent: r.profile?.messagingOptIn === true, optedOut: false }, WHATSAPP: { consent: r.profile?.messagingOptIn === true, optedOut: false } } }));
     const due = followupReminders.dueList([rule], subs, x.orgId, today); const plan = followupReminders.planReminders([rule], subs, due, [], today);
-    return { today, due, plan, sent: false, note: "A plan only: messages go out through the MessagingHub when dental.comms_via_hub is on." };
+    return { today, due, plan };
+  }
+  const followups = op({ name: "followup-due", perm: ["dental.front_desk", "dental.admin"] }, async (x) => ({ ...(await recallPlan(x)), sent: false, note: "A plan only: queue it with POST /v1/followups/queue; the MessagingHub sends per dental.comms_via_hub." }));
+  /** S07: queue today's planned recall reminders to the MessagingHub (each once: the plan's own idempotency key). */
+  const followupQueue = op({ name: "followup-queue", perm: ["dental.front_desk", "dental.admin"], write: true, flag: "dental.followup_reminders", entity: "recall" }, async (x) => {
+    const { plan } = await recallPlan(x); const out = [];
+    for (const r of plan.send) out.push({ subjectRef: r.recipient.ref, ...(await comms.hubMessage(x.c, x.orgId, { purpose: "RECALL_REMINDER", patientRef: r.recipient.ref, key: `recall:${r.idempotencyKey}`, locale: r.locale ?? "ar" })) });
+    return { id: x.key, planned: plan.send.length, skipped: plan.skipped.length, queued: out.filter((m) => m.queued).length, messages: out };
+  });
+  /** S08: invite a completed visit's patient to the post-visit survey through the MessagingHub (once per visit). */
+  const feedbackInvite = op({ name: "feedback-invite", perm: ["dental.front_desk", "dental.admin"], write: true, flag: "dental.feedback", entity: "feedback" }, async (x, i: Rec) => {
+    const a = (await x.c.query("select id, patient_ref, state from appointments where org_id=$1 and id=$2", [x.orgId, ident(i.appointmentId, "appointmentId")])).rows[0]; if (!a) throw new DomainError("NOT_FOUND", "appointment");
+    if (a.state !== "COMPLETED") throw new DomainError("INVALID_TRANSITION", "only a completed visit is invited to give feedback");
+    return { id: a.id, ...(await comms.hubMessage(x.c, x.orgId, { purpose: "REVIEW_INVITATION", patientRef: a.patient_ref, key: `review:${a.id}`, locale: await localeOf(x, a.patient_ref), deepLink: { kind: "APPOINTMENT", ref: a.id } })) };
   });
 
   // ------------------------------------------------------------------ S08 feedback (engines feedback): survey, NPS, low score opens a complaint
@@ -253,5 +276,5 @@ export function practiceWcApi(d: Deps, op: Op) {
       return { checkedIn: true, visit: visitRef.slice(-4) };
     });
   }
-  return { bookingSlots: slots, bookingHold: hold, bookingConfirm: confirm, bookingRelease: release, bookingSweep: sweep, waitJoin, waitOffer, waitAnswer, waitList, formCreate, formPublish, formRevise, formList, formSubmit, formHistory, instalPlan, instalStatus, eligibility, insuranceShare: share, preauth, followups, fbSubmit, fbSummary, complaintMove, kpis, invDefine, invReceive, invConsume, invAdjust, invView, eqRegister, eqDone, eqDue, downOpen, downClose, teleCreate, ledger, dsrOpen, dsrMove, dsrExport, retention, refReceive, refMove, refLink, refOpen, qrIssue, qrCheckin };
+  return { bookingSlots: slots, bookingHold: hold, bookingConfirm: confirm, bookingRelease: release, bookingSweep: sweep, waitJoin, waitOffer, waitAnswer, waitList, formCreate, formPublish, formRevise, formList, formSubmit, formHistory, instalPlan, instalStatus, eligibility, insuranceShare: share, preauth, followups, fbSubmit, fbSummary, followupQueue, feedbackInvite, complaintMove, kpis, invDefine, invReceive, invConsume, invAdjust, invView, eqRegister, eqDone, eqDue, downOpen, downClose, teleCreate, ledger, dsrOpen, dsrMove, dsrExport, retention, refReceive, refMove, refLink, refOpen, qrIssue, qrCheckin };
 }

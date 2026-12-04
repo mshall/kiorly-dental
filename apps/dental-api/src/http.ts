@@ -292,6 +292,8 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/insurance/preauths", ({ p, body, key }) => px.preauth(p, body, key));
   r("/v1/followups/due", ({ p }) => px.followups(p, {} as never));
   w("/v1/feedback", ({ p, body, key }) => px.fbSubmit(p, body, key));
+  w("/v1/followups/queue", ({ p, body, key }) => px.followupQueue(p, body, key));
+  w("/v1/appointments/:id/feedback-invite", ({ p, params, body, key }) => px.feedbackInvite(p, { ...body, appointmentId: params[0] }, key));
   r("/v1/feedback/summary", ({ p }) => px.fbSummary(p, {} as never));
   w("/v1/complaints/:id/move", ({ p, params, body, key }) => px.complaintMove(p, { ...body, ticketId: params[0] }, key));
   /** Spreadsheet downloads use the shared engines xlsxWriter (no local writer). */

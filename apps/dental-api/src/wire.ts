@@ -2,7 +2,7 @@ import * as contracts from "@kiorex/contracts";
 import { contractPortFrom } from "@kiorly/vertical-framework";
 import type { AggregateMap, ContractPort } from "@kiorly/vertical-framework";
 
-/** @kiorex/contracts (pinned 1.57.0, vendored) behind the vertical framework's ContractPort (S24: the shared KVF builder, no local copy). */
+/** @kiorex/contracts (pinned 1.60.0, vendored) behind the vertical framework's ContractPort (S24: the shared KVF builder, no local copy). */
 export const contractPort: ContractPort = contractPortFrom(contracts);
 
 /** Contract aggregate per Dental event (contracts 1.26.0). */

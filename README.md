@@ -12,7 +12,7 @@ Kiorly Dental Management (Kiorly DM): the Kiorly Dental Engine (KDE), the Dental
 
 ## Shared pieces (versioned, not copied)
 
-`vendor/` holds the pinned tarballs: `@kiorex/engines` 0.13.1, `@kiorex/contracts` 1.57.0, `@kiorex/pay-contract` 1.3.0, `@kiorex/erx-core` 0.4.0 and `@kiorly/vertical-framework` (KVF) 1.5.0. KVF is owned by kiorly-radiology and packed there (`npm run pack:kvf`); its `web/` folder carries the shared Kiorly staff design system (`kiorly-ui.css`, `theme.js`, `passport-pkce.js`, brand fonts), which the API's static handler and the web image serve from the package. `test/pins.test.ts` checks every pin.
+`vendor/` holds the pinned tarballs: `@kiorex/engines` 0.13.1, `@kiorex/contracts` 1.60.0, `@kiorex/pay-contract` 1.3.0, `@kiorex/erx-core` 0.4.0 and `@kiorly/vertical-framework` (KVF) 1.5.0. KVF is owned by kiorly-radiology and packed there (`npm run pack:kvf`); its `web/` folder carries the shared Kiorly staff design system (`kiorly-ui.css`, `theme.js`, `passport-pkce.js`, brand fonts), which the API's static handler and the web image serve from the package. `test/pins.test.ts` checks every pin.
 
 ## World-class rows (wave 2, 4 Dec 2026)
 

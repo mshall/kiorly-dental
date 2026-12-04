@@ -86,5 +86,28 @@ export function dentalComms(d: { db: Db; now: () => string; commsCallbackSecrets
       return { status: "APPLIED" as const };
     });
   }
-  return { reminderRequest, enqueue, receiveCommsStatus, commsStore: store };
+  /**
+   * Wave 2 messages through the hub (S02 waitlist offer, S07 recall, S08 review invitation), same rules as the reminders: the contracts catalogue template for
+   * the purpose (templateKeyFor), catalogue variables only, the patient reached only through their Kiorex link, consent basis OPTED_IN. Mode off: nothing is
+   * queued; shadow: a dryRun request is queued; primary: a real request is queued only when dental.messaging is on too. The caller's transaction carries it.
+   */
+  async function hubMessage(c: Tx, orgId: string, m: { purpose: "WAITLIST_OFFER" | "RECALL_REMINDER" | "REVIEW_INVITATION"; patientRef: string; key: string; at?: string; locale?: string; deepLink?: { kind: "APPOINTMENT" | "NONE"; ref?: string } }): Promise<{ queued: "PRIMARY" | "SHADOW" | null; reason?: string }> {
+    const mode = await commsModeOf(c, orgId); if (mode === "off") return { queued: null, reason: "HUB_OFF" };
+    const dryRun = mode === "shadow";
+    if (!dryRun && !(await c.query("select 1 from flag_state where org_id=$1 and key='dental.messaging' and enabled", [orgId])).rowCount) return { queued: null, reason: "MESSAGING_FLAG_OFF" };
+    const templateKey = templateKeyFor("kiorly-dental", m.purpose); if (!templateKey) return { queued: null, reason: "TEMPLATE_UNKNOWN" };
+    const link = (await c.query("select kiorex_user_ref from patient_links where org_id=$1 and patient_ref=$2 and revoked_at is null order by linked_at desc limit 1", [orgId, m.patientRef])).rows[0]?.kiorex_user_ref as string | undefined;
+    if (!link) return { queued: null, reason: "UNREACHABLE" };
+    const org = (await c.query("select name from organizations where id=$1", [orgId])).rows[0]?.name as string | undefined;
+    const locale = m.locale === "en" ? "en" : "ar"; const variables: Record<string, string> = { org: String(org ?? "").slice(0, 120) };
+    if (m.at) { const tz = (await loadConfig(c, orgId)).timezone || "Africa/Cairo"; const lc = locale === "ar" ? "ar-EG" : "en-GB"; const at = new Date(m.at);
+      variables.date = new Intl.DateTimeFormat(lc, { timeZone: tz, day: "numeric", month: "long", year: "numeric" }).format(at);
+      variables.time = new Intl.DateTimeFormat(lc, { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(at); }
+    const bad = checkTemplateVariables(templateKey, m.purpose, variables); if (bad) return { queued: null, reason: bad.code };
+    const req: commsClient.CommsRequest = { idempotencyKey: `dental:${orgId}:${m.key}${dryRun ? ":shadow" : ""}`.replace(/[^A-Za-z0-9._:-]/g, "_").slice(0, 128), orgId, purpose: m.purpose, templateKey, locale,
+      recipient: { ref: m.patientRef, kind: "PATIENT", subjectRef: link }, variables, consent: { basis: "OPTED_IN" }, ...(dryRun ? { dryRun: true } : {}), deepLink: m.deepLink ?? { kind: "NONE" } };
+    const problem = commsClient.localProblem(req); if (problem) return { queued: null, reason: problem };
+    await enqueue(c, req); return { queued: dryRun ? "SHADOW" : "PRIMARY" };
+  }
+  return { reminderRequest, enqueue, receiveCommsStatus, hubMessage, commsStore: store };
 }
