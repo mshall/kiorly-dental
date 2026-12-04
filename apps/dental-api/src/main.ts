@@ -44,6 +44,8 @@ const gauges = async () => db.system(async (c) => {
 if (cfg.auditSealMinutes) setInterval(() => { app.auditSealTick().then((r) => { if (r.broken.length) console.error(JSON.stringify({ name: "audit_chain_broken", orgs: r.broken })); }).catch((e) => console.error(`worker audit-seal failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, cfg.auditSealMinutes * 60_000).unref();
 // E46: background retry of failed inbound events (consent revocations), off unless KD_INBOX_TICK=on; the inbox itself needs dental.marketplace and the service identity.
 if (cfg.inboxTick) setInterval(() => { app.inboxTick().catch((e) => console.error(`worker inbox failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, 30_000).unref();
+// OB-30: daily credential sweep (EXPIRING and EXPIRED events, each once), off unless KD_CREDENTIAL_SWEEP=on; it emits only for practices with dental.credential_events on.
+if (cfg.credentialSweep) { const sweep = () => app.st.credentialSweep().catch((e) => console.error(`worker credential-sweep failed: ${(e as { code?: string }).code ?? "ERROR"}`)); setTimeout(sweep, 60_000).unref(); setInterval(sweep, 24 * 3_600_000).unref(); }
 const server = buildServer(app, tokens, {
   staff: staffSignIn(db, tokens, env),
   devLogin: cfg.mode !== "production" && env.NODE_ENV !== "production", // production: Kiorex Passport only corsOrigins: cfg.corsOrigins, ...(cfg.metricsToken ? { metricsToken: cfg.metricsToken } : {}),

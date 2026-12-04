@@ -37,12 +37,13 @@ test("S26 an attachment goes to the object store, not the database; the key name
   assert.equal((await w.db.system(async (c) => (await c.query("select count(*)::int n from attachments where org_id=$1 and id='ph2'", [s.orgId])).rows[0])).n, 0);
 });
 
-test("S12 credentials: recorded unverified, verified by another person (self-verification refused), number masked, expiry alerts only with the flag", async () => {
+test("S12 credentials: recorded unverified, verified by another person (self-verification and the enterer refused), number masked, expiry alerts only with the flag", async () => {
   const s = await buildSite(w, { label: "s12" }); const a = who.admin(s.orgId);
   const c = ok(await w.call(a, "POST", "/v1/credentials", { credentialId: "lic1", staffRef: "dr-1", kind: "PROFESSIONAL_LICENCE", issuer: "Synthetic Syndicate", number: "SYN-123456", expiresOn: "2027-03-01" }));
   assert.equal(c.state, "UNVERIFIED"); assert.equal(c.number, "••••3456");
   assert.equal((await w.call({ ...a, userId: "dr-1" }, "POST", "/v1/credentials/lic1/verify", {})).body.code, "CREDENTIAL_NOT_VERIFIABLE", "no self-verification");
-  assert.equal(ok(await w.call(a, "POST", "/v1/credentials/lic1/verify", {})).state, "VERIFIED");
+  assert.equal((await w.call(a, "POST", "/v1/credentials/lic1/verify", {})).body.code, "FOUR_EYES_REQUIRED", "OB-30: the admin who entered it cannot verify it");
+  assert.equal(ok(await w.call({ ...a, userId: "admin-2" }, "POST", "/v1/credentials/lic1/verify", {})).state, "VERIFIED");
   const list = ok(await w.call(a, "GET", "/v1/credentials")); assert.ok(!JSON.stringify(list).includes("SYN-123456"));
   const al = ok(await w.call(a, "GET", "/v1/credentials/alerts")); assert.equal(al.alerts.length, 1); assert.equal(al.alerts[0].level, "WARNING"); assert.equal(al.sent, false);
   ok(await w.call(who.kiorly(s.orgId), "PUT", `/v1/admin/organizations/${s.orgId}/flags`, { flags: { "dental.credential_alerts": false }, gateEvidence: {} }));

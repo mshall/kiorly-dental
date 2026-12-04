@@ -7,6 +7,7 @@ import { audit } from "./db.ts";
 import type { Db, Tx } from "./db.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { flagGate } from "@kiorex/engines";
+import { CLINICAL_PERMS, clinicalStanding, staffCredentials } from "./credential-standing.ts";
 
 /** Messaging port (NotificationPort). Simulated in development; a real provider needs the provider go-live and the dental.messaging flag. */
 export interface Notifier { mode: "simulated" | "real"; send(i: { idempotencyKey: string; patientRef: string; channel: string; locale: "en" | "ar"; templateKey: string; text: string }): Promise<{ providerRef: string }> }
@@ -144,6 +145,11 @@ export function makeOp(d: Deps) {
           if (spec.flag && !flags.has(spec.flag)) throw new GateError("FEATURE_DISABLED", `${spec.flag} is off for this organisation`, { key: spec.flag, scope: "org" });
         }
         if (!spec.perm.some((q) => (q === "@KIORLY_ADMIN" ? p.role === "KIORLY_ADMIN" : q === "@PATIENT" ? p.role === "PATIENT" && typeof p.patientRef === "string" && p.patientRef.length > 0 : p.role !== "PATIENT" && p.permissions.includes(q)))) throw new DomainError("FORBIDDEN", `missing ${spec.perm.join(" or ")}`);
+        // OB-30: a lapsed licence in the practice's register restricts only this dentist's clinical writes (safety control, never a flag; ADR-025)
+        if (spec.write && !spec.admin && p.role === "STAFF" && spec.perm.some((q) => CLINICAL_PERMS.has(q))) {
+          const st = clinicalStanding(await staffCredentials(c, orgId, p.userId), orgId, p.userId, d.now().slice(0, 10));
+          if (st.state === "RESTRICTED") throw new GateError("CREDENTIAL_LAPSED", "your professional licence in this practice's register has lapsed: clinical work is restricted until a renewed licence is verified", { key: "credential", scope: "staff", reasons: st.reasons, lapsed: st.lapsed });
+        }
         const hash = sha(spec.name + canonicalJson(i ?? null));
         if (spec.write) {
           const prev = await c.query("select req_hash, result from commands where org_id=$1 and key=$2", [orgId, key]);

@@ -7,9 +7,9 @@ const FLAG_NEEDS = { "dental.enabled": "flag.enabled", "dental.imaging": "flag.i
 const reload = () => import("../main.js").then((m) => m.render());
 
 route("settings", async (main, [tab = "readiness"]) => {
-  const host = h("div", { class: "stack" }); const items = [["readiness", t("settings.readiness")], ["staff", t("staff.tab")], ["general", t("settings.general")], ["chairs", t("settings.chairs")], ["equipment", t("settings.equipment")], ["fees", t("settings.fees")], ["forms", t("settings.forms")], ["sterilization", t("settings.sterilization")], ["integrations", t("settings.integrations")], ["audit", t("settings.audit")]];
+  const host = h("div", { class: "stack" }); const items = [["readiness", t("settings.readiness")], ["staff", t("staff.tab")], ["general", t("settings.general")], ["chairs", t("settings.chairs")], ["equipment", t("settings.equipment")], ["fees", t("settings.fees")], ["forms", t("settings.forms")], ["sterilization", t("settings.sterilization")], ["credentials", t("settings.credentials")], ["connect", t("settings.connect")], ["integrations", t("settings.integrations")], ["audit", t("settings.audit")]];
   main.append(h("div", { class: "page-head" }, h("h1", {}, t("nav.settings"))), tabs(items, tab, (k) => { location.hash = `#/settings/${k}`; }), host);
-  await ({ readiness, staff, general, chairs, equipment, fees, forms, sterilization, integrations, audit }[tab] ?? readiness)(host);
+  await ({ readiness, staff, general, chairs, equipment, fees, forms, sterilization, credentials, connect, integrations, audit }[tab] ?? readiness)(host);
 });
 
 async function readiness(host) {
@@ -72,6 +72,43 @@ async function sterilization(host) {
   const ci = checkbox(t("ster.reqChem")); ci.querySelector("input").checked = s?.requireChemicalIndicator ?? true; const bi = checkbox(t("ster.reqBio")); bi.querySelector("input").checked = s?.requireBiPassBeforeRelease ?? false;
   host.append(banner(s ? t("ster.policyOn") : t("ster.noPolicy"), s ? "ok" : "bad"), h("div", { class: "card stack" }, h("p", { class: "muted" }, t("ster.policyHint")), h("div", { class: "form cols" }, field(t("ster.approvedBy"), approver, { hint: t("ster.approvedHint") }), field(t("ster.shelf"), shelf), field(t("ster.program"), prog), field("°C ≥", temp), field(`${t("ster.hold")} ≥`, hold), ci, bi), field(t("reason"), reason),
     h("button", { class: "btn", onClick: async () => { if (!reason.value.trim()) { reason.focus(); return; } try { await put("/v1/config/dental/ORGANIZATION", { reason: reason.value, value: { sterilization: { approvedBy: approver.value, packShelfLifeDays: Number(shelf.value), programs: { [prog.value]: { minTemperatureC: Number(temp.value), minHoldMinutes: Number(hold.value) } }, requireChemicalIndicator: ci.querySelector("input").checked, requireBiPassBeforeRelease: bi.querySelector("input").checked } } }); toast(t("saved"), "ok"); reload(); } catch (e) { toast(e.friendly, "bad"); } } }, t("save"))));
+}
+const CRED_KINDS = ["PROFESSIONAL_LICENCE", "SYNDICATE_REGISTRATION", "SPECIALTY_CERTIFICATE", "RADIATION_SAFETY", "CPR_BLS", "OTHER"];
+const CRED_TONE = { VERIFIED: "ok", UNVERIFIED: "warn", EXPIRED: "bad", SUSPENDED: "bad", REVOKED: "bad" };
+/** OB-30: the practice's credential register. Four eyes: the admin who enters a credential cannot verify it. A lapsed licence restricts only that dentist's clinical work. */
+async function credentials(host) {
+  const { credentials: rows } = await get("/v1/credentials");
+  const people = [...new Set(rows.map((r) => r.staffRef))]; const standing = Object.fromEntries(await Promise.all(people.map(async (s) => [s, (await get(`/v1/credentials/standing/${encodeURIComponent(s)}`)).state])));
+  const add = async () => {
+    const v = await formDialog({ title: t("cred.add"), intro: t("cred.addHint"), submitLabel: t("cred.add"), fields: [{ name: "staffRef", label: t("cred.staff"), required: true, hint: t("cred.staffHint"), attrs: { dir: "ltr", autocomplete: "off" } }, { name: "kind", label: t("cred.kind"), type: "select", options: CRED_KINDS.map((k) => [k, t(`cred.k.${k}`)]), value: "PROFESSIONAL_LICENCE" },
+      { name: "issuer", label: t("cred.issuer"), required: true }, { name: "number", label: t("cred.number"), required: true, attrs: { dir: "ltr", autocomplete: "off" } }, { name: "issuedOn", label: t("cred.issuedOn"), type: "date" }, { name: "expiresOn", label: t("cred.expiresOn"), type: "date" }] });
+    if (!v) return; const body = Object.fromEntries(Object.entries({ ...v, credentialId: uid("cred") }).filter(([, x]) => x !== ""));
+    try { await post("/v1/credentials", body); toast(t("cred.added"), "ok"); reload(); } catch (e) { toast(e.friendly, "bad"); }
+  };
+  const verify = async (c) => { if (!(await confirmDialog({ title: t("cred.verify"), text: t("cred.verifyText"), confirmLabel: t("cred.verify") }))) return; try { await post(`/v1/credentials/${encodeURIComponent(c.credentialId)}/verify`, {}); toast(t("cred.verified"), "ok"); reload(); } catch (e) { toast(e.friendly, "bad"); } };
+  const revoke = async (c) => { const v = await formDialog({ title: t("cred.revoke"), intro: t("cred.revokeText"), submitLabel: t("cred.revoke"), fields: [{ name: "reason", label: t("cred.reason"), required: true, type: "textarea" }] }); if (!v) return; try { await post(`/v1/credentials/${encodeURIComponent(c.credentialId)}/revoke`, v); toast(t("cred.revoked"), "ok"); reload(); } catch (e) { toast(e.friendly, "bad"); } };
+  const standTone = { ALLOWED: "ok", NOT_RECORDED: "", RESTRICTED: "bad" };
+  host.append(h("div", { class: "row between" }, h("h2", {}, t("settings.credentials")), h("button", { class: "btn", onClick: add }, t("cred.add"))), banner(t("cred.how"), "info"),
+    table([{ label: t("cred.staff"), render: (c) => h("span", { dir: "ltr" }, c.staffRef) }, { label: t("cred.kind"), render: (c) => t(`cred.k.${c.kind}`) }, { label: t("cred.number"), render: (c) => h("span", { dir: "ltr", class: "mono" }, c.number) },
+      { label: t("cred.expiresOn"), render: (c) => c.expiresOn ? h("span", { dir: "ltr" }, digits(c.expiresOn)) : "—" }, { label: t("status"), render: (c) => badge(t(`cred.s.${c.effectiveStatus}`), CRED_TONE[c.effectiveStatus] ?? "") },
+      { label: t("cred.standing"), render: (c) => badge(t(`cred.st.${standing[c.staffRef]}`), standTone[standing[c.staffRef]] ?? "") },
+      { label: "", render: (c) => h("div", { class: "row" }, c.status === "UNVERIFIED" && h("button", { class: "btn ghost sm", onClick: () => verify(c) }, t("cred.verify")), c.status !== "REVOKED" && h("button", { class: "btn ghost sm", onClick: () => revoke(c) }, t("cred.revoke"))) }],
+      rows, { caption: t("settings.credentials"), emptyNode: empty(t("cred.none"), t("cred.addHint")) }));
+}
+const CX_TONE = { done: "ok", action_needed: "warn", waiting_kiorex: "", blocked: "" };
+/** OB-30: Connect to Kiorex (Mode B). Steps, the provider policy Kiorex will check (engines providerOnboarding.adviceFor), and the practice's own actions. */
+async function connect(host) {
+  const v = await get("/v1/kiorex-connect"); const pp = v.providerPolicy;
+  const act = (fn, msg) => async () => { try { await fn(); toast(t(msg), "ok"); reload(); } catch (e) { toast(e.friendly, "bad"); } };
+  const payout = async () => { const r = await formDialog({ title: t("cx.payout"), intro: t("cx.payoutHint"), fields: [{ name: "label", label: t("cx.payoutLabel"), required: true, value: v.payoutLabel ?? "" }] }); if (r) await act(() => put("/v1/kiorex-connect/payout", r), "saved")(); };
+  const request = async () => { let body = {}; if (v.enrolmentCodeRequired) { const r = await formDialog({ title: t("cx.request"), intro: t("cx.codeHint"), submitLabel: t("cx.request"), fields: [{ name: "enrolmentCode", label: t("cx.code"), required: true, attrs: { dir: "ltr", autocomplete: "off" } }] }); if (!r) return; body = r; } await act(() => post("/v1/kiorex-connect/request", body), "cx.requested")(); };
+  const action = { terms: !v.terms && h("button", { class: "btn ghost sm", onClick: act(() => post("/v1/kiorex-connect/terms", { version: v.termsVersion }), "cx.termsAccepted") }, t("cx.acceptTerms")), payout: h("button", { class: "btn ghost sm", onClick: payout }, t(v.payoutLabel ? "edit" : "cx.setPayout")),
+    licence: !v.licenceRecorded && h("button", { class: "btn ghost sm", onClick: act(() => post("/v1/kiorex-connect/licence", {}), "saved") }, t("cx.markLicence")), request: v.canRequest && h("button", { class: "btn sm", onClick: request }, t("cx.request")) };
+  host.append(h("div", { class: "row between" }, h("h2", {}, t("settings.connect")), badge(t(`cx.status.${v.status}`), v.status === "APPROVED" ? "ok" : "")), banner(t("cx.how"), "info"),
+    h("div", { class: "card" }, h("p", {}, t("cx.progress", { n: v.progress })), h("ol", { class: "stack" }, v.steps.map((s) => h("li", {}, h("div", { class: "row between" }, h("b", {}, t(`cx.step.${s.key}`)), h("div", { class: "row" }, badge(t(`cx.ss.${s.status}`), CX_TONE[s.status] ?? ""), action[s.key] || null)))))),
+    h("div", { class: "card" }, h("h2", {}, t("cx.policy")), h("p", { class: "hint" }, t("cx.policyHint")),
+      table([{ label: t("cx.credential"), render: (c) => t(`cred.k.${c.kind}`) === `cred.k.${c.kind}` ? c.kind : t(`cred.k.${c.kind}`) }, { label: t("cx.registry"), render: (c) => c.registry ? h("span", { class: "mono" }, c.registry) : "—" }, { label: t("cx.required"), render: (c) => c.required ? badge(t("yes"), "warn") : t("no") }], pp.credentials, { caption: t("cx.policy") }),
+      dl([[t("cx.review"), pp.regulatoryReview === "NEEDS_COUNSEL_REVIEW" ? t("cx.needsCounsel") : pp.regulatoryReview], [t("cx.decision"), t("cx.decisionHuman")], [t("cx.registryLink"), pp.governmentRegistryIntegration === "AWAITING_HUMAN_CONFIRMATION" ? t("cx.awaitingHuman") : pp.governmentRegistryIntegration]])));
 }
 async function integrations(host) {
   const hl = await get("/v1/admin/health"); const flags = app.me.flags; const rows = Object.entries(FLAG_NEEDS).map(([k, need]) => [k, need]);
