@@ -26,6 +26,7 @@ npm run typecheck
 npm run test:unit                        # domain + architecture, no database
 KD_TEST_ADMIN_URL=postgres://postgres:postgres@localhost:5433/postgres npm run test:integration   # a private PostgreSQL; browser tests need Playwright and axe-core (KX_REQUIRE_BROWSER=1 makes them required, AXE_CORE_PATH points at axe.min.js)
 E2E_ADMIN_URL=postgres://postgres:postgres@localhost:5433/postgres npm run e2e:stack
+npm run prepush                          # before every push: the same steps as CI (typecheck, unit, integration with the browser required, private stack, pay compatibility)
 KD_MODE=simulated DATABASE_URL=postgres://… KD_TOKEN_SECRET=<32+ chars> node apps/dental-api/src/main.ts   # simulated adapters, nothing leaves the machine
 ```
 

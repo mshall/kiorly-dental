@@ -89,7 +89,7 @@ export function labReadiness(visit: { start: string; planId?: string; itemIds: r
 export interface RxTemplateItem { drug: string; strength?: string; dose: string; route: "ORAL" | "TOPICAL" | "RINSE" | "OTHER"; frequency: string; durationDays: number; instructions?: string }
 /** Words that mark a controlled medicine: a template naming one is refused (controlled drugs stay OFF; the prescriber writes them by hand under their own rules). */
 export const CONTROLLED_WORDS = ["tramadol", "codeine", "morphine", "fentanyl", "oxycodone", "pethidine", "diazepam", "midazolam", "alprazolam", "pregabalin", "ketamine", "nalbuphine"];
-export function checkRxTemplate(t: { name: string; indication: string; items: RxTemplateItem[] }): string[] {
+export function checkRxTemplate(t: { name: string; indication: string; items: readonly RxTemplateItem[] }): string[] {
   const out: string[] = []; if (!t.name?.trim() || t.name.length > 80) out.push("name up to 80 characters"); if (!t.indication?.trim()) out.push("indication");
   if (!t.items.length || t.items.length > 6) out.push("1 to 6 medicines");
   for (const i of t.items) { if (CONTROLLED_WORDS.some((w) => i.drug.toLowerCase().includes(w))) out.push(`${i.drug}: controlled medicines are not templated`); if (!Number.isInteger(i.durationDays) || i.durationDays < 1 || i.durationDays > 30) out.push(`${i.drug}: 1 to 30 days`); }
