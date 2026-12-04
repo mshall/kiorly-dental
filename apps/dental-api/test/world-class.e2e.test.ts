@@ -73,6 +73,8 @@ test("S09 KPIs with denominators and a CSV; S10 inventory receive, consume, near
   assert.ok(k.kpis.length > 0); assert.ok(k.kpis.every((v: any) => "denominator" in v));
   const csv = await fetch(`${w.base}/v1/analytics/kpis?format=csv&from=2027-02-01T00:00:00.000Z&to=2027-03-01T00:00:00.000Z`, { headers: { authorization: `Bearer ${w.tokens.sign(a, 60)}` } });
   assert.equal(csv.status, 200); assert.match(csv.headers.get("content-type") ?? "", /text\/csv/);
+  const xl = await fetch(`${w.base}/v1/analytics/kpis?format=xlsx&from=2027-02-01T00:00:00.000Z&to=2027-03-01T00:00:00.000Z`, { headers: { authorization: `Bearer ${w.tokens.sign(a, 60)}` } });
+  assert.equal(xl.status, 200); assert.match(xl.headers.get("content-type") ?? "", /spreadsheetml/); assert.equal(Buffer.from(await xl.arrayBuffer()).subarray(0, 2).toString(), "PK", "a ZIP (XLSX) from the shared engines xlsxWriter");
   ok(await w.call(a, "POST", "/v1/inventory/items", { sku: "glove-m", name: "Gloves M", unit: "box", min: 5, max: 50 }));
   ok(await w.call(a, "POST", "/v1/inventory/receipts", { sku: "glove-m", lotId: "L1", lotNo: "SYN-1", qty: 10, expiresOn: "2027-02-20" }));
   ok(await w.call(a, "POST", "/v1/inventory/consumptions", { sku: "glove-m", qty: 7, procedureRef: "D1110" }));

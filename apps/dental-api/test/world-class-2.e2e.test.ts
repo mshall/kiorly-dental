@@ -77,7 +77,10 @@ test("S05 instalments on an issued invoice; S18 ledger export CSV with no tax-au
   ok(await w.call(b, "POST", "/v1/invoices", { invoiceId: "inv1", patientRef: s.patient, planId: "pl", itemIds: ["i1"] })); ok(await w.call(b, "POST", "/v1/invoices/inv1/issue", {}));
   const ip = ok(await w.call(b, "POST", "/v1/invoices/inv1/instalment-plan", { count: 4, depositMinor: 30_000, firstDueDate: "2027-03-01" })); assert.ok(ip.planRef);
   const st = ok(await w.call(b, "GET", "/v1/invoices/inv1/instalment-plan")); assert.match(st.note, /nothing is charged/);
-  const led = ok(await w.call(b, "GET", "/v1/exports/ledger?month=2027-02")); assert.ok(led.csv.length > 0);
+  const led = ok(await w.call(b, "GET", "/v1/exports/ledger?month=2027-02")); assert.ok(led.csv.length > 0); assert.equal(led.rows.length, 1);
+  const lx = await fetch(`${w.base}/v1/exports/ledger?month=2027-02&format=xlsx`, { headers: { authorization: `Bearer ${w.tokens.sign(b, 60)}` } });
+  assert.equal(lx.status, 200); assert.match(lx.headers.get("content-disposition") ?? "", /dental-ledger-2027-02\.xlsx/); const zip = Buffer.from(await lx.arrayBuffer()); assert.equal(zip.subarray(0, 2).toString(), "PK");
+  assert.ok(zip.includes(Buffer.from("gross_amount")), "the shared ledger column set");
   const f = { ...fd(s.orgId) };
   ok(await w.call(f, "POST", "/v1/appointments", { appointmentId: "v1", patientRef: s.patient, chairId: "chair1", dentistId: "dr-1", reason: "x", start: iso("09"), end: iso("09", "30") }));
   const fb = ok(await w.call(f, "POST", "/v1/feedback", { responseId: "fb1", appointmentId: "v1", patientRef: s.patient, answers: { nps: 3 } })); assert.equal(fb.lowScore, true);

@@ -203,7 +203,7 @@ export function practiceWcApi(d: Deps, op: Op) {
     const vat = (await x.c.query("select value from config where org_id=$1 and key='vat' order by version desc limit 1", [x.orgId])).rows[0]?.value ?? { categories: [{ code: "EXEMPT", rateBps: 0, label: "Medical service (exempt)" }], pricesIncludeVat: true, rounding: "LINE" };
     const invs = (await x.c.query("select invoice from invoices where org_id=$1 and status='ISSUED'", [x.orgId])).rows.map((r) => r.invoice as Invoice).filter((v) => (v.issuedAt ?? "").startsWith(i.month));
     const docs = invs.map((v) => ({ product: "DENTAL" as const, orgRef: x.orgId, branchRef: "main", docType: "INVOICE" as const, docNo: v.number, docDate: v.issuedAt!.slice(0, 10), customerRef: v.patientRef, currency: v.currency, exponent: 2, lines: v.lines.map((l, n) => ({ lineNo: n + 1, itemCode: l.code, description: l.code, quantity: l.qty, amountMinor: l.qty * l.unitMinor - l.discountMinor, vatCategory: (vat.categories[0]?.code ?? "EXEMPT") as string })) }));
-    const out = ledgerExport.buildExport(docs, { orgRef: x.orgId, branchRef: "main", month: i.month }, vat); return { filename: `dental-ledger-${i.month}.csv`, csv: out.csv, totals: out.totals, problems: out.problems };
+    const out = ledgerExport.buildExport(docs, { orgRef: x.orgId, branchRef: "main", month: i.month }, vat); return { filename: `dental-ledger-${i.month}.csv`, csv: out.csv, rows: out.rows, totals: out.totals, problems: out.problems };
   });
 
   // ------------------------------------------------------------------ S19 data-protection requests and patient export (engines dataProtection)

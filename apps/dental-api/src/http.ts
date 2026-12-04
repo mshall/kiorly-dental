@@ -8,7 +8,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import type { App } from "./app.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
-import { requestStats } from "@kiorex/engines";
+import { ledgerExport, requestStats, xlsxWriter } from "@kiorex/engines";
 
 const STATUS: Record<string, number> = { OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
   BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
@@ -284,7 +284,13 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/feedback", ({ p, body, key }) => px.fbSubmit(p, body, key));
   r("/v1/feedback/summary", ({ p }) => px.fbSummary(p, {} as never));
   w("/v1/complaints/:id/move", ({ p, params, body, key }) => px.complaintMove(p, { ...body, ticketId: params[0] }, key));
-  r("/v1/analytics/kpis", async ({ p, query }) => { const o = await px.kpis(p, { ...q(query), csv: query.get("format") === "csv" } as never) as Rec; return o.csv ? { __raw: true, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${o.filename}"` }, body: o.csv } satisfies RawReply : o; });
+  /** Spreadsheet downloads use the shared engines xlsxWriter (no local writer). */
+  const xlsx = (name: string, body: Buffer): RawReply => ({ __raw: true, headers: { "content-type": xlsxWriter.XLSX_MIME, "content-disposition": `attachment; filename="${name}"`, "cache-control": "private, no-store" }, body });
+  r("/v1/analytics/kpis", async ({ p, query }) => {
+    const fmt = query.get("format"); const o = await px.kpis(p, { ...q(query), csv: fmt === "csv" } as never) as Rec;
+    if (fmt === "xlsx") return xlsx("dental-kpis.xlsx", xlsxWriter.xlsxWorkbook([{ name: "KPIs", freezeHeader: true, autoFilter: true, columns: [{ header: "kpi" }, { header: "group" }, { header: "numerator", kind: "integer" }, { header: "denominator", kind: "integer" }, { header: "value", kind: "number" }], rows: (o.kpis as Rec[]).map((v) => [v.id, v.group, v.numerator, v.denominator, v.value]) }], { title: "Kiorly Dental KPIs" }));
+    return o.csv ? { __raw: true, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${o.filename}"` }, body: o.csv } satisfies RawReply : o;
+  });
   w("/v1/inventory/items", ({ p, body, key }) => px.invDefine(p, body, key));
   w("/v1/inventory/receipts", ({ p, body, key }) => px.invReceive(p, body, key));
   w("/v1/inventory/consumptions", ({ p, body, key }) => px.invConsume(p, body, key));
@@ -296,7 +302,9 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/downtime", ({ p, body, key }) => px.downOpen(p, body, key));
   w("/v1/downtime/:id/close", ({ p, params, body, key }) => px.downClose(p, { ...body, downtimeId: params[0] }, key));
   w("/v1/telehealth", ({ p, body, key }) => px.teleCreate(p, body, key));
-  r("/v1/exports/ledger", async ({ p, query }) => { const o = await px.ledger(p, { month: query.get("month") ?? "" }) as Rec; return query.get("format") === "csv" ? { __raw: true, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${o.filename}"` }, body: o.csv } satisfies RawReply : o; });
+  r("/v1/exports/ledger", async ({ p, query }) => { const o = await px.ledger(p, { month: query.get("month") ?? "" }) as Rec;
+    if (query.get("format") === "xlsx") { const NUM = new Set(["quantity", "net_amount", "vat_amount", "gross_amount"]); return xlsx(String(o.filename).replace(/\.csv$/, ".xlsx"), xlsxWriter.xlsxWorkbook([{ name: "Ledger", freezeHeader: true, autoFilter: true, columns: ledgerExport.LEDGER_EXPORT_COLUMNS.map((c) => ({ header: c, ...(NUM.has(c) ? { kind: "number" as const } : {}) })), rows: (o.rows as Rec[]).map((r) => ledgerExport.LEDGER_EXPORT_COLUMNS.map((c) => (NUM.has(c) && r[c] !== "" ? Number(r[c]) : r[c]))) }], { title: "Kiorly Dental ledger" })); }
+    return query.get("format") === "csv" ? { __raw: true, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${o.filename}"` }, body: o.csv } satisfies RawReply : o; });
   w("/v1/data-requests", ({ p, body, key }) => px.dsrOpen(p, body, key));
   w("/v1/data-requests/:id/move", ({ p, params, body, key }) => px.dsrMove(p, { ...body, requestId: params[0] }, key));
   w("/v1/data-requests/:id/export", ({ p, params, key }) => px.dsrExport(p, { requestId: params[0]! }, key));
