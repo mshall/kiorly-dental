@@ -26,6 +26,10 @@ test("configuration: production needs a database, a strong token secret and NODE
   for (const needle of ["DATABASE_URL", "KD_TOKEN_SECRET", "NODE_ENV"]) assert.match(e, new RegExp(needle), `lists ${needle}`);
   assert.throws(() => loadDentalConfig({ ...good(), KD_MODE: undefined }), /KD_MODE must be/);
   assert.throws(() => loadDentalConfig({ ...good(), KD_MODE: "demo" }), /KD_MODE must be/);
+  // Kiorex Connect key: unset starts (Connect fails closed at use); set but weak, or the public development key, refuses to start
+  assert.equal(loadDentalConfig(good({ INTEGRATION_KEK: "k".repeat(32) })).mode, "production");
+  assert.throws(() => loadDentalConfig(good({ INTEGRATION_KEK: "short" })), /INTEGRATION_KEK/);
+  assert.throws(() => loadDentalConfig(good({ INTEGRATION_KEK: "dev-kek-change-me-dev-kek-change-me!" })), /INTEGRATION_KEK/);
 });
 
 test("configuration: production signs staff in only through Kiorex Passport (issuer https and the web client id are required; no local sign-in)", () => {

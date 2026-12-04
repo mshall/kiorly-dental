@@ -38,6 +38,8 @@ export function loadDentalConfig(env: NodeJS.ProcessEnv): DentalRuntimeConfig {
     if (env.NODE_ENV !== "production") problems.push("NODE_ENV must be production (development sign-in is switched off only then)");
     for (const k of ["KD_IMAGING_MODE", "KD_NOTIFY_MODE"]) if (env[k] && env[k] !== "production") problems.push(`${k}=${env[k]} is refused: production uses no simulated adapter`);
     if (env.KD_METRICS_TOKEN !== undefined && env.KD_METRICS_TOKEN.length < 24) problems.push("KD_METRICS_TOKEN must be at least 24 characters when set");
+    // Kiorex Connect: unset = Connect answers SECRETS_NOT_CONFIGURED (fail closed); set but weak or the public development key = refuse to start
+    if (env.INTEGRATION_KEK !== undefined && (env.INTEGRATION_KEK.length < 32 || env.INTEGRATION_KEK === "dev-kek-change-me-dev-kek-change-me!")) problems.push("INTEGRATION_KEK must be at least 32 characters and not the development key");
     // Staff sign in only through Kiorex Passport in production: no development sign-in and no local credentials, so Passport must be configured
     const issuer = env.KD_PASSPORT_ISSUER?.trim() ?? "";
     if (!issuer) problems.push("KD_PASSPORT_ISSUER is required in production: staff sign in only through Kiorex Passport (no local sign-in)");
