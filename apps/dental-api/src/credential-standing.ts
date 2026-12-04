@@ -34,7 +34,9 @@ export function clinicalStanding(creds: credentialExpiry.Credential[], orgId: st
  */
 export const FLAG_CREDENTIAL_EVENTS = "dental.credential_events";
 const KIND: Record<credentialExpiry.CredentialKind, string> = { PROFESSIONAL_LICENCE: "PROFESSIONAL_LICENCE", SYNDICATE_REGISTRATION: "SYNDICATE_REGISTRATION", SPECIALTY_CERTIFICATE: "SPECIALTY_CERTIFICATE", RADIATION_SAFETY: "RADIATION_SAFETY", CPR_BLS: "OTHER", OTHER: "OTHER" };
-const ROUTED = new Set(["ProviderCredentialStatusChanged"]);
+// Kept local (LOCAL_ONLY): the Kiorex Dental webhook source accepts only the vertical events today (403 EVENT_NOT_PERMITTED for anything else), so routing
+// this type would only dead-letter. It becomes routed once kiorex-platform adds it to DENTAL_SOURCE_EVENTS.
+const ROUTED: ReadonlySet<string> = new Set<string>();
 const AGGREGATES = { ProviderCredentialStatusChanged: ["ProviderCredential", "evidenceId"] as [string, string] };
 
 export async function emitCredentialStatus(c: Tx, orgId: string, flags: Set<string>, cred: credentialExpiry.Credential, status: "VERIFIED" | "EXPIRING" | "EXPIRED" | "REVOKED",

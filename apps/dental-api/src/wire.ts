@@ -2,7 +2,7 @@ import * as contracts from "@kiorex/contracts";
 import { contractPortFrom } from "@kiorly/vertical-framework";
 import type { AggregateMap, ContractPort } from "@kiorly/vertical-framework";
 
-/** @kiorex/contracts (pinned 1.70.0, vendored) behind the vertical framework's ContractPort (S24: the shared KVF builder, no local copy). */
+/** @kiorex/contracts (pinned 1.73.0, vendored) behind the vertical framework's ContractPort (S24: the shared KVF builder, no local copy). */
 export const contractPort: ContractPort = contractPortFrom(contracts);
 
 /** Contract aggregate per Dental event (contracts 1.26.0). */
@@ -18,3 +18,9 @@ export const DENTAL_AGGREGATES: AggregateMap = {
  * (LOCAL_ONLY) instead of piling up as PENDING with nowhere to go. Adding a type here needs the receiver first.
  */
 export const KIOREX_ROUTED: ReadonlySet<string> = new Set<string>();
+
+/**
+ * What the Kiorex Dental webhook source accepts (kiorex-platform webhooks.service DENTAL_SOURCE_EVENTS = the vertical events; anything else is 403
+ * EVENT_NOT_PERMITTED), limited to the four Dental emits (vevents.ts). Only these are queued PENDING and only these are ever posted (outbox.ts kiorexSender).
+ */
+export const KIOREX_DENTAL_SOURCE: ReadonlySet<string> = new Set(["VerticalBookingHeld", "VerticalBookingHoldResolved", "FormSubmitted", "InsuranceClaimStateChanged"]);
