@@ -49,7 +49,7 @@ test("consent revocation revokes the patient-app link of that Kiorex user only; 
 test("a malformed event is dead at once; replay needs the permission and a reason, is audited; another tenant sees nothing", async () => {
   const bad = revoked("kx-user-2", "DATA_SHARING", { purposeCode: 42 });
   assert.equal((await w.app.deliverInbound(svc(S.orgId), { source: "kiorex", event: bad })).outcome, "DEAD_LETTERED");
-  const dead = await w.app.listInbound(ops(S.orgId), "DEAD"); assert.equal(dead.length, 1); assert.match(dead[0].last_error, /purposeCode/);
+  const dead = await w.app.listInbound(ops(S.orgId), "DEAD"); assert.equal(dead.length, 1); assert.match(dead[0]!.last_error, /purposeCode/);
   assert.equal((await w.app.listInbound(ops(O.orgId), "DEAD")).length, 0);
   assert.equal(await code(w.app.listInbound(who.dentist(S.orgId))), "FORBIDDEN");
   assert.equal(await code(w.app.replayInbound(ops(S.orgId), { eventIds: [bad.eventId] })), "REASON_REQUIRED");

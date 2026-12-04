@@ -84,7 +84,7 @@ export function dentalComms(d: { db: Db; now: () => string; commsCallbackSecrets
    * the purpose (templateKeyFor), catalogue variables only, the patient reached only through their Kiorex link, consent basis OPTED_IN. Mode off: nothing is
    * queued; shadow: a dryRun request is queued; primary: a real request is queued only when dental.messaging is on too. The caller's transaction carries it.
    */
-  async function hubMessage(c: Tx, orgId: string, m: { purpose: "WAITLIST_OFFER" | "RECALL_REMINDER" | "REVIEW_INVITATION"; patientRef: string; key: string; at?: string; locale?: string; /** REVIEW_INVITATION: the signed sv1 survey token (contracts 1.63.0 linkToken). */ link?: string; deepLink?: { kind: "APPOINTMENT" | "NONE"; ref?: string } }): Promise<{ queued: "PRIMARY" | "SHADOW" | null; reason?: string }> {
+  async function hubMessage(c: Tx, orgId: string, m: { purpose: "WAITLIST_OFFER" | "RECALL_REMINDER" | "REVIEW_INVITATION"; patientRef: string; key: string; at?: string; locale?: string; /** REVIEW_INVITATION: the signed sv1 survey token (contracts 1.63.0 linkToken). */ link?: string; deepLink?: { kind: "APPOINTMENT" | "NONE" | "SURVEY"; ref?: string } }): Promise<{ queued: "PRIMARY" | "SHADOW" | null; reason?: string }> {
     const mode = await commsModeOf(c, orgId); if (mode === "off") return { queued: null, reason: "HUB_OFF" };
     const dryRun = mode === "shadow";
     if (!dryRun && !(await c.query("select 1 from flag_state where org_id=$1 and key='dental.messaging' and enabled", [orgId])).rowCount) return { queued: null, reason: "MESSAGING_FLAG_OFF" };

@@ -34,7 +34,7 @@ test("the review invitation carries a signed sv1 link: opaque survey reference a
   const v = verifySurveyToken(q.variables.link, [WH_SECRET]); assert.equal(v.ok, true);
   if (v.ok) { assert.equal(v.claims.product, "DENTAL"); assert.equal(v.claims.clientKey, WH_KEY); assert.equal(v.claims.surveyRef, inv.surveyRef); assert.equal(v.claims.locale, "ar"); }
   const claims = Buffer.from(q.variables.link.slice(3, -43), "base64url").toString(); for (const s of ["sp1", "sv1a", "Synthetic Person"]) assert.ok(!claims.includes(s), `no ${s} in the token`);
-  assert.equal(JSON.stringify(q.deepLink ?? {}).includes("sv1a"), false, "no visit id in the deep link");
+  assert.deepEqual(q.deepLink, { kind: "SURVEY" }, "the SURVEY kind with no ref: the hub builds the link from variables.link (the token never goes in the 128-character ref)");
   assert.equal(verifySurveyToken(q.variables.link, ["some-other-secret-0000000000"]).ok, false);
   assert.equal(ok(await w.call(fd(S.orgId), "POST", "/v1/appointments/sv1a/feedback-invite", {}, { key: "re-invite-1" })).surveyRef, inv.surveyRef);
 });
@@ -51,4 +51,9 @@ test("the score comes back signed: recorded once (same responseId replays, anoth
   const sum = ok(await w.call(who.admin(S.orgId), "GET", "/v1/feedback/summary")); assert.equal(sum.responses, 1); assert.equal(sum.complaints.length, 1);
   const bad = await fetch(`${w.base}/vertical/v1/surveys/${inv.surveyRef}/responses`, { method: "POST", headers: { "content-type": "application/json", "X-Kiorly-Org-Ref": S.orgId }, body: JSON.stringify(body) }); assert.equal(bad.status, 401, "unsigned");
   await setFlag("dental.feedback", false); const off = await respond(inv.surveyRef, body); assert.equal(off.status, 403); assert.equal(off.body.key, "dental.feedback"); await setFlag("dental.feedback", true);
+});
+
+test("no patient-facing Dental survey: the service identity cannot file feedback directly (patients use the Kiorex review form)", async () => {
+  const svc = { userId: "kiorex-proxy", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
+  assert.equal((await w.call(svc, "POST", "/v1/feedback", { responseId: "fb-direct-1", appointmentId: "sv1a", patientRef: "sp1", answers: { nps: 9 } })).status, 403);
 });

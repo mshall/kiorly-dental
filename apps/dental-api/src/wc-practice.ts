@@ -163,7 +163,7 @@ export function practiceWcApi(d: Deps, op: Op) {
       if (!prior) await vr.put(x, "survey", surveyRef!, { appointmentId: a.id, expiresAt, issuedAt: x.now }, { patientRef: a.patient_ref, state: "OPEN" });
       link = signSurveyToken(d.surveySigning.secret, { product: "DENTAL", clientKey: d.surveySigning.clientKey, orgRef: x.orgId, orgName: String(x.org.name ?? x.orgId).slice(0, 60), surveyRef: surveyRef!, expiresAt, locale: locale as "ar" | "en" });
     }
-    return { id: a.id, ...(surveyRef ? { surveyRef } : {}), ...(await comms.hubMessage(x.c, x.orgId, { purpose: "REVIEW_INVITATION", patientRef: a.patient_ref, key: `review:${a.id}`, locale, ...(link ? { link } : {}) })) };
+    return { id: a.id, ...(surveyRef ? { surveyRef } : {}), ...(await comms.hubMessage(x.c, x.orgId, { purpose: "REVIEW_INVITATION", patientRef: a.patient_ref, key: `review:${a.id}`, locale, ...(link ? { link, deepLink: { kind: "SURVEY" } } : {}) })) };
   });
   /**
    * contracts 1.63.0 POST /vertical/v1/surveys/{surveyRef}/responses: the answer a patient gave on the Kiorex review form (0-10 score, optional comment). One
@@ -181,7 +181,8 @@ export function practiceWcApi(d: Deps, op: Op) {
 
   // ------------------------------------------------------------------ S08 feedback (engines feedback): survey, NPS, low score opens a complaint
   const SURVEY: Omit<feedback.Survey, "orgRef"> = { surveyId: "dental-visit", version: 1, questions: [{ id: "nps", kind: "NPS", required: true, label: { en: "How likely are you to recommend us?", ar: "ما مدى احتمال أن توصي بنا؟" } }, { id: "comment", kind: "TEXT", required: false, label: { en: "Anything we should improve?", ar: "هل هناك ما نحسّنه؟" } }], lowScore: { nps: 6 } };
-  const fbSubmit = op({ name: "feedback-submit", perm: ["dental.front_desk", "dental.patient_service"], write: true, flag: "dental.feedback", entity: "feedback" }, async (x, i: Rec) => {
+  /** Staff-side feedback only: patients rate through the one Kiorex review form (ADR-108), whose 0-10 score arrives as a survey response. */
+  const fbSubmit = op({ name: "feedback-submit", perm: ["dental.front_desk"], write: true, flag: "dental.feedback", entity: "feedback" }, async (x, i: Rec) => {
     const s: feedback.Survey = { ...SURVEY, orgRef: x.orgId }; const r: feedback.SurveyResponse = { responseId: ident(i.responseId, "responseId"), surveyId: "dental-visit", surveyVersion: 1, orgRef: x.orgId, visitRef: ident(i.appointmentId, "appointmentId"), subjectRef: ident(i.patientRef, "patientRef"), answers: obj(i.answers, "answers") as feedback.SurveyResponse["answers"], submittedAt: x.now };
     return { id: r.responseId, lowScore: await recordFeedback(x, s, r, "STAFF") };
   });
