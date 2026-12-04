@@ -5,7 +5,8 @@ import { TokenService } from "./auth.ts";
 import { buildApp } from "./app.ts";
 import { buildServer } from "./http.ts";
 import type { Notifier } from "./core.ts";
-import { commsClient } from "@kiorex/engines";
+import { readFileSync } from "node:fs";
+import { commsClient, pdfDocument } from "@kiorex/engines";
 import { createPayClient } from "@kiorex/pay-contract/client";
 import { signControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
 import { loadDentalConfig, simulatedImaging, simulatedNotifier, unconfiguredImaging, unconfiguredNotifier } from "./production.ts";
@@ -20,7 +21,7 @@ const production = cfg.mode === "production";
 const imaging: ImagingPort = production ? unconfiguredImaging : simulatedImaging;
 const notifier: Notifier = production ? unconfiguredNotifier : simulatedNotifier;
 const tokens = new TokenService(cfg.tokenSecret || undefined);
-const app = buildApp({ db, tokens, imaging, notifier, productionMode: production, verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
+const app = buildApp({ db, tokens, imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
   payClient: cfg.pay ? createPayClient({ baseUrl: cfg.pay.url, productKey: cfg.pay.productKey, productSecret: cfg.pay.productSecret, signer: signControlPlaneRequest as never }) as never : null, payCallbackSecrets: cfg.pay?.callbackSecrets ?? [], payVerify: verifyWebhook, now: () => new Date().toISOString(), kiorexReachable: () => true, commsCallbackSecrets: [env.KX_SECRET_COMMS_CALLBACK, env.KX_SECRET_COMMS_CALLBACK_PREVIOUS].filter((x): x is string => !!x) });
 // ADR-101: comms_outbox dispatcher to the Kiorex MessagingHub; off unless KIOREX_COMMS_URL, KIOREX_COMMS_PRODUCT_KEY and KX_SECRET_COMMS_PRODUCT are all set (rows wait durably)
 if (cfg.comms) {

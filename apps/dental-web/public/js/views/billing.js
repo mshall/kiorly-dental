@@ -2,6 +2,7 @@ import { route, app } from "../main.js";
 import { h, mount, table, badge, empty, stateBadge, toast, formDialog, modal, confirmDialog, uid, select, field, input, money, dOnly, dl, tabs, clear, download, banner } from "../ui.js";
 import { get, post, put, qs, api } from "../api.js";
 import { t, lang, digits } from "../i18n.js";
+import { downloadPdf } from "../pdf.js";
 
 const METHODS = ["CASH", "CARD", "BANK_TRANSFER", "KIORLY_PAY"];
 async function invoiceDoc(id) {
@@ -10,7 +11,7 @@ async function invoiceDoc(id) {
     table([{ label: t("plans.procedure"), render: (l) => L[l.code] ?? l.code }, { label: t("qty"), num: true, render: (l) => digits(l.qty) }, { label: t("price"), num: true, render: (l) => money(l.unitMinor, i.currency) }, { label: t("discount"), num: true, render: (l) => money(l.discountMinor, i.currency) }, { label: t("total"), num: true, render: (l) => money(l.qty * l.unitMinor - l.discountMinor, i.currency) }], i.lines),
     h("div", { class: "row between" }, h("b", {}, t("total")), h("b", {}, money(v.totalMinor, i.currency))), h("div", { class: "row between" }, h("span", {}, t("billing.paid")), h("span", {}, money(v.paidMinor, i.currency))), h("div", { class: "row between" }, h("b", {}, t("billing.balance")), h("b", {}, money(v.balanceMinor, i.currency))),
     i.receipts.length > 0 && table([{ label: t("date"), render: (r) => dOnly(r.at) }, { label: t("billing.method"), render: (r) => t(`pm.${r.method}`) }, { label: t("type"), render: (r) => t(r.kind === "PAYMENT" ? "billing.payment" : "billing.refund") }, { label: t("price"), num: true, render: (r) => money(r.amountMinor, i.currency) }], i.receipts), h("p", { class: "hint" }, t("billing.notFiscal"))),
-    actions: (c) => [h("button", { class: "btn ghost", onClick: () => c() }, t("close")), h("button", { class: "btn", onClick: () => window.print() }, t("print"))] });
+    actions: (c) => [h("button", { class: "btn ghost", onClick: () => c() }, t("close")), i.status === "ISSUED" && h("button", { class: "btn ghost", onClick: () => downloadPdf("INVOICE", i.id) }, t("pdf.download")), h("button", { class: "btn", onClick: () => window.print() }, t("print"))] });
 }
 async function receipt(inv, kind, done) {
   const v = await formDialog({ title: t(kind === "PAYMENT" ? "billing.payment" : "billing.refund"), fields: [{ name: "amount", label: t("billing.amount"), type: "number", required: true, attrs: { step: "0.01", min: "0.01" }, hint: `${t("billing.balance")}: ${money(inv.balanceMinor, inv.invoice.currency)}`, value: kind === "PAYMENT" ? (inv.balanceMinor / 100).toFixed(2) : "" }, { name: "method", label: t("billing.method"), type: "select", options: METHODS.map((m) => [m, t(`pm.${m}`)]) }, { name: "reference", label: t("billing.reference") }] }); if (!v) return;

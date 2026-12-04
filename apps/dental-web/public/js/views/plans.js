@@ -4,6 +4,7 @@ import { get, post } from "../api.js";
 import { t, lang, digits } from "../i18n.js";
 import { toothLabel } from "../odontogram.js";
 import { signConsentDialog } from "./records.js";
+import { downloadPdf } from "../pdf.js";
 
 const ST = (s) => stateBadge(s);
 /** Treatment planning: phases, items on teeth and surfaces, sessions, dependencies, estimate from the organisation's fee schedule, presentation, consent and acceptance. Payment and insurance never gate clinical work. */
@@ -43,6 +44,7 @@ export async function plansTab({ ref, patient, reload }) {
     const p = pv.plan; const st = p.clinical.state; const phases = Object.entries(Object.groupBy(p.items, (i) => i.phase)); const done = p.items.filter((i) => i.status === "DONE").length; const live = p.items.filter((i) => i.status !== "CANCELLED").length;
     return h("div", { class: "card stack" }, h("div", { class: "row between" }, h("div", { class: "row" }, h("h2", {}, `${t("plans.plan")} v${digits(p.version)}`), ST(st)), h("div", { class: "row noprint" },
       h("button", { class: "btn ghost sm", onClick: () => estimate(pv) }, t("plans.estimate")),
+      (app.can("dental.plan") || app.can("dental.front_desk") || app.can("dental.billing.view")) && h("button", { class: "btn ghost sm", onClick: () => downloadPdf("PLAN_ESTIMATE", pv.id) }, t("pdf.download")),
       st === "DRAFT" && app.can("dental.plan") && h("button", { class: "btn sm", onClick: act(() => post(`/v1/plans/${p.id}/present`, { expectedRev: pv.rev })) }, t("plans.present")),
       st === "PRESENTED" && app.can("dental.plan") && h("button", { class: "btn sm", onClick: () => accept(pv) }, t("plans.accept")), st === "PRESENTED" && app.can("dental.plan") && h("button", { class: "btn ghost sm", onClick: act(() => post(`/v1/plans/${p.id}/decline`, { expectedRev: pv.rev })) }, t("plans.decline")),
       ["DRAFT", "PRESENTED", "ACCEPTED", "IN_PROGRESS"].includes(st) && app.can("dental.plan") && h("button", { class: "btn ghost sm", onClick: async () => { const r = await confirmDialog({ title: t("plans.cancel"), text: t("plans.cancelText"), tone: "bad", confirmLabel: t("plans.cancel") }); if (r) act(() => post(`/v1/plans/${p.id}/cancel`, { expectedRev: pv.rev }))(); } }, t("plans.cancel")))),
