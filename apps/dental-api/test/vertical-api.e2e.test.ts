@@ -87,13 +87,17 @@ test("a bearer token cannot claim the Kiorex vertical marker", () => {
   assert.equal(w.tokens.verify(tok).via, undefined);
 });
 
-test("KVF 1.10 worded forms: staff can author one (legal review needed to publish); it stays out of the patient app until contracts form-template has a body", async () => {
+test("worded forms (KVF 1.10, contracts 1.69.0): legal review needed to publish; the patient app gets the wording in both languages, valid against the contract", async () => {
   const counsel = { ...who.admin(S.orgId), permissions: ["dental.view", "dental.consent.manage"] };
   ok(await w.call(counsel, "POST", "/v1/forms/templates", { templateRef: "worded", kind: "QUESTIONNAIRE", title: { en: "Aftercare", ar: "الرعاية بعد العلاج" }, body: { en: "Please read before answering.", ar: "يرجى القراءة قبل الإجابة." }, requiresLegalReview: true, fields: [{ id: "ok", kind: "YES_NO", label: { en: "Understood?", ar: "هل فهمت؟" } }] }));
   assert.notEqual((await w.call(counsel, "POST", "/v1/forms/templates/worded:v1/publish", { expectedRev: 1 })).status, 200, "worded form needs a legal review reference");
   ok(await w.call(counsel, "POST", "/v1/forms/templates/worded:v1/publish", { legalReviewRef: "LR-SYN-2", expectedRev: 1 }));
-  const due = await call("GET", `/patients/${S.patient}/forms-due`, { org: S.orgId }); assert.equal(due.status, 200);
-  assert.ok(!due.body.items.some((x: any) => x.templateRef === "worded"), "worded forms are not offered to the patient app yet");
-  assert.equal((await call("GET", "/forms/templates/worded", { org: S.orgId })).status, 404);
-  assert.ok(ok(await w.call(counsel, "GET", "/v1/forms/templates")).templates.some((t: any) => t.templateRef === "worded" && t.body?.ar), "staff see the wording");
+  const due = await call("GET", `/patients/${S.patient}/forms-due`, { org: S.orgId }); assert.ok(due.body.items.some((x: any) => x.templateRef === "worded"), "worded forms now reach the patient app");
+  const t = await call("GET", "/forms/templates/worded", { org: S.orgId }); assert.equal(t.status, 200); assert.equal(t.body.body.ar, "يرجى القراءة قبل الإجابة."); assert.equal(t.body.requiresLegalReview, true);
+  // the response is checked against the published contracts 1.69.0 form-template schema (JSON Schema, compiled with Ajv)
+  const { createRequire } = await import("node:module"); const req = createRequire(import.meta.url);
+  const { readFileSync } = await import("node:fs"); const { dirname, join } = await import("node:path");
+  const schema = JSON.parse(readFileSync(join(dirname(req.resolve("@kiorex/contracts/package.json")), "types/form-template.schema.json"), "utf8")); const Ajv = (req("ajv/dist/2020") as { default?: unknown }).default ?? req("ajv/dist/2020");
+  const ajv = new (Ajv as new (o: object) => { compile(s: object): ((d: unknown) => boolean) & { errors?: unknown } })({ strict: false, allErrors: true });
+  const check = ajv.compile(schema); assert.equal(check(t.body), true, JSON.stringify(check.errors));
 });

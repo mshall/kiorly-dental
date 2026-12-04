@@ -17,8 +17,8 @@ const FD = ["dental.front_desk", "dental.admin"]; const BILL = ["dental.billing.
 export const BOOKABLE: Record<string, number> = { dental_consultation: 30, dental_cleaning: 45, dental_emergency: 30, orthodontic_consultation: 30, implant_consultation: 30, pediatric_dental_visit: 30 };
 const EG_WEEK = [6, 0, 1, 2, 3, 4]; // Saturday to Thursday open; Friday closed by default
 const hhmm = (h: number) => `${String(h % 24).padStart(2, "0")}:00`;
-/** KVF 1.10 form wording (staff-side only until contracts form-template carries a body). */
-const loc4000 = (v: unknown, f: string) => { const o = obj(v, f); return { en: str(o.en, `${f}.en`, 4000), ar: str(o.ar, `${f}.ar`, 4000) }; };
+/** Form wording (KVF 1.10, contracts 1.69.0 form-template body: both languages, 1 to 20,000 characters each). */
+const loc4000 = (v: unknown, f: string) => { const o = obj(v, f); return { en: str(o.en, `${f}.en`, 20000), ar: str(o.ar, `${f}.ar`, 20000) }; };
 const loc = (v: unknown, f: string) => { const o = obj(v, f); return { en: str(o.en, `${f}.en`, 200), ar: str(o.ar, `${f}.ar`, 200) }; };
 const busyOf = async (x: Ctx, chairId: string, from: string, to: string): Promise<Interval[]> => [
   ...(await x.c.query("select starts_at, ends_at, turnover_minutes from chair_bookings where org_id=$1 and chair_id=$2 and active and starts_at < $4 and ends_at > $3", [x.orgId, chairId, from, to])).rows.map((r) => ({ startsAt: (r.starts_at as Date).toISOString(), endsAt: new Date((r.ends_at as Date).getTime() + r.turnover_minutes * 60_000).toISOString() })),
