@@ -1,6 +1,6 @@
 # Kiorly Dental
 
-Kiorly Dental Management (Kiorly DM): the Kiorly Dental Engine (KDE), the Dental API and the Dental staff web workspace. Status **BETA**; every `dental.*` flag is **OFF** by default. Split out of `kiorly-radiology` on 4 Dec 2026 with its git history (the workspace ADR on the dental repository split supersedes the ADR-095 placement). Agent rules: `AGENTS.md`. Workspace docs: `kiorex-v2/_docs/dental/`.
+Kiorly Dental Management (Kiorly DM): the Kiorly Dental Engine (KDE), the Dental API and the Dental staff web workspace. Status **GA** (available): every base capability is on by default; each practice opens for patient and clinical work once a Kiorly admin records gate GDN1 (a credentialed dentist's clinical safety review) for it, and shows "pending clinical safety review" until then. Vendor-, counsel- and regulator-dependent flags stay OFF and launch-locked. Split out of `kiorly-radiology` on 4 Dec 2026 with its git history (the workspace ADR on the dental repository split supersedes the ADR-095 placement). Agent rules: `AGENTS.md`. Workspace docs: `kiorex-v2/_docs/dental/`.
 
 | Path | What |
 |---|---|

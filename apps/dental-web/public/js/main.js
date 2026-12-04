@@ -26,7 +26,9 @@ async function bootstrap() {
 function renderNav() {
   const nav = clear($("#nav")); const cur = location.hash.split("?")[0].split("/")[1] || "today";
   for (const [id, ic, perm] of NAV) if (app.can(perm)) nav.append(h("a", { href: `#/${id}`, "aria-current": cur === id ? "page" : null, onClick: () => closeNav() }, icon(ic), h("span", {}, t(`nav.${id}`))));
-  if (!app.me.entitlements.includes("dental.access") || !app.flag("dental.enabled")) nav.prepend(h("div", { class: "banner warn", role: "status" }, t("notEnabled")));
+  const act = app.me.activation?.state ?? (!app.me.entitlements.includes("dental.access") ? "NOT_ENTITLED" : app.flag("dental.enabled") ? "ACTIVE" : "PENDING_CLINICAL_SAFETY_REVIEW");
+  if (act === "PENDING_CLINICAL_SAFETY_REVIEW") nav.prepend(h("div", { class: "banner", role: "status" }, t("pendingReview")));
+  else if (act !== "ACTIVE") nav.prepend(h("div", { class: "banner warn", role: "status" }, t("notEnabled")));
 }
 const closeNav = () => { $("#nav").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); };
 

@@ -1,6 +1,6 @@
 import { DomainError } from "@kiorly/vertical-framework";
 import { workOrderOverview } from "@kiorly/dental-domain";
-import { effectiveFlags } from "./core.ts";
+import { activationOf, effectiveFlags } from "./core.ts";
 import type { Deps } from "./core.ts";
 import type { Principal } from "./auth.ts";
 
@@ -35,7 +35,7 @@ export function mobileApi(d: Deps) {
     return db.tenant(p.orgId, async (c) => {
       const org = (await c.query("select id, name from organizations where id=$1", [p.orgId])).rows[0];
       if (!org) throw new DomainError("NOT_FOUND", "organization");
-      const flagKeys: string[] = [...effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [p.orgId])).rows)];
+      const flagRows = (await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [p.orgId])).rows; const flagKeys: string[] = [...effectiveFlags(flagRows)];
       const ents: string[] = (await c.query("select key from entitlements where org_id=$1 and granted", [p.orgId])).rows.map((r) => r.key);
       const flags = Object.fromEntries(flagKeys.map((k) => [k, true]));
       const master = flagKeys.includes("dental.enabled") && ents.includes("dental.access");
@@ -48,7 +48,7 @@ export function mobileApi(d: Deps) {
         user: { id: p.userId, name: p.userId, email: "", role: role.toUpperCase(), roles: [role.toUpperCase()], isOwner: p.permissions.includes("dental.admin") },
         org: { id: org.id, name: org.name, plan: "PRO" },
         entitlement: { key: "mobile_staff_app", enabled: master, requiredPlan: "PRO", reason: master ? null : "FLAG_OFF" },
-        safetyAlertsOnly: false, modules, upgrade: null, permissions: p.permissions, flags, entitlements: ents, device: null,
+        safetyAlertsOnly: false, activation: (({ state, gate, description }) => ({ state, gate, description }))(activationOf(flagRows, ents)), modules, upgrade: null, permissions: p.permissions, flags, entitlements: ents, device: null,
       };
     });
   }

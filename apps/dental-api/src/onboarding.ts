@@ -1,7 +1,7 @@
 import { DomainError } from "@kiorly/vertical-framework";
 import { PROCEDURES } from "@kiorly/dental-domain";
 import type { Deps, Op, Rec } from "./core.ts";
-import { ident, str } from "./core.ts";
+import { activationOf, ident, str } from "./core.ts";
 import type { Principal } from "./auth.ts";
 
 export interface Step { key: string; done: boolean; owner: "KIORLY" | "ORG_ADMIN" | "COUNSEL" | "FOUNDER" | "INFECTION_CONTROL"; detail: string }
@@ -18,7 +18,7 @@ export function onboardingApi(d: Deps, op: Op, admin: { provisionOrganization: (
     const cfg = await x.cfg(); const missingConsents = MUST_APPROVE.filter((k) => !approved.has(k));
     const steps: Step[] = [
       { key: "entitlement", done: x.ents.has("dental.access"), owner: "KIORLY", detail: "Grant dental.access (plan add-on) to the organisation" },
-      { key: "master-flag", done: x.flags.has("dental.enabled"), owner: "KIORLY", detail: "Enable dental.enabled with gate evidence GDN1 (clinical safety review by a credentialed dentist). Only the founder or the control plane records a gate." },
+      { key: "master-flag", done: x.flags.has("dental.enabled"), owner: "KIORLY", detail: "Gate GDN1: a credentialed dentist's clinical safety review, recorded by a Kiorly admin (POST /v1/admin/organizations/:id/activation). Until then the practice is pending review: settings can be prepared, patient and clinical work waits." },
       { key: "chairs", done: chairs!.n > 0, owner: "ORG_ADMIN", detail: `${chairs!.n} active chair(s)` },
       { key: "fee-schedule", done: priced > 0, owner: "ORG_ADMIN", detail: `${priced} of ${PROCEDURES.length} procedures priced; an unpriced procedure cannot be invoiced` },
       { key: "consent-forms", done: missingConsents.length === 0, owner: "COUNSEL", detail: missingConsents.length ? `Needs legal approval: ${missingConsents.join(", ")}` : "All required forms approved" },
@@ -26,7 +26,8 @@ export function onboardingApi(d: Deps, op: Op, admin: { provisionOrganization: (
       { key: "autoclave", done: eq!.n > 0, owner: "ORG_ADMIN", detail: "Register at least one autoclave" },
       { key: "minor-age", done: true, owner: "COUNSEL", detail: `Guardian consent below age ${cfg.minorAgeYears} (default is the restrictive 21; counsel confirms)` },
     ];
-    return { orgId: x.orgId, ready: steps.every((s) => s.done), steps };
+    const activation = activationOf((await q("select key, enabled, gate_evidence, updated_by, updated_at from flag_state where org_id=$1 and key='dental.enabled'")) as never, x.ents);
+    return { orgId: x.orgId, activation, ready: steps.every((s) => s.done), steps };
   });
   /** Platform admin (super-admin) one-call onboarding: tenant, entitlements, master flag with the gate reference, starter forms (all DRAFT). The rest of the checklist belongs to named owners. */
   async function onboard(p: Principal, i: Rec, key = "") {
@@ -40,10 +41,20 @@ export function onboardingApi(d: Deps, op: Op, admin: { provisionOrganization: (
     await consent.tplSeed({ ...p, orgId: id, role: "STAFF", permissions: ["dental.consent.manage", "dental.view"] }, {}, `${k}:tpl`);
     return { id: org.id, enabled: !!gate, next: await status(p, { orgId: id }) };
   }
+  /** Kiorly admin records GDN1 for one practice: the single activation path. The evidence reference, who and when are kept on the dental.enabled flag row. */
+  async function activate(p: Principal, i: Rec, key = "") {
+    if (p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "only a Kiorly admin records the clinical safety review (GDN1)");
+    const id = ident(i.orgId, "orgId"); const ref = typeof i.gateEvidence === "string" ? i.gateEvidence.trim() : "";
+    if (!ref) throw new DomainError("GATE_EVIDENCE_REQUIRED", "gateEvidence: the reference of the recorded GDN1 clinical safety review is required");
+    await admin.setFlags(p, { orgId: id, flags: { "dental.enabled": true }, gateEvidence: { "dental.enabled": str(ref, "gateEvidence", 200) } }, str(key, "Idempotency-Key", 120));
+    const s = await status(p, { orgId: id }) as { activation: unknown };
+    return { orgId: id, activation: s.activation };
+  }
   /** Platform admin overview of every organisation with the flags and entitlements it has. Names and ids only. */
   async function listOrganizations(p: Principal) {
     if (p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "platform admin only");
-    return d.db.system(async (c) => ({ organizations: (await c.query(`select o.id, o.name, o.structure, o.kiorex, o.country, coalesce((select array_agg(key order by key) from flag_state f where f.org_id=o.id and f.enabled), '{}') flags, coalesce((select array_agg(key order by key) from entitlements e where e.org_id=o.id and e.granted), '{}') entitlements from organizations o order by o.created_at desc limit 200`)).rows }));
+    return d.db.system(async (c) => ({ organizations: (await c.query(`select o.id, o.name, o.structure, o.kiorex, o.country, coalesce((select array_agg(key order by key) from flag_state f where f.org_id=o.id and f.enabled), '{}') flags, coalesce((select array_agg(key order by key) from entitlements e where e.org_id=o.id and e.granted), '{}') entitlements, (select gate_evidence from flag_state f where f.org_id=o.id and f.key='dental.enabled' and f.enabled) gdn1 from organizations o order by o.created_at desc limit 200`)).rows
+      .map(({ gdn1, ...o }) => ({ ...o, activation: !o.entitlements.includes("dental.access") ? "NOT_ENTITLED" : gdn1 ? "ACTIVE" : "PENDING_CLINICAL_SAFETY_REVIEW" })) }));
   }
-  return { onboardingStatus: status, onboard, listOrganizations };
+  return { onboardingStatus: status, onboard, listOrganizations, activateOrganization: activate };
 }

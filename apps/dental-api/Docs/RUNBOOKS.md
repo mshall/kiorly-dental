@@ -63,7 +63,7 @@ A cycle is held when it did not meet the clinic's approved policy or its biologi
 1. Platform admin: Platform, Onboard (or `POST /v1/admin/onboard`). This creates the organisation, grants the standard add-ons, and adds the starter consent forms as DRAFTS.
 2. The master flag `dental.enabled` is switched on only with a gate reference (GDN1, the clinical safety review by a credentialed dentist). The reference comes from the founder or the control plane. Support staff never invent one.
 3. Clinic admin works through Settings, Readiness: chairs, fee schedule, autoclave, consent forms approved by the clinic's counsel (the approval records the review reference), the infection-control policy approved by the officer.
-4. Patients can be registered at any time; clinical writes need `dental.enabled`.
+4. Until GDN1 is recorded the practice shows **pending clinical safety review** (`activation.state` = `PENDING_CLINICAL_SAFETY_REVIEW` in `/v1/onboarding`, `/v1/mobile/bootstrap` and the admin organisation list). The administrator can prepare settings (configuration, chairs, fees, forms); patient and clinical writes need `dental.enabled`. Only a Kiorly admin records GDN1, with `POST /v1/admin/organizations/:id/activation {"gateEvidence": "<review reference>"}`; the reference, who and when are kept on the `dental.enabled` flag row. A practice administrator cannot switch a launch-locked flag on (403 `GATE_RECORDER_REQUIRED`), only off.
 
 ## Back up and restore
 

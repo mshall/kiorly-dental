@@ -37,6 +37,7 @@ export function adminApi(d: Deps, op: Op) {
       if (!def) throw new DomainError("UNKNOWN_FLAG", `${k} is not a flag of the dental manifest (safety controls have no flag)`);
       if (typeof v !== "boolean") throw bad(`${k} must be true or false`);
       if (v && k === "dental.ai") throw new DomainError("CLINICAL_AI_LOCKED", "clinical AI stays disabled");
+      if (v && def.launchLocked && x.p.role !== "KIORLY_ADMIN") throw new DomainError("GATE_RECORDER_REQUIRED", `${k} is launch-locked: only a Kiorly admin records its gate (a practice can switch it off)`);
       if (v && def.launchLocked && !(typeof evidence[k] === "string" && evidence[k].trim())) throw new DomainError("GATE_EVIDENCE_REQUIRED", `${k} is launch-locked: gate evidence reference required`);
     }
     for (const [k, v] of Object.entries(flags)) await x.c.query("insert into flag_state(org_id,key,enabled,gate_evidence,updated_by) values($1,$2,$3,$4,$5) on conflict (org_id,key) do update set enabled=$3, gate_evidence=$4, updated_by=$5, updated_at=now()", [x.orgId, k, v, evidence[k] ?? null, x.p.userId]);

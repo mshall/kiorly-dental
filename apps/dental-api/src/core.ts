@@ -79,6 +79,21 @@ export async function patientDob(c: Tx, orgId: string, ref: string): Promise<str
  * as every product: a row turns a flag on or off; with no row it follows the manifest default (only ordinary capabilities default on); a launch-locked flag is on
  * only with gate evidence recorded; a flag whose dependency is off is off. A key the manifest does not declare keeps the row's value.
  */
+/**
+ * GA activation (founder decision 4 Dec 2026, "Keep the gate"): Kiorly Dental is available to every practice with the dental.access entitlement; it opens for
+ * clinical work once gate GDN1 (clinical safety review by a credentialed dentist) is recorded for that practice by a Kiorly admin. The evidence lives in one
+ * place, the flag_state row of dental.enabled (gate_evidence, updated_by, updated_at). While the review is pending, patient and clinical writes are refused.
+ */
+export type ActivationState = "NOT_ENTITLED" | "PENDING_CLINICAL_SAFETY_REVIEW" | "ACTIVE";
+export const ACTIVATION_GATE = { gate: "GDN1", description: "Clinical safety review by a credentialed dentist, recorded by a Kiorly admin" } as const;
+export function activationOf(rows: { key: string; enabled: boolean; gate_evidence?: string | null; updated_by?: string; updated_at?: Date | string }[], ents: Iterable<string>) {
+  const r = rows.find((x) => x.key === "dental.enabled"); const entitled = [...ents].includes("dental.access");
+  const active = !!(r?.enabled && r.gate_evidence);
+  const state: ActivationState = !entitled ? "NOT_ENTITLED" : active ? "ACTIVE" : "PENDING_CLINICAL_SAFETY_REVIEW";
+  const evidence = active ? { reference: r!.gate_evidence!, recordedBy: r!.updated_by ?? null, recordedAt: r!.updated_at ? new Date(r!.updated_at).toISOString() : null } : null;
+  return { state, ...ACTIVATION_GATE, evidence };
+}
+
 export function effectiveFlags(rows: { key: string; enabled: boolean; gate_evidence?: string | null }[]): Set<string> {
   // engines 0.13.1: a flag with a contracts orgScope (Clinic editions or packs) is OFF outside it. No Dental flag is scoped in contracts 1.57.0; a Dental
   // organisation has no Clinic edition or pack, so a scoped flag added to the manifest would evaluate OFF here (fail closed), never ON by accident.

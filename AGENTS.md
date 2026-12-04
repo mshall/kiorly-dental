@@ -9,6 +9,6 @@
 <!-- kiorex-handoff:begin -->
 ## Kiorex and Kiorly: read the workspace handoff first
 - Start with `_docs/LLM_HANDOFF.md` in the workspace repo `mshall/kiorex-workspace` (canonical handoff), then its `AGENT_ONBOARDING_PROMPT.md`, and the engine, event and flow registries in `platform/traceability/`.
-- This repo: Kiorly Dental (BETA, `dental.*` flags OFF). Split out of kiorly-radiology on 4 Dec 2026 (the workspace ADR on the dental repository split supersedes ADR-095's placement). `npm test`, `npm run test:arch`, `npm run e2e:stack`.
+- This repo: Kiorly Dental (GA; base capabilities on by default; per-practice GDN1 activation by a Kiorly admin; vendor, counsel and regulator flags OFF). Split out of kiorly-radiology on 4 Dec 2026 (the workspace ADR on the dental repository split supersedes ADR-095's placement). `npm test`, `npm run test:arch`, `npm run e2e:stack`.
 - Rules: no deploy, no real credentials or PHI, providers stay mock, never touch Dr Ahmed's live data, additive migrations, evidence labels only (BUILT, FIXTURE_TESTED, DEPLOYED, UNVERIFIED...), fetch and rebase before pushing, never force-push.
 <!-- kiorex-handoff:end -->

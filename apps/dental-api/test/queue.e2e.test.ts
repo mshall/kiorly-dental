@@ -18,7 +18,9 @@ test("pure rule: only a routine ticket ages, after 45 minutes, to urgent rank", 
   assert.equal(effectiveRank("ROUTINE", 44 * 60_000), 2); assert.equal(effectiveRank("ROUTINE", 45 * 60_000), 1); assert.equal(effectiveRank("URGENT", 999 * 60_000), 1); assert.equal(effectiveRank("EMERGENCY", 0), 0);
 });
 
-test("OFF by default (flag, launch-locked) and permissioned", async () => {
+test("ON by default (a base capability since the GA pass); a practice that switches it off gets FEATURE_DISABLED; permissioned", async () => {
+  assert.equal((await J(OFF, "ROUTINE")).status, 200, "a new practice has the queue without any flag change");
+  ok(await w.call(who.admin(OFF.orgId), "PUT", `/v1/admin/organizations/${OFF.orgId}/flags`, { flags: { "dental.queue": false } }));
   assert.equal((await J(OFF, "ROUTINE")).body.code, "FEATURE_DISABLED"); assert.equal((await w.call(front(OFF.orgId), "GET", "/v1/queue/board")).body.code, "FEATURE_DISABLED");
   assert.equal((await w.call(who.viewer(S.orgId), "POST", "/v1/queue/tickets", { patientRef: S.patient })).status, 403); assert.equal((await w.call(front(S.orgId), "POST", "/v1/queue/call-next", { station: "chair1" })).status, 403);
   assert.equal((await J(S, "VIP")).status, 400); assert.equal((await w.call(front(S.orgId), "POST", "/v1/queue/tickets", { patientRef: "nobody" })).status, 404);
