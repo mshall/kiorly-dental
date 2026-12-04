@@ -335,6 +335,12 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/admin/onboard", ({ p, body, key }) => app.onboard(p, body, key));
   r("/v1/admin/organizations", ({ p }) => app.listOrganizations(p));
   r("/v1/onboarding", ({ p }) => app.onboardingStatus(p, { orgId: p.orgId }));
+  // Mode B: Connect to Kiorex (shared ADR-040 intake; kind DENTAL)
+  r("/v1/kiorex-connect", ({ p }) => app.kiorexConnectGet(p, {}));
+  w("/v1/kiorex-connect/terms", ({ p, body, key }) => app.kiorexConnectAcceptTerms(p, body ?? {}, key));
+  w("/v1/kiorex-connect/payout", ({ p, body, key }) => app.kiorexConnectSetPayout(p, body ?? {}, key), "PUT");
+  w("/v1/kiorex-connect/licence", ({ p, key }) => app.kiorexConnectMarkLicence(p, {}, key));
+  w("/v1/kiorex-connect/request", ({ p, body, key }) => app.kiorexConnectRequest(p, body ?? {}, key));
   w("/v1/service/link/redeem", ({ p, body, key }) => app.redeem(p, body, key));
   w("/v1/service/link/revoke", ({ p, body, key }) => app.revokeLink(p, body, key));
   add("POST", "/v1/service/patient-home", ({ p, body }) => app.patientHome(p, body), { read: true });
