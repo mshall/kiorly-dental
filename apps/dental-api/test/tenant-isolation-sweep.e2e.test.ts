@@ -28,7 +28,7 @@ before(async () => {
 after(async () => { await w.close(); });
 
 /** Tables that carry no org_id on purpose. Each entry says why; a new table must be added here or get row level security. */
-const NO_ORG_ID: Record<string, string> = { schema_migrations: "migration bookkeeping, no tenant data", organizations: "the tenant root; RLS on id" };
+const NO_ORG_ID: Record<string, string> = { schema_migrations: "migration bookkeeping, no tenant data", organizations: "the tenant root; RLS on id", reference_dental_procedures: "E20 shared Kiorex-curated reference list (no tenant data; app role reads only)", reference_catalogue_state: "E20 sync state of the shared reference list (no tenant data; app role reads only)" };
 
 const ownerRows = async (sql: string, args: unknown[] = []) => (await w.db.system((c) => c.query(sql, args))).rows;
 const orgTables = async () => (await ownerRows("select table_name from information_schema.columns where table_schema='public' and column_name='org_id' order by 1")).map((r) => r.table_name as string);

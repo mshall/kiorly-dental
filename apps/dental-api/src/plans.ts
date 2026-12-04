@@ -3,6 +3,7 @@ import type { ConsentRecord, DentalExam, InsuranceEvent, LinkedStudy, PaymentEve
 import { DomainError } from "@kiorly/vertical-framework";
 import type { ApplyOptions } from "@kiorly/vertical-framework";
 import { emit } from "./outbox.ts";
+import { enforceSafety } from "./safety.ts";
 import { arr, bad, checkRev, ident, notFound, obj, oneOf, patientDob, row, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 
@@ -67,6 +68,8 @@ export function plansApi(op: Op) {
   const itemConsent = op({ name: "record-item-consent", perm: ["dental.plan", "dental.treat"], write: true, entity: "plan" }, async (x, i: Rec) =>
     (await mutate(x, i, async (p) => { const it = item(p, ident(i.itemId, "itemId")); await requireConsent(x, ident(i.consentRef ?? "", "consentRef"), p.patientRef, { planId: p.id, itemId: it.id }); return recordItemConsent(p, it.id, ident(i.consentRef ?? "", "consentRef")); })).out);
   const session = op({ name: "complete-session", perm: ["dental.treat"], write: true, entity: "plan" }, async (x, i: Rec) => {
+    { const pl = (await x.c.query("select plan from plans where org_id=$1 and id=$2", [x.orgId, String(i.planId)])).rows[0]?.plan as { patientRef: string; items: { id: string; procedureCode: string }[] } | undefined; const it = pl?.items.find((t) => t.id === i.itemId);
+      if (pl && it) await enforceSafety(x, pl.patientRef, { procedures: [it.procedureCode] }); } // E22: before a procedure (none ships)
     const r = await mutate(x, i, async (p) => {
       const ex = (await x.c.query("select * from exams where org_id=$1 and patient_ref=$2 and status='SIGNED' order by version desc limit 1", [x.orgId, p.patientRef])).rows[0] as Rec | undefined;
       const latestExam: DentalExam | undefined = ex ? { dentition: ex.dentition, snapshot: { chartId: ex.chart_id, kind: ex.meta.kind, subjectRef: ex.patient_ref, version: ex.version, supersedesVersion: ex.meta.supersedesVersion, amendReason: ex.meta.amendReason, status: ex.status, recordedBy: ex.meta.recordedBy, takenAt: ex.meta.takenAt, findings: ex.findings, signedBy: ex.meta.signedBy, signedAt: ex.meta.signedAt, sealSha256: ex.seal } } : undefined;

@@ -3,6 +3,7 @@ import { Db } from "./db.ts";
 import { staffSignIn } from "./staff-signin.ts";
 import { TokenService } from "./auth.ts";
 import { buildApp } from "./app.ts";
+import { feedConn } from "./terminology.ts";
 import { buildServer } from "./http.ts";
 import type { Notifier } from "./core.ts";
 import { readFileSync } from "node:fs";
@@ -23,6 +24,8 @@ const notifier: Notifier = production ? unconfiguredNotifier : simulatedNotifier
 const tokens = new TokenService(cfg.tokenSecret || undefined);
 const app = buildApp({ db, tokens, imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), ...(env.KIOREX_API_URL && env.KD_KIOREX_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { kiorexReviews: { baseUrl: env.KIOREX_API_URL, clientKey: env.KD_KIOREX_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), ...(env.KD_KIOREX_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { surveySigning: { clientKey: env.KD_KIOREX_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
   payClient: cfg.pay ? createPayClient({ baseUrl: cfg.pay.url, productKey: cfg.pay.productKey, productSecret: cfg.pay.productSecret, signer: signControlPlaneRequest as never }) as never : null, payCallbackSecrets: cfg.pay?.callbackSecrets ?? [], payVerify: verifyWebhook, now: () => new Date().toISOString(), kiorexReachable: () => true, commsCallbackSecrets: [env.KX_SECRET_COMMS_CALLBACK, env.KX_SECRET_COMMS_CALLBACK_PREVIOUS].filter((x): x is string => !!x) });
+// E20: the Kiorex-curated procedure list, pulled every 6 hours when the reference feed credential is configured (any failure keeps the previous version)
+if (feedConn()) { const tick = () => app.referenceSync().catch(() => undefined); setTimeout(tick, 10_000).unref(); setInterval(tick, 6 * 3_600_000).unref(); }
 // ADR-101: comms_outbox dispatcher to the Kiorex MessagingHub; off unless KIOREX_COMMS_URL, KIOREX_COMMS_PRODUCT_KEY and KX_SECRET_COMMS_PRODUCT are all set (rows wait durably)
 if (cfg.comms) {
   const http: commsClient.CommsHttp = async (r) => { const res = await fetch(r.url, { method: r.method, headers: r.headers, ...(r.body ? { body: r.body } : {}), signal: AbortSignal.timeout(r.timeoutMs) }); return { status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() }; };

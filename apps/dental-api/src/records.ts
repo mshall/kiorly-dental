@@ -6,6 +6,7 @@ import { objectStore } from "@kiorex/engines";
 import type { AttachmentKind } from "@kiorly/dental-domain";
 import { isControlled } from "@kiorex/erx-core"; // E16 shared rule, injected into the domain as a port
 import { emit } from "./outbox.ts";
+import { enforceSafety } from "./safety.ts";
 import { requireCredential } from "./charts.ts";
 import { arr, bad, checkRev, ident, notFound, obj, oneOf, patientDob, row, str } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
@@ -100,6 +101,7 @@ export function recordsApi(d: Deps, op: Op, scanUpload: (orgId: string, subjectI
   const rxDraft = op({ name: "draft-prescription", perm: ["dental.prescribe"], write: true, entity: "prescription" }, async (x, i: Rec) => {
     requireCredential(x);
     const id = ident(i.prescriptionId, "prescriptionId"); const patientRef = ident(i.patientRef, "patientRef"); await patientDob(x.c, x.orgId, patientRef);
+    await enforceSafety(x, patientRef, { drugs: arr<RxItem>(i.items, "items").map((it) => String(it.drug ?? "")) }); // E22: an approved BLOCK rule refuses (none ships)
     const r = draftRx({ id, patientRef, prescriberId: x.p.userId, items: arr<RxItem>(i.items, "items"), indication: str(i.indication, "indication", 300), at: x.now }, { controlledIngredients: (await x.cfg()).controlledIngredients, isControlled });
     await x.c.query("insert into prescriptions(org_id,id,patient_ref,status,rx) values($1,$2,$3,$4,$5)", [x.orgId, id, patientRef, r.status, JSON.stringify(r)]);
     return rxView(await row(x.c, "prescriptions", x.orgId, id));

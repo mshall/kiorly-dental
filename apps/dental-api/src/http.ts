@@ -10,7 +10,7 @@ import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
 import { ledgerExport, requestStats, xlsxWriter } from "@kiorex/engines";
 
-const STATUS: Record<string, number> = { PAYOUT_GROSS_MISMATCH: 409, PAYMENT_NOT_CAPTURED: 409, ALREADY_PAID_OUT: 409, AMOUNT_MISMATCH: 409, ALREADY_MATCHED: 409, MAKER_CANNOT_CHECK: 403, CHECKER_LACKS_ROLE: 403, NOT_PENDING: 409, ALREADY_APPROVED: 409, ALREADY_ON_ORDER: 409, NOTHING_TO_ORDER: 409, NOT_APPROVED: 409, REVIEW_NOT_FOUND: 404, KIOREX_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
+const STATUS: Record<string, number> = { SAFETY_BLOCK: 409, CLINICAL_APPROVER_REQUIRED: 403, PAYOUT_GROSS_MISMATCH: 409, PAYMENT_NOT_CAPTURED: 409, ALREADY_PAID_OUT: 409, AMOUNT_MISMATCH: 409, ALREADY_MATCHED: 409, MAKER_CANNOT_CHECK: 403, CHECKER_LACKS_ROLE: 403, NOT_PENDING: 409, ALREADY_APPROVED: 409, ALREADY_ON_ORDER: 409, NOTHING_TO_ORDER: 409, NOT_APPROVED: 409, REVIEW_NOT_FOUND: 404, KIOREX_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
   BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
   VERSION_CONFLICT: 409, SLOT_UNAVAILABLE: 409, DUPLICATE: 409, INVALID_TRANSITION: 409, TERMINAL_STATE: 409, SIGNED_IMMUTABLE: 409, BASE_NOT_SIGNED: 409, CANNOT_START: 409,
   DISINFECTION_REQUIRED: 409, PACK_NOT_RELEASED: 409, PACK_EXPIRED: 409, PACK_ALREADY_USED: 409, PACK_RECALLED: 409, CYCLE_MISMATCH: 409, NO_POLICY_CONFIGURED: 409, BI_ALREADY_RECORDED: 409,
@@ -261,6 +261,15 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/bank-lines", ({ p, body, key }) => app.bankLines(p, body, key));
   w("/v1/reconciliations", ({ p, body, key }) => app.reconRun(p, body, key));
   w("/v1/reconciliations/matches", ({ p, body, key }) => app.reconManualMatch(p, body, key));
+  // E20 procedure terminology (engines terminology over Dental's working codes and the Kiorex-curated catalogue mirror)
+  r("/v1/procedures/terminology", ({ p, query }) => app.procedureSearch(p, { q: query.get("q") ?? "", lang: query.get("lang") ?? "en", system: query.get("system") ?? "" }));
+  r("/v1/procedures/lookup", ({ p, query }) => app.procedureLookup(p, { system: query.get("system") ?? "KD", code: query.get("code") ?? "" }));
+  w("/v1/reference/sync", async ({ p }) => { if (p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "platform operations only: the reference list serves every practice"); return app.referenceSync(); });
+  // E22 clinical safety rules (engines safetyRules; none ship until a clinician approves them)
+  w("/v1/safety/rules", ({ p, body, key }) => app.safetyRuleDraft(p, body, key));
+  r("/v1/safety/rules", ({ p }) => app.safetyRuleList(p, {}));
+  w("/v1/safety/rules/:id/:version/approve", ({ p, params, key }) => app.safetyRuleApprove(p, { ruleId: params[0], version: params[1] }, key));
+  add("POST", "/v1/safety/check", ({ p, body }) => app.safetyCheck(p, body ?? {}), { read: true });
   // S17 sealed documents: issue (records the hash under a verification code), download the PDF, public check of a code (no patient data)
   w("/v1/documents", ({ p, body, key }) => app.docIssue(p, body, key));
   r("/v1/documents/:code/pdf", async ({ p, params }): Promise<RawReply> => { const o = await app.docPdf(p, { code: params[0]! }); return { __raw: true, headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${o.filename}"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" }, body: o.bytes }; });
