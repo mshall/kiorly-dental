@@ -1,0 +1,54 @@
+// contracts 1.63.0 survey links: a review invitation carries a signed sv1 token (opaque survey reference, the practice's public name, no patient); Kiorex's
+// one review form sends the 0-10 score back to POST /vertical/v1/surveys/{surveyRef}/responses, recorded as the visit's feedback (low score = complaint).
+import test, { after, before } from "node:test";
+import assert from "node:assert/strict";
+import { signKiorlyRequest, verifySurveyToken } from "@kiorex/contracts";
+import { buildSite, createWorld, iso, ok, who } from "./helpers.ts";
+import type { Site, World } from "./helpers.ts";
+
+const KEY = "kx_dental_vertical_test", SECRET = "synthetic-vertical-secret-0123456789", WH_KEY = "kd_dental_partner_test", WH_SECRET = "synthetic-dental-webhook-secret-0123456789";
+let w: World; let S: Site;
+const fd = (org: string) => ({ ...who.viewer(org), userId: "fd-1", permissions: ["dental.view", "dental.front_desk"] });
+const setFlag = (key: string, on: boolean) => w.db.system((c) => c.query("insert into flag_state(org_id,key,enabled,updated_by,gate_evidence) values($1,$2,$3,'test','G-test') on conflict (org_id,key) do update set enabled=$3", [S.orgId, key, on]));
+async function respond(surveyRef: string, body: unknown, org = S.orgId) {
+  const path = `/vertical/v1/surveys/${surveyRef}/responses`; const raw = JSON.stringify(body);
+  const r = await fetch(`${w.base}${path}`, { method: "POST", headers: { "content-type": "application/json", ...signKiorlyRequest({ clientKey: KEY, clientSecret: SECRET, method: "POST", path, body: raw }).headers, "X-Kiorly-Org-Ref": org }, body: raw });
+  return { status: r.status, body: await r.json() as any };
+}
+before(async () => {
+  w = await createWorld({ verticalClients: [{ clientKey: KEY, secret: SECRET }], surveySigning: { clientKey: WH_KEY, secret: WH_SECRET } });
+  S = await buildSite(w, { label: "svl", kiorex: "CONNECTED" });
+  ok(await w.call(fd(S.orgId), "POST", "/v1/patients", { patientRef: "sp1", dob: "1990-01-01", profile: { fullName: "Synthetic Person", locale: "ar", messagingOptIn: true, allergies: [], conditions: [], medications: [] } }));
+  await w.db.system((c) => c.query("insert into patient_links(org_id,kiorex_user_ref,patient_ref) values($1,'kxu-sp1','sp1')", [S.orgId]));
+  await setFlag("dental.comms_via_hub", true); await setFlag("dental.messaging", true);
+  ok(await w.call(who.admin(S.orgId), "PUT", "/v1/config/dental/ORGANIZATION", { value: { commsHubMode: "primary", chairTurnoverMinutes: 15 }, reason: "survey test" }));
+  for (const id of ["sv1a", "sv1b"]) ok(await w.call(fd(S.orgId), "POST", "/v1/appointments", { appointmentId: id, patientRef: "sp1", chairId: "chair1", dentistId: `dr-${id}`, reason: "x", start: iso(id === "sv1a" ? "09" : "11"), end: iso(id === "sv1a" ? "09" : "11", "30") }));
+  await w.db.system((c) => c.query("update appointments set state='COMPLETED' where org_id=$1", [S.orgId]));
+});
+after(async () => { await w.close(); });
+
+test("the review invitation carries a signed sv1 link: opaque survey reference and the practice's name, nothing about the patient; re-inviting reuses the survey", async () => {
+  const inv = ok(await w.call(fd(S.orgId), "POST", "/v1/appointments/sv1a/feedback-invite", {})); assert.equal(inv.queued, "PRIMARY"); assert.match(inv.surveyRef, /^sv-/);
+  const q = (await w.db.system((c) => c.query("select request from comms_outbox where org_id=$1 and purpose='REVIEW_INVITATION'", [S.orgId]))).rows[0].request;
+  assert.equal(q.templateKey, "dental.review_invitation"); assert.deepEqual(Object.keys(q.variables).sort(), ["link", "org"]);
+  const v = verifySurveyToken(q.variables.link, [WH_SECRET]); assert.equal(v.ok, true);
+  if (v.ok) { assert.equal(v.claims.product, "DENTAL"); assert.equal(v.claims.clientKey, WH_KEY); assert.equal(v.claims.surveyRef, inv.surveyRef); assert.equal(v.claims.locale, "ar"); }
+  const claims = Buffer.from(q.variables.link.slice(3, -43), "base64url").toString(); for (const s of ["sp1", "sv1a", "Synthetic Person"]) assert.ok(!claims.includes(s), `no ${s} in the token`);
+  assert.equal(JSON.stringify(q.deepLink ?? {}).includes("sv1a"), false, "no visit id in the deep link");
+  assert.equal(verifySurveyToken(q.variables.link, ["some-other-secret-0000000000"]).ok, false);
+  assert.equal(ok(await w.call(fd(S.orgId), "POST", "/v1/appointments/sv1a/feedback-invite", {}, { key: "re-invite-1" })).surveyRef, inv.surveyRef);
+});
+
+test("the score comes back signed: recorded once (same responseId replays, another is 409), a low score opens a complaint; bad input, unknown survey and flag off refused", async () => {
+  const inv = ok(await w.call(fd(S.orgId), "POST", "/v1/appointments/sv1b/feedback-invite", {}));
+  const body = { responseId: "resp-0001-abc", nps: 3, comment: "synthetic comment", answeredAt: "2027-02-10T09:00:00.000Z" };
+  assert.equal((await respond(inv.surveyRef, { ...body, patientName: "x" })).status, 400, "only the contract's fields");
+  assert.equal((await respond(inv.surveyRef, { ...body, nps: 11 })).status, 400);
+  assert.equal((await respond("sv-unknown-ref", body)).status, 404);
+  const r = await respond(inv.surveyRef, body); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.lowScore, true);
+  const rep = await respond(inv.surveyRef, body); assert.equal(rep.status, 200); assert.deepEqual(rep.body, r.body, "the same responseId replays the first answer");
+  const again = await respond(inv.surveyRef, { ...body, responseId: "resp-0002-xyz" }); assert.equal(again.status, 409); assert.equal(again.body.code, "ALREADY_ANSWERED");
+  const sum = ok(await w.call(who.admin(S.orgId), "GET", "/v1/feedback/summary")); assert.equal(sum.responses, 1); assert.equal(sum.complaints.length, 1);
+  const bad = await fetch(`${w.base}/vertical/v1/surveys/${inv.surveyRef}/responses`, { method: "POST", headers: { "content-type": "application/json", "X-Kiorly-Org-Ref": S.orgId }, body: JSON.stringify(body) }); assert.equal(bad.status, 401, "unsigned");
+  await setFlag("dental.feedback", false); const off = await respond(inv.surveyRef, body); assert.equal(off.status, 403); assert.equal(off.body.key, "dental.feedback"); await setFlag("dental.feedback", true);
+});

@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { DomainError, answerOffer, candidatesFor, checkAnswers, checkinToken, closeDowntime, computeKpis, diffAnswers, freeSlots, issueReferrerLink, maintenanceDue, makeInstalmentPlan, makeOffers, moveReferral, openDowntime, openReferrerLink, placeHold, publishTemplate, readCheckinToken, receiveReferral, recordMaintenance, referrerView, resolveHold, holdsToExpire, instalmentStatus, submitForm, toCsv, depositFor, checkTemplate, nextVersion } from "@kiorly/vertical-framework";
 import type { BookingHold, Downtime, Equipment, FormSubmission, FormTemplate, Interval, Referral, ReferrerLink, SlotOffer, VisitFact, Capacity, WaitlistEntry } from "@kiorly/vertical-framework";
 import { dataProtection, feedback, followupReminders, insuranceCore, inventoryCore, ledgerExport, telehealthSession } from "@kiorex/engines";
-import { templateKeyFor } from "@kiorex/contracts";
+import { signSurveyToken, templateKeyFor } from "@kiorex/contracts";
 import { bookAppointment, ageYearsAt } from "@kiorly/dental-domain";
 import type { Invoice } from "@kiorly/dental-domain";
 import { arr, bad, ident, isoDate, num, obj, oneOf, patientDob, str } from "./core.ts";
@@ -156,19 +156,43 @@ export function practiceWcApi(d: Deps, op: Op) {
   const feedbackInvite = op({ name: "feedback-invite", perm: ["dental.front_desk", "dental.admin"], write: true, flag: "dental.feedback", entity: "feedback" }, async (x, i: Rec) => {
     const a = (await x.c.query("select id, patient_ref, state from appointments where org_id=$1 and id=$2", [x.orgId, ident(i.appointmentId, "appointmentId")])).rows[0]; if (!a) throw new DomainError("NOT_FOUND", "appointment");
     if (a.state !== "COMPLETED") throw new DomainError("INVALID_TRANSITION", "only a completed visit is invited to give feedback");
-    return { id: a.id, ...(await comms.hubMessage(x.c, x.orgId, { purpose: "REVIEW_INVITATION", patientRef: a.patient_ref, key: `review:${a.id}`, locale: await localeOf(x, a.patient_ref), deepLink: { kind: "APPOINTMENT", ref: a.id } })) };
+    const locale = await localeOf(x, a.patient_ref); let link: string | undefined; let surveyRef: string | undefined;
+    if (d.surveySigning) { // contracts 1.63.0: one opaque survey per visit; the Kiorex page (the unified review form) opens it and sends the 0-10 score back
+      const prior = (await x.c.query("select id, data from vertical_records where org_id=$1 and kind='survey' and data->>'appointmentId'=$2", [x.orgId, a.id])).rows[0];
+      const expiresAt = prior?.data.expiresAt ?? new Date(Date.parse(x.now) + 14 * 86_400_000).toISOString(); surveyRef = prior?.id ?? `sv-${randomBytes(9).toString("base64url")}`;
+      if (!prior) await vr.put(x, "survey", surveyRef!, { appointmentId: a.id, expiresAt, issuedAt: x.now }, { patientRef: a.patient_ref, state: "OPEN" });
+      link = signSurveyToken(d.surveySigning.secret, { product: "DENTAL", clientKey: d.surveySigning.clientKey, orgRef: x.orgId, orgName: String(x.org.name ?? x.orgId).slice(0, 60), surveyRef: surveyRef!, expiresAt, locale: locale as "ar" | "en" });
+    }
+    return { id: a.id, ...(surveyRef ? { surveyRef } : {}), ...(await comms.hubMessage(x.c, x.orgId, { purpose: "REVIEW_INVITATION", patientRef: a.patient_ref, key: `review:${a.id}`, locale, ...(link ? { link } : {}) })) };
+  });
+  /**
+   * contracts 1.63.0 POST /vertical/v1/surveys/{surveyRef}/responses: the answer a patient gave on the Kiorex review form (0-10 score, optional comment). One
+   * answer per survey: the same responseId replays, another one is ALREADY_ANSWERED. Recorded as the visit's feedback (a low score opens a complaint).
+   */
+  const surveyResponse = op({ name: "survey-response", perm: ["dental.patient_service"], write: true, flag: "dental.feedback", entity: "feedback" }, async (x, i: Rec) => {
+    const sv = await vr.find(x.c, x.orgId, "survey", ident(i.surveyRef, "surveyRef")); if (!sv) throw new DomainError("NOT_FOUND", "survey");
+    if (sv.state === "ANSWERED") { if (sv.data.responseId === i.responseId) return { surveyRef: sv.id, recorded: true, replay: true }; throw new DomainError("ALREADY_ANSWERED", "this survey already has an answer"); }
+    const s: feedback.Survey = { ...SURVEY, orgRef: x.orgId };
+    const r: feedback.SurveyResponse = { responseId: `kx-${i.responseId}`.slice(0, 80), surveyId: "dental-visit", surveyVersion: 1, orgRef: x.orgId, visitRef: sv.data.appointmentId, subjectRef: sv.patient_ref, answers: { nps: i.nps, ...(i.comment ? { comment: i.comment } : {}) }, submittedAt: i.answeredAt };
+    const low = await recordFeedback(x, s, r, "KIOREX_SURVEY");
+    await vr.update(x, "survey", sv.id, { ...sv.data, responseId: i.responseId, answeredAt: i.answeredAt }, { state: "ANSWERED" });
+    return { surveyRef: sv.id, recorded: true, lowScore: low };
   });
 
   // ------------------------------------------------------------------ S08 feedback (engines feedback): survey, NPS, low score opens a complaint
   const SURVEY: Omit<feedback.Survey, "orgRef"> = { surveyId: "dental-visit", version: 1, questions: [{ id: "nps", kind: "NPS", required: true, label: { en: "How likely are you to recommend us?", ar: "ما مدى احتمال أن توصي بنا؟" } }, { id: "comment", kind: "TEXT", required: false, label: { en: "Anything we should improve?", ar: "هل هناك ما نحسّنه؟" } }], lowScore: { nps: 6 } };
   const fbSubmit = op({ name: "feedback-submit", perm: ["dental.front_desk", "dental.patient_service"], write: true, flag: "dental.feedback", entity: "feedback" }, async (x, i: Rec) => {
     const s: feedback.Survey = { ...SURVEY, orgRef: x.orgId }; const r: feedback.SurveyResponse = { responseId: ident(i.responseId, "responseId"), surveyId: "dental-visit", surveyVersion: 1, orgRef: x.orgId, visitRef: ident(i.appointmentId, "appointmentId"), subjectRef: ident(i.patientRef, "patientRef"), answers: obj(i.answers, "answers") as feedback.SurveyResponse["answers"], submittedAt: x.now };
-    const issues = feedback.validateResponse(s, r); if (issues.length) throw new DomainError("FEEDBACK_INVALID", issues.join("; "));
-    if ((await x.c.query("select 1 from vertical_records where org_id=$1 and kind='feedback' and data->>'visitRef'=$2", [x.orgId, r.visitRef])).rowCount) throw new DomainError("DUPLICATE", "this visit already has feedback");
-    const low = feedback.isLowScore(s, r); await vr.put(x, "feedback", r.responseId, r, { patientRef: r.subjectRef, state: low ? "LOW" : "OK" });
-    if (low) await vr.put(x, "complaint", `c-${r.responseId}`, { ticketId: `c-${r.responseId}`, visitRef: r.visitRef, source: "LOW_SCORE", openedAt: x.now, ackDueAt: new Date(Date.parse(x.now) + 24 * 3_600_000).toISOString(), resolveDueAt: new Date(Date.parse(x.now) + 72 * 3_600_000).toISOString() }, { patientRef: r.subjectRef, state: "OPEN" });
-    return { id: r.responseId, lowScore: low };
+    return { id: r.responseId, lowScore: await recordFeedback(x, s, r, "STAFF") };
   });
+  /** One answer per visit, checked by the engines feedback rules; a low score opens a complaint with acknowledge and resolve due times. */
+  async function recordFeedback(x: Ctx, s: feedback.Survey, r: feedback.SurveyResponse, source: "STAFF" | "KIOREX_SURVEY"): Promise<boolean> {
+    const issues = feedback.validateResponse(s, r); if (issues.length) throw new DomainError("FEEDBACK_INVALID", issues.join("; "));
+    if ((await x.c.query("select 1 from vertical_records where org_id=$1 and kind='feedback' and data->>'visitRef'=$2", [x.orgId, r.visitRef])).rowCount) throw new DomainError(source === "STAFF" ? "DUPLICATE" : "ALREADY_ANSWERED", "this visit already has feedback");
+    const low = feedback.isLowScore(s, r); await vr.put(x, "feedback", r.responseId, { ...r, source }, { patientRef: r.subjectRef, state: low ? "LOW" : "OK" });
+    if (low) await vr.put(x, "complaint", `c-${r.responseId}`, { ticketId: `c-${r.responseId}`, visitRef: r.visitRef, source: "LOW_SCORE", openedAt: x.now, ackDueAt: new Date(Date.parse(x.now) + 24 * 3_600_000).toISOString(), resolveDueAt: new Date(Date.parse(x.now) + 72 * 3_600_000).toISOString() }, { patientRef: r.subjectRef, state: "OPEN" });
+    return low;
+  }
   const fbSummary = op({ name: "feedback-summary", perm: ["dental.admin"] }, async (x) => { const rs = await vr.list(x.c, x.orgId, "feedback"); const scores = rs.map((r) => r.data.answers.nps).filter((n) => Number.isInteger(n)); return { responses: rs.length, nps: scores.length ? feedback.nps(scores) : null, complaints: (await vr.list(x.c, x.orgId, "complaint")).map(view) }; });
   const complaintMove = op({ name: "complaint-move", perm: ["dental.admin"], write: true, flag: "dental.feedback", entity: "complaint" }, async (x, i: Rec) => { const r = await vr.get(x.c, x.orgId, "complaint", ident(i.ticketId, "ticketId"), true); const to = oneOf(i.to, "to", ["ACKNOWLEDGED", "RESOLVED", "OPEN"]); return view(await vr.update(x, "complaint", r.id, { ...r.data, history: [...(r.data.history ?? []), { to, at: x.now, by: x.p.userId, note: i.note ? str(i.note, "note", 300) : undefined }] }, { state: to })); });
 
@@ -276,5 +300,5 @@ export function practiceWcApi(d: Deps, op: Op) {
       return { checkedIn: true, visit: visitRef.slice(-4) };
     });
   }
-  return { bookingSlots: slots, bookingHold: hold, bookingConfirm: confirm, bookingRelease: release, bookingSweep: sweep, waitJoin, waitOffer, waitAnswer, waitList, formCreate, formPublish, formRevise, formList, formSubmit, formHistory, instalPlan, instalStatus, eligibility, insuranceShare: share, preauth, followups, fbSubmit, fbSummary, followupQueue, feedbackInvite, complaintMove, kpis, invDefine, invReceive, invConsume, invAdjust, invView, eqRegister, eqDone, eqDue, downOpen, downClose, teleCreate, ledger, dsrOpen, dsrMove, dsrExport, retention, refReceive, refMove, refLink, refOpen, qrIssue, qrCheckin };
+  return { bookingSlots: slots, bookingHold: hold, bookingConfirm: confirm, bookingRelease: release, bookingSweep: sweep, waitJoin, waitOffer, waitAnswer, waitList, formCreate, formPublish, formRevise, formList, formSubmit, formHistory, instalPlan, instalStatus, eligibility, insuranceShare: share, preauth, followups, fbSubmit, fbSummary, followupQueue, feedbackInvite, surveyResponse, complaintMove, kpis, invDefine, invReceive, invConsume, invAdjust, invView, eqRegister, eqDone, eqDue, downOpen, downClose, teleCreate, ledger, dsrOpen, dsrMove, dsrExport, retention, refReceive, refMove, refLink, refOpen, qrIssue, qrCheckin };
 }
