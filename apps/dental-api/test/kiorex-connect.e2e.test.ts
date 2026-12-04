@@ -24,3 +24,17 @@ test("Kiorex-Connect writes answer promptly, show their own change, and replay w
   const again = await timed("POST", "/v1/kiorex-connect/terms", { version: "2026-12" }, "kxc-terms-1"); assert.equal(again.status, 200); assert.equal(again.body.status, "CONSENTED");
   assert.equal((await timed("PUT", "/v1/kiorex-connect/payout", { label: "12345678901" }, "kxc-payout-2")).status, 400, "account numbers are never stored");
 });
+
+// OB-30: the provider policy comes from the shared engine (providerOnboarding.adviceFor), not a local mapping.
+test("provider policy: dentists need the Dental Syndicate credential; fixture verification opens no regulated or payout gate", async () => {
+  const v = (await timed("GET", "/v1/kiorex-connect", undefined, "kxc-get-1")).body; const pp = v.providerPolicy;
+  assert.ok(pp, JSON.stringify(v).slice(0, 300));
+  const keys = pp.credentials.map((c: { key: string }) => c.key);
+  assert.ok(keys.includes("dental_syndicate"), `dental syndicate credential required (N-5): ${keys}`);
+  assert.ok(!keys.some((k: string) => /medical_syndicate/.test(k)), "dentists are not mapped to the Medical Syndicate");
+  assert.equal(pp.regulatoryReview, "NEEDS_COUNSEL_REVIEW");
+  assert.equal(pp.decisionRequired, true); assert.equal(pp.productionVerificationRequired, true);
+  assert.equal(pp.governmentRegistryIntegration, "AWAITING_HUMAN_CONFIRMATION");
+  assert.equal(pp.activationGates.regulatedClinical, false, "a recorded licence under FIXTURE verification never opens clinical activation");
+  assert.equal(pp.activationGates.payoutEligibility, false);
+});

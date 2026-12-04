@@ -9,27 +9,21 @@ import { DomainError } from "@kiorly/vertical-framework";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { canRequest, computeDentalSteps, progressPct, type ConnectStatus, type ConnectStep } from "./kiorex-connect.logic.ts";
 
+/**
+ * Provider policy advice from the shared engine (OB-30, @kiorex/engines 0.14.0 providerOnboarding.adviceFor): one mapping for every
+ * product. Verification stays FIXTURE here (never approves a real provider), a human decision is always required, and the
+ * government registry stays AWAITING_HUMAN_CONFIRMATION. Dentists map to the Dental Syndicate credential (N-5, NEEDS_COUNSEL_REVIEW).
+ */
 function dentalProviderPolicy(input: { market?: string; status: ConnectStatus; termsAccepted: boolean; licenceRecorded: boolean }) {
-  const pack = providerOnboarding.EGYPT_POLICY_PACK_V1;
   const marketplaceIntent = ["REQUESTED", "CHANGES_REQUESTED", "APPROVED", "PAUSED"].includes(input.status);
-  const operatingMode: providerOnboarding.OperatingMode = marketplaceIntent ? "KIOREX_MARKETPLACE" : "KIORLY_STANDALONE";
-  const organizationType: providerOnboarding.OrganizationType = "SINGLE_BRANCH";
-  const req = providerOnboarding.requirementsFor(pack, { verticals: ["DENTAL"], organizationType, operatingMode });
-  const draft = providerOnboarding.seedRequiredTasks({
-    applicationId: "dental-connect", countryCode: (input.market ?? "EG").toUpperCase().slice(0, 2) || "EG",
-    verticals: ["DENTAL"], organizationType, operatingMode, status: "CONFIGURATION_IN_PROGRESS", verificationMode: "FIXTURE",
-    tasks: input.licenceRecorded ? { professional_licence: "SUBMITTED", ems_licence: "SUBMITTED" } : {},
-    riskSignals: [], agreementsSigned: input.termsAccepted, subscriptionReady: true, payReady: false,
-    workspaceProvisioned: true, marketplaceEligible: marketplaceIntent, policyVersion: pack.version,
-  }, pack);
-  const risk = providerOnboarding.assessRisk(draft, pack);
-  return {
-    policyVersion: pack.version, countryCode: pack.countryCode, vertical: "DENTAL" as const, operatingMode, organizationType,
-    documents: req.documents.map((d) => ({ key: d.key, kind: d.kind, required: d.required })),
-    credentials: req.credentials.map((c) => ({ key: c.key, kind: c.kind, required: c.required, ...(c.registry ? { registry: c.registry } : {}) })),
-    activationGates: providerOnboarding.activationGates(draft, risk), risk,
-    straightThroughEligible: providerOnboarding.straightThroughEligible(draft, pack), productionVerificationRequired: true as const, governmentRegistryIntegration: "AWAITING_HUMAN_CONFIRMATION" as const,
-  };
+  return providerOnboarding.adviceFor({
+    verticals: ["DENTAL"], market: input.market ?? "EG", organizationType: "SINGLE_BRANCH",
+    operatingMode: marketplaceIntent ? "KIOREX_MARKETPLACE" : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
+    verification: {
+      verificationMode: "FIXTURE", tasks: input.licenceRecorded ? { professional_licence: "SUBMITTED" } : {},
+      agreementsSigned: input.termsAccepted, subscriptionReady: true, payReady: false, workspaceProvisioned: true, marketplaceEligible: marketplaceIntent,
+    },
+  });
 }
 
 const CFG_KEY = "kiorex_connect";
