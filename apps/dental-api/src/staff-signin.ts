@@ -1,6 +1,5 @@
-import { randomUUID } from "node:crypto";
-import { DomainError, choiceTicket, normalizePhone, orgsForProduct, passportSignIn, pickStaffLink, type StaffLinkRow } from "@kiorly/vertical-framework";
-import type { Db } from "./db.ts";
+import { DomainError, staffAccess } from "@kiorly/vertical-framework";
+import type { Db, Tx } from "./db.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { DEV_ROLES } from "./mobile.ts";
 import { GateError } from "./core.ts";
@@ -20,63 +19,15 @@ const PASSPORT_ROLE: Record<string, string> = { front_desk: "frontdesk", finance
 const SESSION_SECONDS = 3600; // 1 h, as Kiorly Lab: a revoked person keeps a session at most this long (product tokens are not looked up per request)
 
 export function staffSignIn(db: Db, tokens: TokenService, env: NodeJS.ProcessEnv = process.env, o: { fetch?: typeof fetch } = {}) {
-  const issuer = env.KD_PASSPORT_ISSUER?.trim().replace(/\/+$/, "");
-  const jwks = env.KD_PASSPORT_JWKS_URL ? { jwksUrl: env.KD_PASSPORT_JWKS_URL } : {};
-  const pp = passportSignIn(issuer ? { issuer, clientId: env.KD_PASSPORT_WEB_CLIENT_ID?.trim() || "kiorly-dental-web", ...jwks } : null, o);
-  const mobileClientId = (env.KD_PASSPORT_MOBILE_CLIENT_ID ?? "kiorly").trim();
-  const mobile = issuer && mobileClientId && mobileClientId !== "none" ? passportSignIn({ issuer, clientId: mobileClientId, ...jwks }, o) : null;
-  const tickets = choiceTicket(env.KD_TOKEN_SECRET);
-  const admin = (p: Principal) => { if (!p.permissions.includes("dental.admin")) throw new DomainError("FORBIDDEN", "missing dental.admin"); };
-  const present = (r: any) => ({ id: r.id, role: r.role, phone: r.phone, displayName: r.display_name, status: r.status, linked: !!r.passport_sub, createdAt: r.created_at, linkedAt: r.linked_at, lastSignInAt: r.last_sign_in_at });
-
-  async function config(devLogin: boolean) { const passport = await pp.publicConfig(); return { passport, ...(passport.enabled && mobile ? { mobileClientId } : {}), devLogin }; }
-
-  /** The verified Passport identity of a sign-in request: the web client's code, or (client "mobile") the shared staff-app client's code or ID token. */
-  async function identify(b: { code?: string; codeVerifier?: string; redirectUri?: string; nonce?: string; client?: string; idToken?: string }) {
-    const code = () => ({ code: String(b.code ?? ""), codeVerifier: String(b.codeVerifier ?? ""), redirectUri: String(b.redirectUri ?? ""), ...(b.nonce ? { nonce: String(b.nonce) } : {}) });
-    if (b.client === undefined || b.client === "web") return pp.exchange(code());
-    if (b.client !== "mobile") throw new DomainError("BAD_REQUEST", "client must be web or mobile");
-    if (!mobile) throw new DomainError("BAD_REQUEST", "staff app sign-in is not enabled for this practice system");
-    if (b.idToken === undefined) return mobile.exchange(code());
-    if (typeof b.nonce !== "string" || b.nonce.length < 8) throw new DomainError("BAD_REQUEST", "an ID token from the staff app must come with the nonce the app sent (8 characters or more)");
-    return mobile.verifyIdToken(String(b.idToken), b.nonce);
-  }
-
-  async function signIn(b: { code?: string; codeVerifier?: string; redirectUri?: string; nonce?: string; orgId?: string; ticket?: string; client?: string; idToken?: string }) {
-    const id = b.ticket && b.orgId ? tickets.read(String(b.ticket)) : await identify(b);
-    return db.system(async (c) => {
-      const rows = (await c.query("select org_id, id, role, status, passport_sub, phone, display_name from staff_links where status <> 'REVOKED' and (passport_sub = $1 or (status = 'INVITED' and phone = $2))", [id.sub, id.phone ?? "-"])).rows as (StaffLinkRow & { id: string })[];
-      const pick = pickStaffLink(rows, id, b.orgId ? String(b.orgId) : undefined);
-      if (!pick) throw new DomainError("NOT_STAFF", "This Kiorex Passport is not invited to any practice. Ask your practice administrator to invite your phone number.");
-      if ("choose" in pick) { const orgs = (await c.query("select id, name from organizations where id = any($1) order by name", [pick.choose])).rows; throw new GateError("ORG_CHOICE_REQUIRED", "Choose the practice to sign in to", { orgs, ticket: tickets.issue(id) }); }
-      const l = pick.link as StaffLinkRow & { id: string };
-      if (pick.bind) await c.query("update staff_links set passport_sub = $3, status = 'ACTIVE', linked_at = now(), display_name = coalesce(display_name, $4) where org_id = $1 and id = $2 and status = 'INVITED'", [l.org_id, l.id, id.sub, id.name]);
-      await c.query("update staff_links set last_sign_in_at = now() where org_id = $1 and id = $2", [l.org_id, l.id]);
-      const role = DEV_ROLES[l.role]; if (!role) throw new DomainError("FORBIDDEN", "unknown staff role");
-      const org = (await c.query("select name from organizations where id = $1", [l.org_id])).rows[0];
-      return { token: tokens.sign({ userId: `pp:${id.sub}`, orgId: l.org_id, role: "STAFF", permissions: role.permissions }, SESSION_SECONDS), orgId: l.org_id, orgName: org?.name ?? l.org_id, role: l.role, displayName: l.display_name ?? id.name, expiresIn: SESSION_SECONDS,
-        /** The person's Passport organisations of product dental (claim kx_orgs, scope kx_org): hints shown to the person, never access (the staff link decided above, ADR-013). */
-        passportOrgs: orgsForProduct(id, "dental").map((o) => ({ orgId: o.orgId, roleHint: PASSPORT_ROLE[o.roleHint] ?? o.roleHint })) };
-    });
-  }
-
-  async function list(p: Principal) { admin(p); return db.tenant(p.orgId, async (c) => ({ staff: (await c.query("select * from staff_links where org_id = $1 and status <> 'REVOKED' order by created_at desc limit 500", [p.orgId])).rows.map(present) })); }
-  async function invite(p: Principal, b: { phone?: string; role?: string; displayName?: string }) {
-    admin(p);
-    const phone = normalizePhone(b.phone); if (!phone) throw new DomainError("BAD_REQUEST", "Enter a valid mobile number");
-    if (!(STAFF_ROLES as readonly string[]).includes(String(b.role))) throw new DomainError("BAD_REQUEST", "Choose a role");
-    const name = b.displayName ? String(b.displayName).trim().slice(0, 120) || null : null;
-    return db.tenant(p.orgId, async (c) => present((await c.query("insert into staff_links (org_id, id, role, phone, display_name, status, invited_by) values ($1, $2, $3, $4, $5, 'INVITED', $6) returning *", [p.orgId, `stf_${randomUUID().slice(0, 12)}`, b.role, phone, name, p.userId])).rows[0]));
-  }
-  async function revoke(p: Principal, id: string) {
-    admin(p);
-    return db.tenant(p.orgId, async (c) => {
-      const cur = (await c.query("select passport_sub from staff_links where org_id = $1 and id = $2 and status <> 'REVOKED'", [p.orgId, id])).rows[0];
-      if (!cur) throw new DomainError("NOT_FOUND", "staff member");
-      if (cur.passport_sub && p.userId === `pp:${cur.passport_sub}`) throw new DomainError("BAD_REQUEST", "You cannot remove your own access");
-      return present((await c.query("update staff_links set status = 'REVOKED', revoked_at = now() where org_id = $1 and id = $2 returning *", [p.orgId, id])).rows[0]);
-    });
-  }
-  return { config, signIn, list, invite, revoke };
+  // S24: the flow is KVF `staffAccess` (the same one Kiorly Radiology uses); Dental supplies only its configuration, roles and session claims.
+  const a = staffAccess<Principal, Tx>(db, {
+    product: "dental", issuer: env.KD_PASSPORT_ISSUER?.trim().replace(/\/+$/, "") || undefined, webClientId: env.KD_PASSPORT_WEB_CLIENT_ID?.trim() || "kiorly-dental-web", ...(env.KD_PASSPORT_JWKS_URL ? { jwksUrl: env.KD_PASSPORT_JWKS_URL } : {}),
+    mobileClientId: (env.KD_PASSPORT_MOBILE_CLIENT_ID ?? "kiorly").trim(), tokenSecret: env.KD_TOKEN_SECRET, roles: STAFF_ROLES, passportRoleMap: PASSPORT_ROLE, adminPermission: "dental.admin",
+    badInputCode: "BAD_REQUEST", placeNoun: "practice", sessionSeconds: SESSION_SECONDS, who: (p) => p,
+    session: (l, seconds) => { const role = DEV_ROLES[l.role]; if (!role) throw new DomainError("FORBIDDEN", "unknown staff role"); return tokens.sign({ userId: l.userId, orgId: l.orgId, role: "STAFF", permissions: role.permissions }, seconds); },
+  }, o);
+  /** KVF errors that carry details (the organisation choice) become the API's GateError so the HTTP layer returns the details. */
+  const wrap = <A extends unknown[], R>(f: (...x: A) => Promise<R>) => (...x: A): Promise<R> => f(...x).catch((e: unknown) => { if (e instanceof DomainError && (e as { details?: Record<string, unknown> }).details) throw new GateError(e.code, e.message, (e as unknown as { details: Record<string, unknown> }).details); throw e; });
+  return { config: (devLogin: boolean) => a.config(devLogin), signIn: wrap(a.signIn), list: wrap(a.list), invite: wrap(a.invite), revoke: wrap(a.revoke) };
 }
 export type StaffSignIn = ReturnType<typeof staffSignIn>;
