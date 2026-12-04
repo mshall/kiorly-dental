@@ -68,3 +68,23 @@ test("a practice with a long Arabic name still gets a signed survey link (contra
   const q = (await w.db.system((c) => c.query("select request from comms_outbox where org_id=$1 and purpose='REVIEW_INVITATION' order by created_at desc limit 1", [S.orgId]))).rows[0].request;
   assert.equal(verifySurveyToken(q.variables.link, [WH_SECRET]).ok, true);
 });
+
+async function rate(body: Record<string, unknown>, org = S.orgId) {
+  const path = "/vertical/v1/ratings"; const raw = JSON.stringify(body);
+  const r = await fetch(`${w.base}${path}`, { method: "POST", headers: { "content-type": "application/json", ...signKiorlyRequest({ clientKey: KEY, clientSecret: SECRET, method: "POST", path, body: raw }).headers, "X-Kiorly-Org-Ref": org }, body: raw });
+  return { status: r.status, body: await r.json() as any };
+}
+test("ProviderRatingUpdated (contracts 1.67.0 via the KVF 1.9.0 route): latest per rating, duplicates and stale updates ignored, a low score opens an internal complaint, no text accepted", async () => {
+  const base = { eventId: "rev-ev-0001", ratingId: `DENTAL:${S.orgId}`, providerType: "DENTAL", providerRef: S.orgId, average: 4.25, count: 8, distribution: { "1": 0, "2": 1, "3": 1, "4": 1, "5": 5 }, dimensions: { friendliness: 4.6, waiting: 3.9 }, updatedAt: "2027-02-10T09:00:00.000Z" };
+  const first = await rate(base); assert.equal(first.status, 200, JSON.stringify(first.body)); assert.equal(first.body.recorded, true);
+  assert.equal((await rate(base)).body.ignored, "DUPLICATE");
+  assert.equal((await rate({ ...base, eventId: "rev-ev-0002", average: 1, updatedAt: "2027-02-10T08:00:00.000Z" })).body.ignored, "STALE");
+  assert.equal((await rate({ ...base, eventId: "rev-ev-0003", comment: "free text" })).status, 400, "unknown fields (text) are refused");
+  assert.equal((await rate({ ...base, eventId: "rev-ev-0004", providerType: "RADIOLOGY", ratingId: `RADIOLOGY:${S.orgId}` })).status, 400);
+  assert.equal((await rate({ ...base, eventId: "rev-ev-0005", providerRef: "someone-else" })).status, 404);
+  const low = await rate({ ...base, eventId: "rev-ev-0006", average: 3.9, count: 9, lowScoreReviewRef: "kxrev-opaque-1", updatedAt: "2027-02-10T10:00:00.000Z" }); assert.equal(low.body.recorded, true);
+  const sum = ok(await w.call(who.admin(S.orgId), "GET", "/v1/feedback/summary"));
+  assert.equal(sum.kiorexRatings.length, 1); assert.equal(sum.kiorexRatings[0].average, 3.9); assert.equal(sum.kiorexRatings[0].count, 9);
+  assert.ok(sum.complaints.some((c: any) => c.source === "KIOREX_REVIEW" && c.reviewRef === "kxrev-opaque-1"));
+  await setFlag("dental.feedback", false); assert.equal((await rate({ ...base, eventId: "rev-ev-0007" })).status, 403); await setFlag("dental.feedback", true);
+});

@@ -8,6 +8,7 @@ import type { Principal } from "./auth.ts";
 import { effectiveFlags, loadConfig, patientDob } from "./core.ts";
 import type { Deps, Op, Rec } from "./core.ts";
 import type { Tx } from "./db.ts";
+import { audit } from "./db.ts";
 import { emit } from "./outbox.ts";
 import { BOOKABLE } from "./wc-practice.ts";
 import { closeSiblingOptions } from "./wc-clinical.ts";
@@ -162,6 +163,27 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
       return d.db.tenant(orgRef, async (c) => {
         await patientDob(c, orgRef, patientRef); const prices = await priceList(c, orgRef); const w = await wordingOf(c, orgRef);
         return (await c.query("select plan from plans where org_id=$1 and patient_ref=$2 and clinical_state in ('PRESENTED','ACCEPTED','IN_PROGRESS','COMPLETED') order by created_at desc limit 50", [orgRef, patientRef])).rows.map((r) => planView(r.plan as TreatmentPlan, prices, w));
+      });
+    },
+    /**
+     * contracts 1.67.0 (KVF 1.9.0 route POST /ratings): the practice's public Kiorex rating after it changed. Ids and numbers only. Idempotent on eventId; an
+     * older updatedAt is acknowledged and ignored; the latest per ratingId is kept. A new 1-2 star review (lowScoreReviewRef, an opaque Kiorex id) opens an
+     * internal complaint for the practice manager. providerRef must be this practice or one of its branches.
+     */
+    async recordProviderRating(orgRef, r) {
+      if (r.providerType !== "DENTAL") throw new DomainError("INVALID_INPUT", "this practice only takes DENTAL ratings");
+      return d.db.tenant(orgRef, async (c) => {
+        if (r.providerRef !== orgRef && !(await c.query("select 1 from chairs where org_id=$1 and branch_id=$2 limit 1", [orgRef, r.providerRef])).rowCount) throw new DomainError("NOT_FOUND", "provider");
+        const fresh = await c.query("insert into vertical_records(org_id,kind,id,state,data) values($1,'rating_event',$2,'RECEIVED',$3) on conflict do nothing", [orgRef, r.eventId.slice(0, 120), JSON.stringify({ ratingId: r.ratingId, receivedAt: d.now() })]);
+        if (!fresh.rowCount) return { recorded: false, ignored: "DUPLICATE" as const };
+        const cur = (await c.query("select data from vertical_records where org_id=$1 and kind='provider_rating' and id=$2 for update", [orgRef, r.ratingId])).rows[0];
+        if (cur && Date.parse(cur.data.updatedAt) >= Date.parse(r.updatedAt)) return { recorded: false, ignored: "STALE" as const };
+        const data = { ratingId: r.ratingId, providerRef: r.providerRef, average: r.average, count: r.count, distribution: r.distribution, dimensions: r.dimensions, updatedAt: r.updatedAt, lastEventId: r.eventId };
+        await c.query("insert into vertical_records(org_id,kind,id,state,data) values($1,'provider_rating',$2,'CURRENT',$3) on conflict (org_id,kind,id) do update set data=excluded.data, rv=vertical_records.rv+1, updated_at=now()", [orgRef, r.ratingId, JSON.stringify(data)]);
+        if (r.lowScoreReviewRef) { const id = `kr-${r.lowScoreReviewRef}`.slice(0, 120); const now = d.now();
+          await c.query("insert into vertical_records(org_id,kind,id,state,data) values($1,'complaint',$2,'OPEN',$3) on conflict do nothing", [orgRef, id, JSON.stringify({ ticketId: id, source: "KIOREX_REVIEW", reviewRef: r.lowScoreReviewRef, ratingId: r.ratingId, openedAt: now, ackDueAt: new Date(Date.parse(now) + 24 * 3_600_000).toISOString(), resolveDueAt: new Date(Date.parse(now) + 72 * 3_600_000).toISOString() })]); }
+        await audit(c, orgRef, "kiorex-reviews", "PROVIDER_RATING_UPDATED", "provider", r.providerRef, { average: r.average, count: r.count, lowScore: !!r.lowScoreReviewRef });
+        return { recorded: true };
       });
     },
     /** contracts 1.63.0 (KVF 1.6.0 route): the 0-10 score from the Kiorex review form, recorded as the visit's feedback; the same responseId replays. */
