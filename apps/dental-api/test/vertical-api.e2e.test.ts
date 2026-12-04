@@ -86,3 +86,14 @@ test("a bearer token cannot claim the Kiorex vertical marker", () => {
   const tok = w.tokens.sign({ userId: "x", orgId: S.orgId, role: "SERVICE", permissions: ["dental.patient_service"], via: "KIOREX_VERTICAL" }, 60);
   assert.equal(w.tokens.verify(tok).via, undefined);
 });
+
+test("KVF 1.10 worded forms: staff can author one (legal review needed to publish); it stays out of the patient app until contracts form-template has a body", async () => {
+  const counsel = { ...who.admin(S.orgId), permissions: ["dental.view", "dental.consent.manage"] };
+  ok(await w.call(counsel, "POST", "/v1/forms/templates", { templateRef: "worded", kind: "QUESTIONNAIRE", title: { en: "Aftercare", ar: "الرعاية بعد العلاج" }, body: { en: "Please read before answering.", ar: "يرجى القراءة قبل الإجابة." }, requiresLegalReview: true, fields: [{ id: "ok", kind: "YES_NO", label: { en: "Understood?", ar: "هل فهمت؟" } }] }));
+  assert.notEqual((await w.call(counsel, "POST", "/v1/forms/templates/worded:v1/publish", { expectedRev: 1 })).status, 200, "worded form needs a legal review reference");
+  ok(await w.call(counsel, "POST", "/v1/forms/templates/worded:v1/publish", { legalReviewRef: "LR-SYN-2", expectedRev: 1 }));
+  const due = await call("GET", `/patients/${S.patient}/forms-due`, { org: S.orgId }); assert.equal(due.status, 200);
+  assert.ok(!due.body.items.some((x: any) => x.templateRef === "worded"), "worded forms are not offered to the patient app yet");
+  assert.equal((await call("GET", "/forms/templates/worded", { org: S.orgId })).status, 404);
+  assert.ok(ok(await w.call(counsel, "GET", "/v1/forms/templates")).templates.some((t: any) => t.templateRef === "worded" && t.body?.ar), "staff see the wording");
+});

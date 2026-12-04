@@ -137,7 +137,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
         await patientDob(c, orgRef, patientRef);
         const next = (await c.query("select min(starts_at) t from appointments where org_id=$1 and patient_ref=$2 and starts_at > $3 and state in ('BOOKED','CONFIRMED')", [orgRef, patientRef, d.now()])).rows[0]?.t as Date | null;
         const latest = new Map<string, FormTemplate>();
-        for (const r of (await c.query("select data from vertical_records where org_id=$1 and kind='form_template' and state='PUBLISHED'", [orgRef])).rows) { const t = r.data as FormTemplate; if ((latest.get(t.templateRef)?.version ?? 0) < t.version) latest.set(t.templateRef, t); }
+        for (const r of (await c.query("select data from vertical_records where org_id=$1 and kind='form_template' and state='PUBLISHED'", [orgRef])).rows) { const t = r.data as FormTemplate; if ((t as { body?: unknown }).body) continue; /* KVF 1.10 worded forms stay out of the patient app until contracts form-template has a body */ if ((latest.get(t.templateRef)?.version ?? 0) < t.version) latest.set(t.templateRef, t); }
         const out: FormDue[] = [];
         for (const t of [...latest.values()].sort((a, b) => a.templateRef.localeCompare(b.templateRef))) {
           const last = (await c.query("select data from vertical_records where org_id=$1 and kind='form_submission' and patient_ref=$2 and data->>'templateRef'=$3 order by created_at desc limit 1", [orgRef, patientRef, t.templateRef])).rows[0]?.data;
@@ -150,7 +150,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
     async formTemplate(orgRef, ref) {
       return d.db.tenant(orgRef, async (c) => {
         const r = (await c.query("select data from vertical_records where org_id=$1 and kind='form_template' and state='PUBLISHED' and data->>'templateRef'=$2 order by (data->>'version')::int desc limit 1", [orgRef, ref])).rows[0];
-        if (!r) throw new DomainError("NOT_FOUND", "form"); const t = r.data as FormTemplate;
+        if (!r || (r.data as { body?: unknown }).body) throw new DomainError("NOT_FOUND", "form"); const t = r.data as FormTemplate; /* a worded form is staff-side only for now */
         return { templateRef: t.templateRef, version: t.version, product: "DENTAL", orgRef, kind: t.kind, title: t.title, fields: t.fields, requiresSignature: !!t.requiresSignature, status: "PUBLISHED", authoredBy: "PROVIDER" };
       });
     },

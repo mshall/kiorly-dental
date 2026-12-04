@@ -17,6 +17,8 @@ const FD = ["dental.front_desk", "dental.admin"]; const BILL = ["dental.billing.
 export const BOOKABLE: Record<string, number> = { dental_consultation: 30, dental_cleaning: 45, dental_emergency: 30, orthodontic_consultation: 30, implant_consultation: 30, pediatric_dental_visit: 30 };
 const EG_WEEK = [6, 0, 1, 2, 3, 4]; // Saturday to Thursday open; Friday closed by default
 const hhmm = (h: number) => `${String(h % 24).padStart(2, "0")}:00`;
+/** KVF 1.10 form wording (staff-side only until contracts form-template carries a body). */
+const loc4000 = (v: unknown, f: string) => { const o = obj(v, f); return { en: str(o.en, `${f}.en`, 4000), ar: str(o.ar, `${f}.ar`, 4000) }; };
 const loc = (v: unknown, f: string) => { const o = obj(v, f); return { en: str(o.en, `${f}.en`, 200), ar: str(o.ar, `${f}.ar`, 200) }; };
 const busyOf = async (x: Ctx, chairId: string, from: string, to: string): Promise<Interval[]> => [
   ...(await x.c.query("select starts_at, ends_at, turnover_minutes from chair_bookings where org_id=$1 and chair_id=$2 and active and starts_at < $4 and ends_at > $3", [x.orgId, chairId, from, to])).rows.map((r) => ({ startsAt: (r.starts_at as Date).toISOString(), endsAt: new Date((r.ends_at as Date).getTime() + r.turnover_minutes * 60_000).toISOString() })),
@@ -86,7 +88,7 @@ export function practiceWcApi(d: Deps, op: Op) {
   // ------------------------------------------------------------------ S03 digital forms (KVF forms): intake, medical history, questionnaire; legal review before a signed form is published
   const FORMS = { perm: ["dental.consent.manage", "dental.admin"], write: true as const, flag: "dental.digital_forms", entity: "form" };
   const formCreate = op({ name: "form-template-create", ...FORMS }, async (x, i: Rec) => {
-    const t: FormTemplate = { templateRef: ident(i.templateRef, "templateRef"), version: 1, product: "DENTAL", orgRef: x.orgId, kind: oneOf(i.kind, "kind", ["INTAKE", "CONSENT", "QUESTIONNAIRE", "MEDICAL_HISTORY"]), title: loc(i.title, "title"), fields: arr(i.fields, "fields"), requiresSignature: i.requiresSignature === true, status: "DRAFT", authoredBy: "PROVIDER" };
+    const t: FormTemplate = { templateRef: ident(i.templateRef, "templateRef"), version: 1, product: "DENTAL", orgRef: x.orgId, kind: oneOf(i.kind, "kind", ["INTAKE", "CONSENT", "QUESTIONNAIRE", "MEDICAL_HISTORY"]), title: loc(i.title, "title"), fields: arr(i.fields, "fields"), requiresSignature: i.requiresSignature === true, status: "DRAFT", authoredBy: "PROVIDER", ...(i.body !== undefined ? { body: loc4000(i.body, "body") } : {}), ...(i.requiresLegalReview !== undefined ? { requiresLegalReview: i.requiresLegalReview === true } : {}) };
     checkTemplate(t); return view(await vr.put(x, "form_template", `${t.templateRef}:v1`, t, { state: "DRAFT" }));
   });
   const formPublish = op({ name: "form-template-publish", ...FORMS }, async (x, i: Rec) => { const id = ident(i.templateId, "templateId"); const r = await vr.get(x.c, x.orgId, "form_template", id, true); const t = publishTemplate(r.data as FormTemplate, { by: x.p.userId, at: x.now, ...(i.legalReviewRef ? { legalReviewRef: str(i.legalReviewRef, "legalReviewRef", 120) } : {}) }); return view(await vr.update(x, "form_template", id, t, { state: "PUBLISHED", expectedRev: i.expectedRev })); });
