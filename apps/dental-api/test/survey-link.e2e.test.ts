@@ -57,3 +57,14 @@ test("no patient-facing Dental survey: the service identity cannot file feedback
   const svc = { userId: "kiorex-proxy", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
   assert.equal((await w.call(svc, "POST", "/v1/feedback", { responseId: "fb-direct-1", appointmentId: "sv1a", patientRef: "sp1", answers: { nps: 9 } })).status, 403);
 });
+
+test("a practice with a long Arabic name still gets a signed survey link (contracts 1.68.0: up to 512 characters, orgName optional)", async () => {
+  const ar = "عيادة الدكتور أحمد محمود لطب وتجميل الأسنان"; // 41 Arabic characters, a realistic practice name
+  await w.db.system((c) => c.query("update organizations set name=$2 where id=$1", [S.orgId, ar]));
+  ok(await w.call(fd(S.orgId), "POST", "/v1/appointments", { appointmentId: "sv1c", patientRef: "sp1", chairId: "chair1", dentistId: "dr-sv1c", reason: "x", start: iso("13"), end: iso("13", "30") }));
+  await w.db.system((c) => c.query("update appointments set state='COMPLETED' where org_id=$1 and id='sv1c'", [S.orgId]));
+  const r = await w.call(fd(S.orgId), "POST", "/v1/appointments/sv1c/feedback-invite", {});
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.queued, "PRIMARY");
+  const q = (await w.db.system((c) => c.query("select request from comms_outbox where org_id=$1 and purpose='REVIEW_INVITATION' order by created_at desc limit 1", [S.orgId]))).rows[0].request;
+  assert.equal(verifySurveyToken(q.variables.link, [WH_SECRET]).ok, true);
+});

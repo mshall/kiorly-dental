@@ -161,7 +161,11 @@ export function practiceWcApi(d: Deps, op: Op) {
       const prior = (await x.c.query("select id, data from vertical_records where org_id=$1 and kind='survey' and data->>'appointmentId'=$2", [x.orgId, a.id])).rows[0];
       const expiresAt = prior?.data.expiresAt ?? new Date(Date.parse(x.now) + 14 * 86_400_000).toISOString(); surveyRef = prior?.id ?? `sv-${randomBytes(9).toString("base64url")}`;
       if (!prior) await vr.put(x, "survey", surveyRef!, { appointmentId: a.id, expiresAt, issuedAt: x.now }, { patientRef: a.patient_ref, state: "OPEN" });
-      link = signSurveyToken(d.surveySigning.secret, { product: "DENTAL", clientKey: d.surveySigning.clientKey, orgRef: x.orgId, orgName: String(x.org.name ?? x.orgId).slice(0, 60), surveyRef: surveyRef!, expiresAt, locale: locale as "ar" | "en" });
+      // contracts 1.68.0: Arabic names fit (512 characters) and orgName is optional; if a name still does not fit, sign without it (Kiorex shows the listing
+      // name), and if signing fails for any other reason send the invitation without a link rather than fail the request
+      const claims = { product: "DENTAL" as const, clientKey: d.surveySigning.clientKey, orgRef: x.orgId, surveyRef: surveyRef!, expiresAt, locale: locale as "ar" | "en" };
+      try { link = signSurveyToken(d.surveySigning.secret, { ...claims, orgName: String(x.org.name ?? x.orgId).trim().slice(0, 60) }); }
+      catch { try { link = signSurveyToken(d.surveySigning.secret, claims as Parameters<typeof signSurveyToken>[1]); } catch { link = undefined; } }
     }
     return { id: a.id, ...(surveyRef ? { surveyRef } : {}), ...(await comms.hubMessage(x.c, x.orgId, { purpose: "REVIEW_INVITATION", patientRef: a.patient_ref, key: `review:${a.id}`, locale, ...(link ? { link, deepLink: { kind: "SURVEY" } } : {}) })) };
   });
