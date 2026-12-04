@@ -43,6 +43,7 @@ export function loadDentalConfig(env: NodeJS.ProcessEnv): DentalRuntimeConfig {
     if (!issuer) problems.push("KD_PASSPORT_ISSUER is required in production: staff sign in only through Kiorex Passport (no local sign-in)");
     else if (!/^https:\/\//.test(issuer)) problems.push("KD_PASSPORT_ISSUER must be https in production");
     if (!env.KD_PASSPORT_WEB_CLIENT_ID?.trim()) problems.push("KD_PASSPORT_WEB_CLIENT_ID is required in production (the Passport client registered for the Dental staff web, kiorly-dental-web)");
+    if (env.KD_PASSPORT_MOBILE_CLIENT_ID !== undefined && !/^[A-Za-z0-9._-]{1,80}$/.test(env.KD_PASSPORT_MOBILE_CLIENT_ID.trim())) problems.push("KD_PASSPORT_MOBILE_CLIENT_ID must be a client id (default kiorly) or none");
     if (env.KD_PASSPORT_JWKS_URL && !/^https:\/\//.test(env.KD_PASSPORT_JWKS_URL)) problems.push("KD_PASSPORT_JWKS_URL must be https in production");
   }
   const comms = env.KIOREX_COMMS_URL || env.KIOREX_COMMS_PRODUCT_KEY || env.KX_SECRET_COMMS_PRODUCT ? { url: env.KIOREX_COMMS_URL ?? "", productKey: env.KIOREX_COMMS_PRODUCT_KEY ?? "", secret: env.KX_SECRET_COMMS_PRODUCT ?? "" } : undefined;

@@ -33,7 +33,7 @@ after(async () => { await w.close(); pp.close(); });
 
 test("the sign-in page learns Passport is available (authorization endpoint, client id) and that test sign-in is off", async () => {
   const r = await w.call(undefined, "GET", "/v1/auth/config");
-  assert.equal(r.status, 200); assert.deepEqual(r.body, { passport: { enabled: true, issuer: ISS, clientId: "kiorly-dental-web", authorizationEndpoint: `${ISS}/auth` }, devLogin: false });
+  assert.equal(r.status, 200); assert.deepEqual(r.body, { passport: { enabled: true, issuer: ISS, clientId: "kiorly-dental-web", authorizationEndpoint: `${ISS}/auth` }, mobileClientId: "kiorly", devLogin: false });
 });
 
 test("not invited: 403 NOT_STAFF; invited phone signs in once (binds), then by subject; the session works; revoked: 403; only an admin manages staff", async () => {
@@ -72,4 +72,41 @@ test("invited at two practices: the person picks one with the signed ticket (the
   assert.equal(pick.status, 200, JSON.stringify(pick.body)); assert.equal(pick.body.orgId, org2); assert.equal(pick.body.role, "frontdesk");
   assert.equal((await w.call(undefined, "POST", "/v1/auth/passport", { ticket: `${r.body.ticket}x`, orgId: org2 }, { noKey: true })).status, 401);
   next = {};
+});
+
+// ---- the Kiorly staff mobile app: the shared Passport client "kiorly" (audience kiorly), never mixed with the web client
+const mobileIn = (extra: Record<string, unknown>) => w.call(undefined, "POST", "/v1/auth/passport", { client: "mobile", ...extra }, { noKey: true });
+
+test("staff app: an invited dentist signs in with the shared kiorly client, by code exchange or by the app's own ID token with its nonce", async () => {
+  const adm = who.admin(orgId);
+  assert.equal((await w.call(adm, "POST", "/v1/staff", { phone: "01000000888", role: "hygienist" })).status, 200);
+  next = { aud: "kiorly", sub: "pp_app_1", phone_number: "+201000000888" };
+  const byCode = await mobileIn({ code: "code-app-12345678", codeVerifier: randomBytes(32).toString("base64url"), redirectUri: "https://staff.example.test/auth", nonce });
+  assert.equal(byCode.status, 200, JSON.stringify(byCode.body)); assert.equal(byCode.body.role, "hygienist"); assert.equal(byCode.body.orgId, orgId);
+  assert.equal((await w.call(byCode.body.token, "GET", "/v1/patients")).status, 200, "the product session works");
+  const appNonce = "app-nonce-12345";
+  const tok = idToken(claims({ aud: "kiorly", sub: "pp_app_1", phone_number: "+201000000888", nonce: appNonce }));
+  const byToken = await mobileIn({ idToken: tok, nonce: appNonce }); assert.equal(byToken.status, 200, JSON.stringify(byToken.body)); assert.equal(byToken.body.role, "hygienist");
+  next = {};
+});
+
+test("staff app: audiences never mix, the nonce must match, and an ID token alone (no nonce) is refused", async () => {
+  const appNonce = "app-nonce-67890";
+  const webTok = idToken(claims({ aud: "kiorly-dental-web", sub: "pp_app_1", phone_number: "+201000000888", nonce: appNonce }));
+  assert.equal((await mobileIn({ idToken: webTok, nonce: appNonce })).status, 401, "a web-client token is refused on the mobile path");
+  const appTok = idToken(claims({ aud: "kiorly", sub: "pp_app_1", phone_number: "+201000000888", nonce: appNonce }));
+  assert.equal((await mobileIn({ idToken: appTok, nonce: "app-nonce-other" })).status, 401, "wrong nonce");
+  const noNonce = await mobileIn({ idToken: appTok }); assert.equal(noNonce.status, 400); assert.equal(noNonce.body.code, "BAD_REQUEST");
+  next = { aud: "kiorly", sub: "pp_app_1", phone_number: "+201000000888" };
+  assert.equal((await signIn()).status, 401, "a kiorly-client code is refused on the web path (audience kiorly-dental-web only)");
+  assert.equal((await mobileIn({ idToken: idToken(claims({ aud: "kiorly", sub: "pp_app_1", nonce: appNonce, iss: "http://evil.invalid" })), nonce: appNonce })).status, 401, "another issuer");
+  assert.equal((await mobileIn({ idToken: idToken(claims({ aud: "kiorly", sub: "pp_app_1", nonce: appNonce, exp: Math.floor(Date.now() / 1000) - 300 })), nonce: appNonce })).status, 401, "expired (beyond the 60 s clock skew)");
+  assert.equal((await w.call(undefined, "POST", "/v1/auth/passport", { client: "desktop", idToken: appTok, nonce: appNonce }, { noKey: true })).status, 400, "unknown client");
+  next = {};
+});
+
+test("staff app sign-in can be turned off (KD_PASSPORT_MOBILE_CLIENT_ID=none): the config does not offer it and the mobile path is refused", async () => {
+  const off = staffSignIn(w.db as never, w.tokens as never, { KD_PASSPORT_ISSUER: ISS, KD_PASSPORT_MOBILE_CLIENT_ID: "none" } as NodeJS.ProcessEnv);
+  assert.equal("mobileClientId" in (await off.config(false)), false);
+  await assert.rejects(off.signIn({ client: "mobile", idToken: "x.y.z", nonce: "app-nonce-12345" }), /staff app sign-in is not enabled/);
 });

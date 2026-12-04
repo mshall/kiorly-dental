@@ -30,6 +30,8 @@ test("configuration: production signs staff in only through Kiorex Passport (iss
   assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_WEB_CLIENT_ID: "" })), /KD_PASSPORT_WEB_CLIENT_ID is required/);
   assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_JWKS_URL: "http://passport.example.test/jwks" })), /KD_PASSPORT_JWKS_URL must be https/);
   assert.equal(loadDentalConfig({ KD_MODE: "simulated", KX_ENV: "dev" }).mode, "simulated", "simulated (local development) does not need Passport");
+  assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_MOBILE_CLIENT_ID: "bad client" })), /KD_PASSPORT_MOBILE_CLIENT_ID must be a client id/);
+  for (const v of ["kiorly", "none"]) assert.equal(loadDentalConfig(good({ KD_PASSPORT_MOBILE_CLIENT_ID: v })).mode, "production");
 });
 
 test("configuration: simulated adapters are refused in production and simulated mode is refused on pilot and prod", () => {

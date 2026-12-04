@@ -10,21 +10,38 @@ import { GateError } from "./core.ts";
  * the practice decides access through staff_links (invite by phone and role, first sign-in binds the Passport subject, revoke ends it). The session is
  * the same short-lived product token the rest of the API already verifies. Configuration: KD_PASSPORT_ISSUER (+ optional KD_PASSPORT_WEB_CLIENT_ID,
  * KD_PASSPORT_JWKS_URL); without it the sign-in page shows Passport as unavailable and nothing here accepts a code.
+ * The Kiorly staff mobile app signs in with the shared Passport client `kiorly` (KD_PASSPORT_MOBILE_CLIENT_ID, default "kiorly"; "none" turns it off):
+ * `client: "mobile"` either hands a code to exchange (https app-link redirect) or the ID token the app got from Passport itself (its `kiorly://` redirect
+ * cannot be exchanged here), which must carry the nonce the app sent. Audiences never mix: a web token is refused on the mobile path and the reverse.
  */
 export const STAFF_ROLES = ["dentist", "hygienist", "assistant", "admin", "frontdesk", "billing"] as const;
 const SESSION_SECONDS = 3600; // 1 h, as Kiorly Lab: a revoked person keeps a session at most this long (product tokens are not looked up per request)
 
 export function staffSignIn(db: Db, tokens: TokenService, env: NodeJS.ProcessEnv = process.env, o: { fetch?: typeof fetch } = {}) {
   const issuer = env.KD_PASSPORT_ISSUER?.trim().replace(/\/+$/, "");
-  const pp = passportSignIn(issuer ? { issuer, clientId: env.KD_PASSPORT_WEB_CLIENT_ID?.trim() || "kiorly-dental-web", ...(env.KD_PASSPORT_JWKS_URL ? { jwksUrl: env.KD_PASSPORT_JWKS_URL } : {}) } : null, o);
+  const jwks = env.KD_PASSPORT_JWKS_URL ? { jwksUrl: env.KD_PASSPORT_JWKS_URL } : {};
+  const pp = passportSignIn(issuer ? { issuer, clientId: env.KD_PASSPORT_WEB_CLIENT_ID?.trim() || "kiorly-dental-web", ...jwks } : null, o);
+  const mobileClientId = (env.KD_PASSPORT_MOBILE_CLIENT_ID ?? "kiorly").trim();
+  const mobile = issuer && mobileClientId && mobileClientId !== "none" ? passportSignIn({ issuer, clientId: mobileClientId, ...jwks }, o) : null;
   const tickets = choiceTicket(env.KD_TOKEN_SECRET);
   const admin = (p: Principal) => { if (!p.permissions.includes("dental.admin")) throw new DomainError("FORBIDDEN", "missing dental.admin"); };
   const present = (r: any) => ({ id: r.id, role: r.role, phone: r.phone, displayName: r.display_name, status: r.status, linked: !!r.passport_sub, createdAt: r.created_at, linkedAt: r.linked_at, lastSignInAt: r.last_sign_in_at });
 
-  async function config(devLogin: boolean) { return { passport: await pp.publicConfig(), devLogin }; }
+  async function config(devLogin: boolean) { const passport = await pp.publicConfig(); return { passport, ...(passport.enabled && mobile ? { mobileClientId } : {}), devLogin }; }
 
-  async function signIn(b: { code?: string; codeVerifier?: string; redirectUri?: string; nonce?: string; orgId?: string; ticket?: string }) {
-    const id = b.ticket && b.orgId ? tickets.read(String(b.ticket)) : await pp.exchange({ code: String(b.code ?? ""), codeVerifier: String(b.codeVerifier ?? ""), redirectUri: String(b.redirectUri ?? ""), ...(b.nonce ? { nonce: String(b.nonce) } : {}) });
+  /** The verified Passport identity of a sign-in request: the web client's code, or (client "mobile") the shared staff-app client's code or ID token. */
+  async function identify(b: { code?: string; codeVerifier?: string; redirectUri?: string; nonce?: string; client?: string; idToken?: string }) {
+    const code = () => ({ code: String(b.code ?? ""), codeVerifier: String(b.codeVerifier ?? ""), redirectUri: String(b.redirectUri ?? ""), ...(b.nonce ? { nonce: String(b.nonce) } : {}) });
+    if (b.client === undefined || b.client === "web") return pp.exchange(code());
+    if (b.client !== "mobile") throw new DomainError("BAD_REQUEST", "client must be web or mobile");
+    if (!mobile) throw new DomainError("BAD_REQUEST", "staff app sign-in is not enabled for this practice system");
+    if (b.idToken === undefined) return mobile.exchange(code());
+    if (typeof b.nonce !== "string" || b.nonce.length < 8) throw new DomainError("BAD_REQUEST", "an ID token from the staff app must come with the nonce the app sent (8 characters or more)");
+    return mobile.verifyIdToken(String(b.idToken), b.nonce);
+  }
+
+  async function signIn(b: { code?: string; codeVerifier?: string; redirectUri?: string; nonce?: string; orgId?: string; ticket?: string; client?: string; idToken?: string }) {
+    const id = b.ticket && b.orgId ? tickets.read(String(b.ticket)) : await identify(b);
     return db.system(async (c) => {
       const rows = (await c.query("select org_id, id, role, status, passport_sub, phone, display_name from staff_links where status <> 'REVOKED' and (passport_sub = $1 or (status = 'INVITED' and phone = $2))", [id.sub, id.phone ?? "-"])).rows as (StaffLinkRow & { id: string })[];
       const pick = pickStaffLink(rows, id, b.orgId ? String(b.orgId) : undefined);
