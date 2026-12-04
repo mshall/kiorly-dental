@@ -26,6 +26,7 @@ import { staffWcApi } from "./wc-staff.ts";
 import { verticalApi } from "./vertical.ts";
 import { documentsApi, verifyDocument } from "./documents.ts";
 import { payLinksApi } from "./paylinks.ts";
+import { reviewsApi } from "./reviews.ts";
 
 /** Application facade: one object, used by HTTP, workers and tests. Every rule lives in @kiorly/dental-domain; this layer gates, persists and records. */
 export function buildApp(d: Deps) {
@@ -33,7 +34,7 @@ export function buildApp(d: Deps) {
   const prov = providerApi(d, op); const admin = adminApi(d, op); const records = recordsApi(d, op, prov.scanUpload);
   const onboarding = onboardingApi(d, op, admin, records);
   const comms = dentalComms(d); const px = practiceWcApi(d, op); const kp = onlinePaymentsApi(d, op);
-  return { ...kp, ...payLinksApi(d, op, kp), receiveCommsStatus: comms.receiveCommsStatus, commsStore: comms.commsStore, ...inboxApi(d), ...outboxApi(d), ...admin, ...chartsApi(op), plans: plansApi(op), ...clinicOpsApi(d, op), ...mobileApi(d), ...patientsApi(op), ...scheduleApi(d, op), ...records, ...moneyApi(op), ...onboarding, ...serviceApi(op), ...catalogApi(op), ...listsApi(op), ...auditChainApi(d.db, op, { ...(d.auditSealMarginMs !== undefined ? { sealMarginMs: d.auditSealMarginMs } : {}) }), ...queueApi(op), providerSettings: prov.providerSettings, providerSettingsList: prov.providerSettingsList, providerEligibility: prov.providerEligibility, providerClaimSubmit: prov.providerClaimSubmit, wc: clinicalWcApi(op), px, st: staffWcApi(op), ...verticalApi(d, op, px), ...documentsApi(d, op), verifyDocument: (orgId: string, code: string) => verifyDocument(d.db, orgId, code) };
+  return { ...kp, ...payLinksApi(d, op, kp), receiveCommsStatus: comms.receiveCommsStatus, commsStore: comms.commsStore, ...inboxApi(d), ...outboxApi(d), ...admin, ...chartsApi(op), plans: plansApi(op), ...clinicOpsApi(d, op), ...mobileApi(d), ...patientsApi(op), ...scheduleApi(d, op), ...records, ...moneyApi(op), ...onboarding, ...serviceApi(op), ...catalogApi(op), ...listsApi(op), ...auditChainApi(d.db, op, { ...(d.auditSealMarginMs !== undefined ? { sealMarginMs: d.auditSealMarginMs } : {}) }), ...queueApi(op), providerSettings: prov.providerSettings, providerSettingsList: prov.providerSettingsList, providerEligibility: prov.providerEligibility, providerClaimSubmit: prov.providerClaimSubmit, wc: clinicalWcApi(op), px, st: staffWcApi(op), ...verticalApi(d, op, px), ...documentsApi(d, op), ...reviewsApi(d, op), verifyDocument: (orgId: string, code: string) => verifyDocument(d.db, orgId, code) };
 }
 export type App = ReturnType<typeof buildApp>;
 export type { Deps };
