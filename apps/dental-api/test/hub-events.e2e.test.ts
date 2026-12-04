@@ -46,6 +46,9 @@ test("vertical events: OFF by default (nothing emitted); ON, holds, forms and pr
   ok(await w.call(f, "POST", "/v1/booking/holds", { holdId: "vh0", serviceRef: "dental_consultation", chairId: sl.chairId, startsAt: sl.startsAt }));
   assert.equal((await events("VerticalBookingHeld")).length, 0, "flag OFF: no event");
   const { dentalManifest } = await import("@kiorly/dental-domain"); const fl = dentalManifest.featureFlags.find((x) => x.key === "dental.vertical_events")!; assert.equal(fl.defaultOn, false); assert.equal(fl.launchLocked, true);
+  const { FLAG_CATALOGUE } = await import("@kiorex/contracts") as unknown as { FLAG_CATALOGUE: { key: string; launchLocked: boolean; gateIds?: string[] }[] | Record<string, { key: string; launchLocked: boolean; gateIds?: string[] }> };
+  const cat = (Array.isArray(FLAG_CATALOGUE) ? FLAG_CATALOGUE : Object.values(FLAG_CATALOGUE)).find((x) => x.key === "dental.vertical_events");
+  assert.ok(cat, "contracts 1.64.0 catalogues dental.vertical_events"); assert.equal(cat!.launchLocked, true); assert.deepEqual(cat!.gateIds, ["VE-WC"]);
   await setFlag("dental.vertical_events", true);
   const s2 = ok(await w.call(f, "GET", "/v1/booking/slots?serviceRef=dental_consultation&date=2027-02-11")).slots[5];
   ok(await w.call(f, "POST", "/v1/booking/holds", { holdId: "vh1", serviceRef: "dental_consultation", chairId: s2.chairId, startsAt: s2.startsAt, patientRef: "hp1" }));
