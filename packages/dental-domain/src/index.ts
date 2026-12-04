@@ -21,3 +21,4 @@ export * from "./billing.ts";
 export * from "./recall.ts";
 export * from "./attachments.ts";
 export * from "./patient-profile.ts";
+export * from "./world-class.ts";

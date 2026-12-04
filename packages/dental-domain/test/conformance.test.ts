@@ -10,11 +10,11 @@ test("dental passes the standard vertical conformance suite (four operating mode
   assert.ok(r.checks >= 60, `ran ${r.checks} checks`);
 });
 
-test("BETA status: only the two ordinary capabilities default on; every vendor, regulator or gate dependent flag is off and launch-locked; clinical AI disabled; no validated hardware claim", () => {
+test("BETA status: ordinary capabilities (Module class in contracts 1.56.0) default on; every vendor, regulator or gate dependent flag is off and launch-locked; clinical AI disabled; no validated hardware claim", () => {
   assert.equal(dentalManifest.status, "BETA");
-  const ordinary = ["dental.lab_work_orders", "dental.staff_app"];
+  const ordinary = ["dental.lab_work_orders", "dental.staff_app", "dental.online_booking", "dental.waitlist", "dental.digital_forms", "dental.instalments", "dental.insurance_claims", "dental.followup_reminders", "dental.feedback", "dental.analytics", "dental.inventory", "dental.equipment", "dental.credential_alerts", "dental.telehealth", "dental.data_requests", "dental.referrer_portal", "dental.self_checkin", "dental.provider_splits", "dental.rx_templates"];
   assert.ok(dentalManifest.featureFlags.every((f) => f.key.startsWith("dental.") && (ordinary.includes(f.key) ? f.defaultOn && !f.launchLocked : !f.defaultOn && f.launchLocked)));
-  for (const k of ["dental.enabled", "dental.marketplace", "dental.imaging", "dental.messaging", "dental.erx_handoff", "dental.patient_app", "dental.ai"]) assert.ok(dentalManifest.featureFlags.find((f) => f.key === k)?.launchLocked, k);
+  for (const k of ["dental.enabled", "dental.marketplace", "dental.imaging", "dental.messaging", "dental.erx_handoff", "dental.patient_app", "dental.dictation", "dental.ai"]) assert.ok(dentalManifest.featureFlags.find((f) => f.key === k)?.launchLocked, k);
   assert.equal(dentalManifest.safety.clinicalAiDefault, "DISABLED");
   assert.ok(dentalManifest.integrations.every((i) => i.validationStatus === "SIMULATED" || i.validationStatus === "NOT_VALIDATED"));
 });

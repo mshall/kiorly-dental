@@ -67,3 +67,17 @@
 
 @media (max-width: 960px) { .odo-wrap { grid-template-columns: 1fr; } }
 @media print { .doc { border: 0; padding: 0; max-inline-size: none; box-shadow: none; } }
+/* D01 multi-chair calendar: a grid of 15-minute rows per chair; scrolls inside its own region on narrow screens */
+.cal-wrap { overflow: auto; max-block-size: 75vh; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.cal { display: grid; position: relative; min-inline-size: max-content; }
+.cal-corner, .cal-head { position: sticky; inset-block-start: 0; z-index: 2; background: var(--surface-2); border-block-end: 1px solid var(--line); }
+.cal-head { margin: 0; padding: .55rem .7rem; font-size: .875rem; border-inline-start: 1px solid var(--line); }
+.cal-time { font-size: .75rem; color: var(--muted); padding: .1rem .4rem; border-block-start: 1px solid var(--line); }
+.cal-cell { border-inline-start: 1px solid var(--line); border-block-start: 1px dashed transparent; }
+.cal-cell.hour { border-block-start: 1px solid var(--line); }
+.cal-cell.down { background: repeating-linear-gradient(45deg, var(--warn-bg), var(--warn-bg) 6px, transparent 6px, transparent 12px); }
+.cal-cell.over { background: var(--surface-2); outline: 2px dashed var(--ocean); outline-offset: -2px; }
+.cal-appt { z-index: 1; margin: 1px 3px; padding: .3rem .45rem; display: flex; flex-direction: column; gap: .1rem; overflow: hidden; font-size: .78rem; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--ocean); box-shadow: var(--shadow); cursor: grab; }
+.cal-appt[draggable="true"]:active { cursor: grabbing; }
+.cal-appt.s-CHECKED_IN, .cal-appt.s-IN_CHAIR { border-inline-start-color: var(--coral); }
+.cal-appt .btn { align-self: flex-start; margin-block-start: auto; }

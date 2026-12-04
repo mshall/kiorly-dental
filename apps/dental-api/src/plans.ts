@@ -55,6 +55,12 @@ export function plansApi(op: Op) {
       return acceptPlan(p, { by: oneOf(i.by, "by", ["PATIENT", "GUARDIAN"]), ...(i.guardianRef ? { guardianRef: ident(i.guardianRef, "guardianRef") } : {}), consentRef: ident(i.consentRef ?? "", "consentRef"), patientIsMinor: minor }, opts(x));
     });
     const a = r.after;
+    // D02: accepting one option closes the other options of the same decision (presented ones are declined, drafts cancelled).
+    const grp = (await x.c.query("select option_group from plans where org_id=$1 and id=$2", [x.orgId, a.id])).rows[0]?.option_group as string | null;
+    if (grp) for (const s of (await x.c.query("select id, plan from plans where org_id=$1 and option_group=$2 and id<>$3 and clinical_state in ('DRAFT','PRESENTED') for update", [x.orgId, grp, a.id])).rows) {
+      const sp = s.plan as TreatmentPlan; const n = planEvent(sp, sp.clinical.state === "PRESENTED" ? "decline" : "cancel", opts(x, `:option:${s.id}`));
+      await x.c.query("update plans set plan=$3, clinical_state=$4, rv=rv+1 where org_id=$1 and id=$2", [x.orgId, s.id, JSON.stringify(n), n.clinical.state]);
+    }
     if (a.acceptedDigest && a.acceptance) await emit(x.c, x.orgId, "DentalTreatmentPlanAccepted", { planId: a.id, patientRef: a.patientRef, version: a.version, acceptedDigest: a.acceptedDigest, acceptedAt: a.acceptance.at }, `DentalTreatmentPlanAccepted:${a.id}:${a.version}`, x.now);
     return r.out;
   });

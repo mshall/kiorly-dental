@@ -49,6 +49,7 @@ export function loadDentalConfig(env: NodeJS.ProcessEnv): DentalRuntimeConfig {
   const comms = env.KIOREX_COMMS_URL || env.KIOREX_COMMS_PRODUCT_KEY || env.KX_SECRET_COMMS_PRODUCT ? { url: env.KIOREX_COMMS_URL ?? "", productKey: env.KIOREX_COMMS_PRODUCT_KEY ?? "", secret: env.KX_SECRET_COMMS_PRODUCT ?? "" } : undefined;
   if (comms && (!comms.url || !comms.productKey || !comms.secret)) problems.push("the comms hub needs all of KIOREX_COMMS_URL, KIOREX_COMMS_PRODUCT_KEY and KX_SECRET_COMMS_PRODUCT (or none)");
   if (comms?.url && mode === "production" && !/^https:\/\//.test(comms.url)) problems.push("KIOREX_COMMS_URL must be https in production");
+  if (mode === "production" && ["pilot", "prod"].includes(kxEnv) && !comms) problems.push("the Kiorex MessagingHub is required in production on pilot and prod (KIOREX_COMMS_URL, KIOREX_COMMS_PRODUCT_KEY, KX_SECRET_COMMS_PRODUCT): patient messages go only through the hub");
   const payVars = ["KIOREX_PAY_URL", "KIOREX_PAY_PRODUCT_KEY", "KX_SECRET_PAY_PRODUCT"].filter((k) => !!env[k]);
   if (payVars.length && payVars.length < 3) problems.push("Kiorly Pay needs all of KIOREX_PAY_URL, KIOREX_PAY_PRODUCT_KEY and KX_SECRET_PAY_PRODUCT (or none)");
   if (mode === "production" && env.KIOREX_PAY_URL && !/^https:\/\//.test(env.KIOREX_PAY_URL)) problems.push("KIOREX_PAY_URL must be https in production");

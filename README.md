@@ -12,7 +12,11 @@ Kiorly Dental Management (Kiorly DM): the Kiorly Dental Engine (KDE), the Dental
 
 ## Shared pieces (versioned, not copied)
 
-`vendor/` holds the pinned tarballs: `@kiorex/engines` 0.10.0, `@kiorex/contracts` 1.52.0, `@kiorex/pay-contract` 1.3.0, `@kiorex/erx-core` 0.4.0 and `@kiorly/vertical-framework` (KVF) 1.3.0. KVF is owned by kiorly-radiology and packed there (`npm run pack:kvf`); its `web/` folder carries the shared Kiorly staff design system (`kiorly-ui.css`, `theme.js`, `passport-pkce.js`, brand fonts), which the API's static handler and the web image serve from the package. `test/pins.test.ts` checks every pin.
+`vendor/` holds the pinned tarballs: `@kiorex/engines` 0.12.0, `@kiorex/contracts` 1.56.0, `@kiorex/pay-contract` 1.3.0, `@kiorex/erx-core` 0.4.0 and `@kiorly/vertical-framework` (KVF) 1.4.0. KVF is owned by kiorly-radiology and packed there (`npm run pack:kvf`); its `web/` folder carries the shared Kiorly staff design system (`kiorly-ui.css`, `theme.js`, `passport-pkce.js`, brand fonts), which the API's static handler and the web image serve from the package. `test/pins.test.ts` checks every pin.
+
+## World-class rows (wave 2, 4 Dec 2026)
+
+Multi-chair drag-and-drop calendar (`#/calendar`), plan options A to D, unscheduled-treatment worklist and case acceptance, dentist split statements, image annotations, perio trend and chart list, lab readiness, prescription templates, and the practice hub (`#/practice`: worklist, key figures with CSV, stock, waitlist, data requests). Shared rows run on KVF 1.4.0 and `@kiorex/engines` 0.12.0, not local copies: booking holds, waitlist, forms, instalments, KPIs, equipment and downtime, referrals, QR check-in (KVF); insurance (MANUAL or MOCK only), recalls, feedback, inventory, credentials, telehealth (mock video), accountant export (no tax filing), data requests, object store (engines). The audit-chain store, outbox emit and contract port come from KVF too. Flags are the contracts 1.56.0 Module flags (`dental.*`, ON); live payments, dictation, controlled drugs, eRx legal validity and human-gated items stay OFF. Nothing is sent from here: messages are planned and go through the MessagingHub.
 
 ## Run
 
@@ -29,4 +33,4 @@ Environment variable names: `.env.example` (names only, never values). Images: `
 
 ## Not done here (needs a human or vendor)
 
-Passport client registration for `kiorly-dental-web`, real Kiorly Pay merchants and keys, MessagingHub product key, consent wording review, any live deployment. See `kiorex-v2/_docs/dental/DENTAL_STATUS.md`.
+Passport client registration for `kiorly-dental-web`, real Kiorly Pay merchants and keys, MessagingHub product key, consent wording review, any live deployment. Wave 2: an object-store bucket and malware scanner per environment (attachments stay in the database until then), counsel-approved retention periods, form legal reviews, dental-lead review of the prescription templates, real payer adapters, a video provider; the staff-app perio grid and staff-app screens (D06, D07) live in the kiorly repo. See `kiorex-v2/_docs/dental/DENTAL_STATUS.md`.

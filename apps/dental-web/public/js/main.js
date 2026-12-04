@@ -7,7 +7,7 @@ export const app = { me: null, cat: null, can: () => false, flag: () => false, c
 const routes = {};
 export const route = (name, loader) => { routes[name] = loader; };
 const NAV = [
-  ["today", "today", "dental.view"], ["patients", "patients", "dental.view"], ["schedule", "schedule", "dental.view"], ["recalls", "recalls", "dental.front_desk"],
+  ["today", "today", "dental.view"], ["patients", "patients", "dental.view"], ["schedule", "schedule", "dental.view"], ["calendar", "schedule", "dental.view"], ["practice", "reports", "dental.view"], ["recalls", "recalls", "dental.front_desk"],
   ["billing", "billing", "dental.billing.view"], ["lab", "lab", "dental.lab.manage"], ["sterilization", "steril", "dental.sterilization.manage"], ["reports", "reports", "dental.admin"], ["settings", "settings", "dental.admin"],
 ];
 
@@ -24,14 +24,14 @@ async function bootstrap() {
 }
 
 function renderNav() {
-  const nav = clear($("#nav")); const cur = location.hash.split("/")[1] || "today";
+  const nav = clear($("#nav")); const cur = location.hash.split("?")[0].split("/")[1] || "today";
   for (const [id, ic, perm] of NAV) if (app.can(perm)) nav.append(h("a", { href: `#/${id}`, "aria-current": cur === id ? "page" : null, onClick: () => closeNav() }, icon(ic), h("span", {}, t(`nav.${id}`))));
   if (!app.me.entitlements.includes("dental.access") || !app.flag("dental.enabled")) nav.prepend(h("div", { class: "banner warn", role: "status" }, t("notEnabled")));
 }
 const closeNav = () => { $("#nav").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); };
 
 export async function render() {
-  const main = $("#main"); const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  const main = $("#main"); const parts = location.hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean).map(decodeURIComponent);
   const id = parts[0] ?? (claims()?.role === "KIORLY_ADMIN" ? "platform" : "today");
   if (claims()?.role !== "KIORLY_ADMIN") renderNav();
   const load = routes[id]; document.title = `${t(`nav.${id}`) === `nav.${id}` ? "" : `${t(`nav.${id}`)} · `}Kiorly Dental`;
@@ -46,7 +46,7 @@ async function showApp() {
   if (claims()?.role === "KIORLY_ADMIN") { $("#nav").replaceChildren(); $("#nav").hidden = true; $("#orgName").textContent = t("platform"); await import("./views/platform.js"); return render(); }
   $("#nav").hidden = false;
   await bootstrap();
-  await Promise.all(["today", "patients", "schedule", "recalls", "billing", "lab", "sterilization", "reports", "settings"].map((v) => import(`./views/${v}.js`)));
+  await Promise.all(["today", "patients", "schedule", "calendar", "practice", "recalls", "billing", "lab", "sterilization", "reports", "settings"].map((v) => import(`./views/${v}.js`)));
   if (!location.hash) location.hash = "#/today"; await render();
 }
 

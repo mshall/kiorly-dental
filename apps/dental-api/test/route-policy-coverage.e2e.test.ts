@@ -19,6 +19,8 @@ const PUBLIC: Record<string, string> = {
   "POST /api/v1/webhooks/kiorex/communications": "ADR-101 hub status callback: HMAC signature over the raw body (current or previous secret), de-duplicated on the event id",
   "GET /v1/auth/config": "what the sign-in page offers (Passport availability, test sign-in on or off); no personal data",
   "POST /v1/auth/passport": "the Passport code exchange (mounted only when Passport sign-in is wired): the ID token is verified server-side and only invited staff get a session",
+  "GET /v1/public/referrals/:org/:link": "S21 referrer view: needs the link secret (hash compared in constant time), consent-bound, expiring, revocable; no staff notes",
+  "POST /v1/public/checkin/:org": "S23 QR self check-in: needs a signed, expiring token bound to the organisation, branch and visit; answers only the last four characters of the visit",
   "GET /v1/auth/dev-orgs": "development and simulated mode only (devLogin option), not mounted in production", "POST /v1/auth/dev-login": "development and simulated mode only, not mounted in production",
 };
 const fill = (path: string) => path.replace(/:[a-zA-Z]+/g, "x");

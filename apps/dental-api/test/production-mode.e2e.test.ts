@@ -14,10 +14,14 @@ import { loadDentalConfig, unconfiguredImaging, unconfiguredNotifier } from "../
 import { verifyAuditChain } from "../src/db.ts";
 
 const ADMIN = process.env.KD_TEST_ADMIN_URL ?? "postgres://postgres:postgres@localhost:5433/postgres";
-const good = (o: Record<string, string | undefined> = {}): NodeJS.ProcessEnv => ({ KD_MODE: "production", NODE_ENV: "production", KX_ENV: "prod", DATABASE_URL: "postgres://u:p@db:5432/dental", KD_TOKEN_SECRET: "s".repeat(40), KD_PASSPORT_ISSUER: "https://passport.example.test", KD_PASSPORT_WEB_CLIENT_ID: "kiorly-dental-web", ...o });
+const good = (o: Record<string, string | undefined> = {}): NodeJS.ProcessEnv => ({ KIOREX_COMMS_URL: "https://hub.example.test", KIOREX_COMMS_PRODUCT_KEY: "kiorly-dental", KX_SECRET_COMMS_PRODUCT: "c".repeat(40), KD_MODE: "production", NODE_ENV: "production", KX_ENV: "prod", DATABASE_URL: "postgres://u:p@db:5432/dental", KD_TOKEN_SECRET: "s".repeat(40), KD_PASSPORT_ISSUER: "https://passport.example.test", KD_PASSPORT_WEB_CLIENT_ID: "kiorly-dental-web", ...o });
 
 test("configuration: production needs a database, a strong token secret and NODE_ENV=production; every problem is listed at once", () => {
   assert.equal(loadDentalConfig(good()).mode, "production");
+  // D10: on pilot and prod, production sends messages only through the Kiorex MessagingHub, so the hub must be configured
+  const noHub = { ...good(), KIOREX_COMMS_URL: undefined, KIOREX_COMMS_PRODUCT_KEY: undefined, KX_SECRET_COMMS_PRODUCT: undefined };
+  assert.throws(() => loadDentalConfig(noHub), /MessagingHub is required/);
+  assert.equal(loadDentalConfig({ ...noHub, KX_ENV: "test" }).mode, "production", "test environments may run without the hub (reminders wait durably)");
   const e = (() => { try { loadDentalConfig({ KD_MODE: "production", KX_ENV: "prod", KD_TOKEN_SECRET: "short" }); } catch (x) { return (x as Error).message; } return ""; })();
   for (const needle of ["DATABASE_URL", "KD_TOKEN_SECRET", "NODE_ENV"]) assert.match(e, new RegExp(needle), `lists ${needle}`);
   assert.throws(() => loadDentalConfig({ ...good(), KD_MODE: undefined }), /KD_MODE must be/);
@@ -39,7 +43,7 @@ test("configuration: simulated adapters are refused in production and simulated 
   assert.throws(() => loadDentalConfig(good({ KD_NOTIFY_MODE: "simulated" })), /KD_NOTIFY_MODE=simulated is refused/);
   for (const kxEnv of ["pilot", "prod"]) assert.throws(() => loadDentalConfig({ KD_MODE: "simulated", KX_ENV: kxEnv }), /refused in KX_ENV/);
   assert.equal(loadDentalConfig({ KD_MODE: "simulated", KX_ENV: "test" }).mode, "simulated", "simulated stays possible for local development and kx-test");
-  assert.throws(() => loadDentalConfig(good({ KIOREX_COMMS_URL: "https://hub.example" })), /needs all of/, "a half-configured hub is refused");
+  assert.throws(() => loadDentalConfig(good({ KIOREX_COMMS_URL: "https://hub.example", KIOREX_COMMS_PRODUCT_KEY: undefined, KX_SECRET_COMMS_PRODUCT: undefined })), /needs all of/, "a half-configured hub is refused");
   assert.throws(() => loadDentalConfig(good({ KIOREX_COMMS_URL: "http://hub.example", KIOREX_COMMS_PRODUCT_KEY: "k", KX_SECRET_COMMS_PRODUCT: "s".repeat(32) })), /https/);
   assert.throws(() => loadDentalConfig(good({ KD_METRICS_TOKEN: "short" })), /KD_METRICS_TOKEN/);
 });

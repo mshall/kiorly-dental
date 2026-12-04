@@ -77,7 +77,7 @@ export function moneyApi(op: Op) {
     }
     const seq = await nextCounter(x.c, x.orgId, "invoice");
     const inv = draftInvoice({ id, number: `INV-${String(seq).padStart(6, "0")}`, patientRef, currency: fees.currency, lines, ...(planId ? { planId } : {}), ...(i.payerId ? { payerId: ident(i.payerId, "payerId") } : {}), at: x.now, by: x.p.userId });
-    await x.c.query("insert into invoices(org_id,id,number,patient_ref,plan_id,status,invoice) values($1,$2,$3,$4,$5,$6,$7)", [x.orgId, id, inv.number, patientRef, planId ?? null, inv.status, JSON.stringify(inv)]);
+    await x.c.query("insert into invoices(org_id,id,number,patient_ref,plan_id,status,invoice,provider_ref) values($1,$2,$3,$4,$5,$6,$7,$8)", [x.orgId, id, inv.number, patientRef, planId ?? null, inv.status, JSON.stringify(inv), i.providerRef ? ident(i.providerRef, "providerRef") : null]);
     return invView(await row(x.c, "invoices", x.orgId, id));
   });
   const invIssue = op({ name: "issue-invoice", perm: BILL, write: true, entity: "invoice" }, async (x, i: Rec) => {

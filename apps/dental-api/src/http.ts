@@ -10,7 +10,7 @@ import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
 import { requestStats } from "@kiorex/engines";
 
-const STATUS: Record<string, number> = { PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
+const STATUS: Record<string, number> = { OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
   BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
   VERSION_CONFLICT: 409, SLOT_UNAVAILABLE: 409, DUPLICATE: 409, INVALID_TRANSITION: 409, TERMINAL_STATE: 409, SIGNED_IMMUTABLE: 409, BASE_NOT_SIGNED: 409, CANNOT_START: 409,
   DISINFECTION_REQUIRED: 409, PACK_NOT_RELEASED: 409, PACK_EXPIRED: 409, PACK_ALREADY_USED: 409, PACK_RECALLED: 409, CYCLE_MISMATCH: 409, NO_POLICY_CONFIGURED: 409, BI_ALREADY_RECORDED: 409,
@@ -233,6 +233,80 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   r("/v1/dashboard", ({ p }) => app.dashboard(p, {}));
   r("/v1/reports", ({ p, query }) => app.reports(p, { ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) }));
   r("/v1/reports/invoices.csv", async ({ p, query }): Promise<RawReply> => { const o = await app.csv(p, { ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) }); return { __raw: true, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${o.filename}"`, "cache-control": "private, no-store" }, body: o.csv }; });
+  // Wave 2 world-class rows (wc-clinical.ts, wc-practice.ts); every operation checks its own permission and flag
+  const wc = app.wc, px = app.px; const q = (x: URLSearchParams) => Object.fromEntries(x.entries());
+  r("/v1/calendar", ({ p, query }) => wc.calendar(p, q(query) as never));
+  w("/v1/appointments/:id/move", ({ p, params, body, key }) => wc.moveAppointment(p, { ...body, appointmentId: params[0] }, key));
+  w("/v1/plans/:id/options", ({ p, params, body, key }) => wc.addPlanOption(p, { ...body, basePlanId: params[0] }, key));
+  r("/v1/plans/:id/options", ({ p, params }) => wc.planOptions(p, { planId: params[0]! } as never));
+  r("/v1/worklists/unscheduled", ({ p }) => wc.unscheduledWorklist(p, {} as never));
+  r("/v1/reports/case-acceptance", ({ p, query }) => wc.caseAcceptanceOp(p, q(query) as never));
+  w("/v1/provider-splits", ({ p, body, key }) => wc.splitSet(p, body, key), "PUT");
+  r("/v1/provider-splits/:ref/statement", ({ p, params, query }) => wc.splitStatement(p, { ...q(query), providerRef: params[0] } as never));
+  w("/v1/attachments/:id/annotations", ({ p, params, body, key }) => wc.annotateImage(p, { ...body, attachmentId: params[0] }, key));
+  r("/v1/attachments/:id/annotations", ({ p, params }) => wc.listAnnotations(p, { attachmentId: params[0]! } as never));
+  r("/v1/patients/:ref/photo-compare", ({ p, params, query }) => wc.photoCompare(p, { ...q(query), patientRef: params[0] } as never));
+  r("/v1/imaging/studies/:uid/viewer-link", ({ p, params }) => wc.viewerLink(p, { studyUid: params[0]! } as never));
+  r("/v1/patients/:ref/perio", ({ p, params }) => wc.perioList(p, { patientRef: params[0]! }));
+  w("/v1/credentials", ({ p, body, key }) => app.st.credRecord(p, body, key));
+  r("/v1/credentials", ({ p }) => app.st.credList(p, {}));
+  r("/v1/credentials/alerts", ({ p }) => app.st.credAlerts(p, {}));
+  w("/v1/credentials/:id/verify", ({ p, params, body, key }) => app.st.credVerify(p, { ...body, credentialId: params[0] }, key));
+  r("/v1/patients/:ref/perio-trend", ({ p, params }) => wc.perioTrend(p, { patientRef: params[0]! } as never));
+  r("/v1/lab-readiness", ({ p, query }) => wc.labReadinessOp(p, q(query)));
+  w("/v1/rx-templates/seed", ({ p, body, key }) => wc.rxSeed(p, body, key));
+  w("/v1/rx-templates", ({ p, body, key }) => wc.rxCreate(p, body, key));
+  w("/v1/rx-templates/:id/approve", ({ p, params, body, key }) => wc.rxApprove(p, { ...body, templateId: params[0] }, key));
+  r("/v1/rx-templates", ({ p }) => wc.rxList(p, {} as never));
+  w("/v1/rx-templates/:id/prescribe", ({ p, params, body, key }) => wc.rxFrom(p, { ...body, templateId: params[0] }, key));
+  w("/v1/service/plans/:id/accept", ({ p, params, body, key }) => wc.patientAcceptPlan(p, { ...body, planId: params[0] }, key));
+  r("/v1/booking/slots", ({ p, query }) => px.bookingSlots(p, q(query) as never));
+  w("/v1/booking/holds", ({ p, body, key }) => px.bookingHold(p, body, key));
+  w("/v1/booking/holds/:id/confirm", ({ p, params, body, key }) => px.bookingConfirm(p, { ...body, holdId: params[0] }, key));
+  w("/v1/booking/holds/:id/release", ({ p, params, body, key }) => px.bookingRelease(p, { ...body, holdId: params[0] }, key));
+  w("/v1/booking/holds/expire", ({ p, body, key }) => px.bookingSweep(p, body, key));
+  w("/v1/waitlist", ({ p, body, key }) => px.waitJoin(p, body, key));
+  r("/v1/waitlist", ({ p }) => px.waitList(p, {} as never));
+  w("/v1/waitlist/offers", ({ p, body, key }) => px.waitOffer(p, body, key));
+  w("/v1/waitlist/offers/:slot/answer", ({ p, params, body, key }) => px.waitAnswer(p, { ...body, slotRef: params[0] }, key));
+  w("/v1/forms/templates", ({ p, body, key }) => px.formCreate(p, body, key));
+  r("/v1/forms/templates", ({ p }) => px.formList(p, {} as never));
+  w("/v1/forms/templates/:id/publish", ({ p, params, body, key }) => px.formPublish(p, { ...body, templateId: params[0] }, key));
+  w("/v1/forms/templates/:id/revise", ({ p, params, body, key }) => px.formRevise(p, { ...body, templateId: params[0] }, key));
+  w("/v1/forms/submissions", ({ p, body, key }) => px.formSubmit(p, body, key));
+  r("/v1/patients/:ref/forms", ({ p, params }) => px.formHistory(p, { patientRef: params[0]! }));
+  w("/v1/invoices/:id/instalment-plan", ({ p, params, body, key }) => px.instalPlan(p, { ...body, invoiceId: params[0] }, key));
+  r("/v1/invoices/:id/instalment-plan", ({ p, params }) => px.instalStatus(p, { invoiceId: params[0]! }));
+  w("/v1/insurance/eligibility", ({ p, body, key }) => px.eligibility(p, body, key));
+  add("POST", "/v1/insurance/share", ({ p, body }) => px.insuranceShare(p, body), { read: true });
+  w("/v1/insurance/preauths", ({ p, body, key }) => px.preauth(p, body, key));
+  r("/v1/followups/due", ({ p }) => px.followups(p, {} as never));
+  w("/v1/feedback", ({ p, body, key }) => px.fbSubmit(p, body, key));
+  r("/v1/feedback/summary", ({ p }) => px.fbSummary(p, {} as never));
+  w("/v1/complaints/:id/move", ({ p, params, body, key }) => px.complaintMove(p, { ...body, ticketId: params[0] }, key));
+  r("/v1/analytics/kpis", async ({ p, query }) => { const o = await px.kpis(p, { ...q(query), csv: query.get("format") === "csv" } as never) as Rec; return o.csv ? { __raw: true, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${o.filename}"` }, body: o.csv } satisfies RawReply : o; });
+  w("/v1/inventory/items", ({ p, body, key }) => px.invDefine(p, body, key));
+  w("/v1/inventory/receipts", ({ p, body, key }) => px.invReceive(p, body, key));
+  w("/v1/inventory/consumptions", ({ p, body, key }) => px.invConsume(p, body, key));
+  w("/v1/inventory/adjustments", ({ p, body, key }) => px.invAdjust(p, body, key));
+  r("/v1/inventory", ({ p }) => px.invView(p, {} as never));
+  w("/v1/equipment-assets", ({ p, body, key }) => px.eqRegister(p, body, key));
+  w("/v1/equipment-assets/:id/maintenance", ({ p, params, body, key }) => px.eqDone(p, { ...body, assetRef: params[0] }, key));
+  r("/v1/equipment-assets/due", ({ p }) => px.eqDue(p, {} as never));
+  w("/v1/downtime", ({ p, body, key }) => px.downOpen(p, body, key));
+  w("/v1/downtime/:id/close", ({ p, params, body, key }) => px.downClose(p, { ...body, downtimeId: params[0] }, key));
+  w("/v1/telehealth", ({ p, body, key }) => px.teleCreate(p, body, key));
+  r("/v1/exports/ledger", async ({ p, query }) => { const o = await px.ledger(p, { month: query.get("month") ?? "" }) as Rec; return query.get("format") === "csv" ? { __raw: true, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${o.filename}"` }, body: o.csv } satisfies RawReply : o; });
+  w("/v1/data-requests", ({ p, body, key }) => px.dsrOpen(p, body, key));
+  w("/v1/data-requests/:id/move", ({ p, params, body, key }) => px.dsrMove(p, { ...body, requestId: params[0] }, key));
+  w("/v1/data-requests/:id/export", ({ p, params, key }) => px.dsrExport(p, { requestId: params[0]! }, key));
+  r("/v1/retention/review", ({ p }) => px.retention(p, {} as never));
+  w("/v1/referrals", ({ p, body, key }) => px.refReceive(p, body, key));
+  w("/v1/referrals/:id/move", ({ p, params, body, key }) => px.refMove(p, { ...body, referralId: params[0] }, key));
+  w("/v1/referrals/:id/links", ({ p, params, body, key }) => px.refLink(p, { ...body, referralId: params[0] }, key));
+  add("GET", "/v1/public/referrals/:org/:link", ({ params, query }) => px.refOpen(params[0]!, params[1]!, query.get("s") ?? ""), { auth: false, read: true });
+  w("/v1/appointments/:id/checkin-qr", ({ p, params, body, key }) => px.qrIssue(p, { ...body, appointmentId: params[0] }, key));
+  add("POST", "/v1/public/checkin/:org", ({ params, body }) => px.qrCheckin(params[0]!, String(body?.token ?? "")), { auth: false, read: true });
   // onboarding (platform admin) and the patient-app service plane
   r("/v1/admin/organizations/:id/onboarding", ({ p, params }) => app.onboardingStatus(p, { orgId: params[0]! }));
   w("/v1/admin/onboard", ({ p, body, key }) => app.onboard(p, body, key));

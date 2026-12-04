@@ -1,12 +1,9 @@
-import { EVENT_SCHEMAS, signWebhook, validateEvent } from "@kiorex/contracts";
+import * as contracts from "@kiorex/contracts";
+import { contractPortFrom } from "@kiorly/vertical-framework";
 import type { AggregateMap, ContractPort } from "@kiorly/vertical-framework";
 
-/** @kiorex/contracts (pinned 1.36.0, vendored) behind the vertical framework's ContractPort. */
-export const contractPort: ContractPort = {
-  dataFields: (t) => { const s = (EVENT_SCHEMAS as Record<string, { properties?: { data?: { properties?: Record<string, unknown> } } }>)[t]; return s ? Object.keys(s.properties?.data?.properties ?? {}) : null; },
-  validate: (t, e) => { const r = validateEvent(t, e) as { valid: boolean; errors?: string[] }; return r.valid ? { valid: true } : { valid: false, errors: r.errors ?? [] }; },
-  sign: (i) => signWebhook({ secret: i.secret, body: i.body, eventType: i.eventType, eventId: i.eventId, ...(i.clientKey ? { clientKey: i.clientKey } : {}) }),
-};
+/** @kiorex/contracts (pinned 1.56.0, vendored) behind the vertical framework's ContractPort (S24: the shared KVF builder, no local copy). */
+export const contractPort: ContractPort = contractPortFrom(contracts);
 
 /** Contract aggregate per Dental event (contracts 1.26.0). */
 export const DENTAL_AGGREGATES: AggregateMap = {

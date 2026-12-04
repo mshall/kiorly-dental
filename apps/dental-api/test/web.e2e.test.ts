@@ -74,11 +74,28 @@ test("odontogram workflow in the browser: chart a tooth, surfaces from the chart
   assert.deepEqual(problems, []); await bc.close();
 });
 
+test("D01 calendar in the browser: drag a visit to a later time on the same chair; the move is saved through the API; the Move dialog is the keyboard path", async (ctx) => {
+  if (!ready) return ctx.skip("browser tooling not available");
+  const fd = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.front_desk"] };
+  const day = new Date(Date.now() + 86_400_000); day.setUTCHours(8, 0, 0, 0); const date = day.toISOString().slice(0, 10);
+  ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-drag", patientRef: "p-ui", chairId: "chair1", dentistId: "dr-9", reason: "check", start: day.toISOString(), end: new Date(day.getTime() + 1_800_000).toISOString() }));
+  const { page, problems, ctx: bc } = await open({ lang: "en", scheme: "light", w: 1280, h: 900 });
+  await go(page, `/calendar?date=${date}`, ".cal-wrap");
+  const target = new Date(day.getTime() + 2 * 3_600_000).toISOString();
+  await page.locator('.cal-appt[data-id="a-drag"]').dragTo(page.locator(`.cal-cell[data-chair="chair1"][data-at="${target}"]`));
+  await page.waitForSelector("text=Visit moved");
+  assert.equal(ok(await w.call(fd, "GET", "/v1/appointments/a-drag")).appointment.start, target);
+  await page.locator('.cal-appt[data-id="a-drag"] button').click(); await page.waitForSelector(".modal");
+  assert.ok(await page.locator('.modal input[type="time"]').count() === 1, "keyboard path: chair and time fields");
+  await page.keyboard.press("Escape");
+  assert.deepEqual(problems, []); await bc.close();
+});
+
 for (const lang of ["en", "ar"] as const) for (const scheme of ["light", "dark"] as const) for (const [name, vw, vh] of [["desktop", 1280, 900], ["phone", 375, 780]] as const) {
   test(`axe (WCAG 2.2 A/AA + best practice), strict CSP and no horizontal scroll: ${lang} ${scheme} ${name}`, async (ctx) => {
     if (!ready) return ctx.skip("browser tooling not available");
     const { page, problems, ctx: bc } = await open({ lang, scheme, w: vw, h: vh }); const found: any[] = [];
-    for (const [hash, sel] of [["/today", "main .stat"], ["/patients", "main table, main .empty"], ["/patients/p-ui", "main .card"], ["/patients/p-ui/chart", ".odo-svg"], ["/patients/p-ui/perio", "main .banner, main .empty, .perio"], ["/patients/p-ui/plans", ".phase"], ["/patients/p-ui/notes", "main .empty, main .card"], ["/patients/p-ui/files", "main table, main .empty, main .banner"], ["/patients/p-ui/consents", "table"], ["/patients/p-ui/rx", "main .banner"], ["/patients/p-ui/billing", "main table"], ["/schedule", ".sched"], ["/recalls", "main table, main .empty"], ["/billing", "main table, main .empty"], ["/lab", "main .empty, main table"], ["/sterilization", "main .empty, main table"], ["/reports", ".stat"], ["/settings/readiness", "ol"], ["/settings/general", ".form"], ["/settings/fees", "table"], ["/settings/forms", "main .empty, main table"], ["/settings/integrations", ".stat"], ["/settings/audit", "main table, main .banner"]] as const) {
+    for (const [hash, sel] of [["/today", "main .stat"], ["/patients", "main table, main .empty"], ["/patients/p-ui", "main .card"], ["/patients/p-ui/chart", ".odo-svg"], ["/patients/p-ui/perio", "main .banner, main .empty, .perio"], ["/patients/p-ui/plans", ".phase"], ["/patients/p-ui/notes", "main .empty, main .card"], ["/patients/p-ui/files", "main table, main .empty, main .banner"], ["/patients/p-ui/consents", "table"], ["/patients/p-ui/rx", "main .banner"], ["/patients/p-ui/billing", "main table"], ["/schedule", ".sched"], ["/recalls", "main table, main .empty"], ["/billing", "main table, main .empty"], ["/lab", "main .empty, main table"], ["/sterilization", "main .empty, main table"], ["/reports", ".stat"], ["/settings/readiness", "ol"], ["/calendar", ".cal-wrap, main .empty"], ["/practice/worklist", "main [role=tabpanel] table, main [role=tabpanel] .empty"], ["/practice/kpis", "main [role=tabpanel] table, main [role=tabpanel] .empty"], ["/practice/inventory", "main [role=tabpanel] .stack"], ["/practice/waitlist", "main [role=tabpanel] .stack"], ["/practice/dsr", "main [role=tabpanel] .banner"], ["/settings/general", ".form"], ["/settings/fees", "table"], ["/settings/forms", "main .empty, main table"], ["/settings/integrations", ".stat"], ["/settings/audit", "main table, main .banner"]] as const) {
       await go(page, hash, sel);
       assert.equal(await page.evaluate(() => document.documentElement.dir), lang === "ar" ? "rtl" : "ltr"); assert.equal(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth + 1), true, `${hash}: horizontal scroll at ${vw}px`);
       found.push(...(await axe(page, `${hash}`)));

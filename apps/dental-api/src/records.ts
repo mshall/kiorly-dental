@@ -2,6 +2,8 @@ import { DomainError } from "@kiorly/vertical-framework";
 import { ATTACHMENT_KINDS, CONSENT_KINDS, STARTER_CONSENT_TEMPLATES, advanceAligner, approveTemplate, cancelRx, checkAttachment, checkTeeth, consentSupports, draftNote, draftRx, editNote, implantEvent, issueRx, openOrthoCase, orthoEvent,
   placeImplant, planImplant, safeFilename, signConsent, signNote, validateEndo, validatePediatricVisit, validateSurgery, verifyNoteSeal, withdrawConsent, RX_NOTICE, ageYearsAt, isMinor, rxControlledBlockers } from "@kiorly/dental-domain";
 import type { ClinicalNote, ConsentRecord, ConsentTemplate, DentalExam, EndoRecord, ImplantEvent, ImplantFixture, ImplantSite, NoteKind, OrthoCase, OrthoEvent, PediatricVisit, Prescription, RxItem, SurgeryRecord } from "@kiorly/dental-domain";
+import { objectStore } from "@kiorex/engines";
+import type { AttachmentKind } from "@kiorly/dental-domain";
 import { isControlled } from "@kiorex/erx-core"; // E16 shared rule, injected into the domain as a port
 import { emit } from "./outbox.ts";
 import { requireCredential } from "./charts.ts";
@@ -15,6 +17,8 @@ const csView = (r: Rec) => ({ id: r.id, consent: r.consent as ConsentRecord, wit
 const rxView = (r: Rec) => ({ id: r.id, rev: r.rv, prescription: r.rx as Prescription, notice: RX_NOTICE });
 const atView = (r: Rec) => ({ id: r.id, patientRef: r.patient_ref, kind: r.kind, filename: r.filename, mime: r.mime, sizeBytes: r.size_bytes, sha256: r.sha256, teeth: r.teeth, appointmentId: r.appointment_id, examId: r.exam_id, studyUid: r.study_uid, caption: r.caption, createdBy: r.created_by, createdAt: (r.created_at as Date).toISOString(), archived: !!r.archived_at });
 const CLIN = ["dental.chart", "dental.treat", "dental.plan"];
+/** S26: which engine file category each attachment kind uses in the object store; a kind with none (3D scans) stays in the database. */
+const OBJECT_CATEGORY: Partial<Record<AttachmentKind, objectStore.FileCategory>> = { PHOTO: "CLINICAL_PHOTO", XRAY_IMAGE: "CLINICAL_PHOTO", DICOM_FILE: "DICOM", DOCUMENT: "DOCUMENT" };
 
 export function recordsApi(d: Deps, op: Op, scanUpload: (orgId: string, subjectId: string, filename: string, bytes: Uint8Array) => Promise<{ scanned: boolean }> = async () => ({ scanned: false })) {
   // ------------------------------------------------------------------ clinical notes
@@ -137,14 +141,24 @@ export function recordsApi(d: Deps, op: Op, scanUpload: (orgId: string, subjectI
     const data = Buffer.from(b64, "base64"); const chk = checkAttachment(kind, typeof i.mime === "string" ? i.mime : "", data);
     await scanUpload(x.orgId, id, String(i.filename ?? "upload"), data); // E47: with dental.upload_scan ON only a verified-clean file is stored (fail closed); OFF = unchanged
     if (i.studyUid && !(await x.c.query("select 1 from imaging_studies where org_id=$1 and study_uid=$2 and patient_ref=$3", [x.orgId, String(i.studyUid), patientRef])).rowCount) throw bad("the study is not linked to this patient");
-    await x.c.query("insert into attachments(org_id,id,patient_ref,kind,filename,mime,size_bytes,sha256,teeth,appointment_id,exam_id,study_uid,caption,data,created_by) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
-      [x.orgId, id, patientRef, kind, safeFilename(str(i.filename, "filename", 150)), chk.mime, data.length, chk.sha256, JSON.stringify(checkTeeth(i.teeth ?? [])), i.appointmentId ? ident(i.appointmentId, "appointmentId") : null, i.examId ? ident(i.examId, "examId") : null, i.studyUid ? String(i.studyUid) : null, i.caption ? str(i.caption, "caption", 200) : null, data, x.p.userId]);
+    const cat = OBJECT_CATEGORY[kind]; let objectKey: string | null = null; let sha = chk.sha256;
+    if (d.objects && cat) { // S26: bytes go to the object store; the scan fails closed and a quarantined file is never recorded
+      const f = await objectStore.acceptUpload({ orgRef: x.orgId, category: cat, declaredType: chk.mime, bytes: data, at: x.now, idempotencyKey: `${x.orgId}:${x.key}` }, d.objects);
+      if (f.state !== "AVAILABLE") throw new DomainError("UPLOAD_QUARANTINED", "the file did not pass the malware scan and was not stored");
+      objectKey = f.key; sha = f.sha256;
+    }
+    await x.c.query("insert into attachments(org_id,id,patient_ref,kind,filename,mime,size_bytes,sha256,teeth,appointment_id,exam_id,study_uid,caption,data,created_by,object_key) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)",
+      [x.orgId, id, patientRef, kind, safeFilename(str(i.filename, "filename", 150)), chk.mime, data.length, sha, JSON.stringify(checkTeeth(i.teeth ?? [])), i.appointmentId ? ident(i.appointmentId, "appointmentId") : null, i.examId ? ident(i.examId, "examId") : null, i.studyUid ? String(i.studyUid) : null, i.caption ? str(i.caption, "caption", 200) : null, objectKey ? null : data, x.p.userId, objectKey]);
     return atView(await row(x.c, "attachments" as never, x.orgId, id));
   });
   const atList = op({ name: "list-attachments", perm: ["dental.view"] }, async (x, i: { patientRef: string; tooth?: number }) => ({
     attachments: (await x.c.query("select id,patient_ref,kind,filename,mime,size_bytes,sha256,teeth,appointment_id,exam_id,study_uid,caption,created_by,created_at,archived_at from attachments where org_id=$1 and patient_ref=$2 and archived_at is null and ($3::int is null or teeth @> to_jsonb($3::int)) order by created_at desc limit 300", [x.orgId, i.patientRef, i.tooth ?? null])).rows.map((r) => atView(r as Rec)) }));
   const atGet = op({ name: "get-attachment", perm: ["dental.view"], audit: true, entity: "attachment" }, async (x, i: { attachmentId: string }) => {
-    const r = await row(x.c, "attachments" as never, x.orgId, i.attachmentId); return { ...atView(r), data: r.data as Buffer };
+    const r = await row(x.c, "attachments" as never, x.orgId, i.attachmentId);
+    if (!r.object_key) return { ...atView(r), data: r.data as Buffer };
+    if (!d.objects) throw new DomainError("PROVIDER_NOT_CONFIGURED", "this file is in the object store, which is not configured here");
+    try { return { ...atView(r), data: await objectStore.readFor(d.objects.store, x.orgId, { key: r.object_key, orgRef: x.orgId, category: OBJECT_CATEGORY[r.kind as AttachmentKind]!, contentType: r.mime, sizeBytes: Number(r.size_bytes), sha256: r.sha256, state: "AVAILABLE" }) }; }
+    catch (e) { throw new DomainError("OBJECT_INTEGRITY", (e as Error).message); }
   });
   const atArchive = op({ name: "archive-attachment", perm: [...CLIN, "dental.admin"], write: true, entity: "attachment" }, async (x, i: Rec) => {
     const r = await x.c.query("update attachments set archived_at=$3, archive_reason=$4 where org_id=$1 and id=$2 and archived_at is null returning id", [x.orgId, ident(i.attachmentId, "attachmentId"), x.now, str(i.reason, "reason", 200)]);
