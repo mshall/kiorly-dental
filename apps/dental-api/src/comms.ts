@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { commsClient } from "@kiorex/engines";
 import { checkTemplateVariables, templateKeyFor } from "@kiorex/contracts";
-import { DomainError, SqlCommsOutboxStore } from "@kiorly/vertical-framework";
+import { DomainError, SqlCommsOutboxStore, commsOutboxRow, receiveHubStatus } from "@kiorly/vertical-framework";
 import type { CommsOutboxRowShape } from "@kiorly/vertical-framework";
 import { audit } from "./db.ts";
 import type { Db, Tx } from "./db.ts";
@@ -59,31 +59,24 @@ export function dentalComms(d: { db: Db; now: () => string; commsCallbackSecrets
     };
     const problem = commsClient.localProblem(req); return problem ? { req: null, reason: problem } : { req };
   }
-  function rowOf(req: commsClient.CommsRequest): CommsOutboxRowShape {
-    const now = Date.parse(d.now()); const ttl = (commsClient.PURPOSE_RUNTIME[req.purpose]?.ttlSeconds ?? 86_400) * 1000;
-    return { id: randomUUID(), orgId: req.orgId, idempotencyKey: req.idempotencyKey, purpose: req.purpose, request: req as never, state: "PENDING", attempts: 0, nextAttemptAt: now, expiresAt: now + ttl, leaseUntil: 0, createdAt: now };
-  }
+  const rowOf = (req: commsClient.CommsRequest): CommsOutboxRowShape => commsOutboxRow(req as never, { id: randomUUID(), nowMs: Date.parse(d.now()), ttlSeconds: commsClient.PURPOSE_RUNTIME[req.purpose]?.ttlSeconds ?? 86_400 });
   /** Queues inside the caller's transaction (the reminder row and its hub request commit together). */
   const enqueue = (c: Tx, req: commsClient.CommsRequest) => store.enqueue(rowOf(req), c);
 
+  /** The hub status callback on the shared KVF handler (S24 merge M3): signature, de-duplication, final status, audit; Dental marks a failed reminder. */
   async function receiveCommsStatus(rawBody: string, headers: Record<string, string | string[] | undefined>) {
-    const secrets = (d.commsCallbackSecrets ?? []).filter((s) => s && s.length >= 16);
-    if (!secrets.length) throw new DomainError("COMMS_NOT_CONFIGURED", "the hub callback secret is not configured");
-    if (!commsClient.verifyCommsCallback({ secrets, rawBody, headers }).ok) throw new DomainError("INVALID_SIGNATURE", "callback signature rejected");
-    const ev = commsClient.parseCommsStatusEvent(rawBody); const orgId = ev?.data.orgId;
-    if (!ev || typeof orgId !== "string" || !orgId) throw new DomainError("BAD_REQUEST", "not a communication status event");
-    return d.db.tenant(orgId, async (c) => {
-      const fresh = await c.query("insert into inbound_events(org_id,source,event_id,event_type,state,attempts,payload,processed_at) values($1,'kiorex-comms',$2,$3,'PROCESSED',1,$4,now()) on conflict (org_id,source,event_id) do nothing",
-        [orgId, ev.eventId, ev.type, JSON.stringify({ type: ev.type, communicationId: ev.data.communicationId ?? null, idempotencyKey: ev.data.idempotencyKey ?? null })]);
-      if (!fresh.rowCount) return { status: "DUPLICATE" as const };
-      if (ev.type !== "CommunicationOptOutRecorded" && typeof ev.data.idempotencyKey === "string")
-        await c.query("update comms_outbox set final_status=$3, final_at=now(), communication_id=coalesce(communication_id,$4) where org_id=$1 and idempotency_key=$2", [orgId, ev.data.idempotencyKey, ev.type, ev.data.communicationId ?? null]);
-      if (ev.type === "CommunicationFailed" && typeof ev.data.idempotencyKey === "string") {
-        const id = ev.data.idempotencyKey.split(":").slice(2).join(":"); // dental:<org>:<reminder id>
-        await c.query("update reminders set state='FAILED', reason=$3 where org_id=$1 and id=$2 and state='SENT'", [orgId, id, `HUB_${String(ev.data.failureCode ?? "FAILED").slice(0, 40)}`]);
-      }
-      await audit(c, orgId, "kiorex-comms", `COMMS_${ev.type.replace("Communication", "").toUpperCase()}`, "communication", String(ev.data.communicationId ?? ev.data.idempotencyKey ?? ev.eventId), {});
-      return { status: "APPLIED" as const };
+    return receiveHubStatus<Tx>(d.db, rawBody, headers, {
+      secrets: (d.commsCallbackSecrets ?? []).filter((s) => s && s.length >= 16),
+      verify: (i) => commsClient.verifyCommsCallback(i).ok,
+      parse: (raw) => commsClient.parseCommsStatusEvent(raw) as never,
+      fail: (code, message) => new DomainError(code === "INVALID_INPUT" ? "BAD_REQUEST" : code, message),
+      async onEvent(c, orgId, ev) {
+        if (ev.type === "CommunicationFailed" && typeof ev.data.idempotencyKey === "string") {
+          const id = ev.data.idempotencyKey.split(":").slice(2).join(":"); // dental:<org>:<reminder id>
+          await c.query("update reminders set state='FAILED', reason=$3 where org_id=$1 and id=$2 and state='SENT'", [orgId, id, `HUB_${String(ev.data.failureCode ?? "FAILED").slice(0, 40)}`]);
+        }
+      },
+      audit: (c, orgId, ev) => audit(c, orgId, "kiorex-comms", `COMMS_${ev.type.replace("Communication", "").toUpperCase()}`, "communication", String(ev.data.communicationId ?? ev.data.idempotencyKey ?? ev.eventId), {}),
     });
   }
   /**
