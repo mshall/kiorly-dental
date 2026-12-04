@@ -81,6 +81,8 @@ async function finishPassport(ret) {
 async function showLogin() {
   $("#root").hidden = true; const box = clear($("#login")); box.hidden = false;
   let cfg = { passport: { enabled: false }, devLogin: false }; try { cfg = await api("GET", "/v1/auth/config"); } catch { /* API unreachable: Passport shows as unavailable */ }
+  // Arrived from Kiorly Home (?sso=passport&from=kiorly-home): start Passport at once; the Passport session is already open, so the person lands signed in
+  if (cfg.passport?.enabled && new URLSearchParams(location.search).get("sso") === "passport") { history.replaceState(null, "", location.pathname + location.hash); try { await window.kiorlyPassport.start(cfg.passport, { lang: lang() }); return; } catch { /* stays on the sign-in page with the button */ } }
   let orgs = []; let dev = !!cfg.devLogin; if (dev) { try { orgs = (await api("GET", "/v1/auth/dev-orgs")).orgs; } catch { dev = false; } }
   const org = select(orgs.map((o) => [o.slug, o.name]), orgs[0]?.slug); const role = select([["dentist", t("role.dentist")], ["hygienist", t("role.hygienist")], ["assistant", t("role.assistant")], ["admin", t("role.admin")], ["frontdesk", t("role.frontdesk")], ["billing", t("role.billing")]]);
   const card = loginCard(); card.append(h("p", { class: "lead" }, t("login.lead")));

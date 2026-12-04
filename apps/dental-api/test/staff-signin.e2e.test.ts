@@ -14,7 +14,7 @@ let pp: Server, ISS = "", w: World, orgId = "";
 let next: Record<string, unknown> = {}; const nonce = "nonce-1";
 const b64u = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const idToken = (c: Record<string, unknown>) => { const h = b64u({ alg: "RS256", kid: "kd1" }), p = b64u(c); return `${h}.${p}.${signRaw("RSA-SHA256", Buffer.from(`${h}.${p}`), privateKey).toString("base64url")}`; };
-const claims = (x: Record<string, unknown> = {}) => ({ iss: ISS, aud: "kiorly-dental-web", sub: "pp_dr_1", exp: Math.floor(Date.now() / 1000) + 300, iat: Math.floor(Date.now() / 1000), nonce, phone_number: "+201000000777", phone_number_verified: true, name: "Dr Synthetic", ...x });
+const claims = (x: Record<string, unknown> = {}) => ({ iss: ISS, aud: "kiorly-dental-web", sub: "pp_dr_1", exp: Math.floor(Date.now() / 1000) + 300, iat: Math.floor(Date.now() / 1000), nonce, phone_number: "+201000000777", phone_number_verified: true, name: "Dr Synthetic", kx_orgs: [{ org_id: "pp_org_den", role_hint: "dentist", products: ["dental"] }, { org_id: "pp_org_den2", role_hint: "front_desk", products: ["dental"] }, { org_id: "pp_org_den3", role_hint: "finance", products: ["dental", "clinic"] }, { org_id: "pp_org_rad", role_hint: "radiologist", products: ["radiology"] }, { org_id: 7 }], ...x });
 const signIn = (extra: Record<string, unknown> = {}) => w.call(undefined, "POST", "/v1/auth/passport", { code: "code-12345678", codeVerifier: randomBytes(32).toString("base64url"), redirectUri: "http://127.0.0.1/app/", nonce, ...extra }, { noKey: true });
 
 before(async () => {
@@ -49,6 +49,7 @@ test("not invited: 403 NOT_STAFF; invited phone signs in once (binds), then by s
   next = {};
   const first = await signIn(); assert.equal(first.status, 200, JSON.stringify(first.body));
   assert.equal(first.body.orgId, orgId); assert.equal(first.body.role, "dentist");
+  assert.deepEqual(first.body.passportOrgs, [{ orgId: "pp_org_den", roleHint: "dentist" }, { orgId: "pp_org_den2", roleHint: "frontdesk" }, { orgId: "pp_org_den3", roleHint: "billing" }], "product dental only, Passport role words mapped to Dental roles, malformed entries dropped; hints, not access (the staff link decided)");
   const me = await w.call(first.body.token, "GET", "/v1/patients"); assert.equal(me.status, 200); // the product session works
   next = { phone_number: "+201999999999" };
   assert.equal((await signIn()).status, 200); // bound: the subject signs in even if the phone changed at Passport

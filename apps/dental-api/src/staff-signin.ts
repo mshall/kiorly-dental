@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { DomainError, choiceTicket, normalizePhone, passportSignIn, pickStaffLink, type StaffLinkRow } from "@kiorly/vertical-framework";
+import { DomainError, choiceTicket, normalizePhone, orgsForProduct, passportSignIn, pickStaffLink, type StaffLinkRow } from "@kiorly/vertical-framework";
 import type { Db } from "./db.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { DEV_ROLES } from "./mobile.ts";
@@ -15,6 +15,8 @@ import { GateError } from "./core.ts";
  * cannot be exchanged here), which must carry the nonce the app sent. Audiences never mix: a web token is refused on the mobile path and the reverse.
  */
 export const STAFF_ROLES = ["dentist", "hygienist", "assistant", "admin", "frontdesk", "billing"] as const;
+/** Passport's shared membership vocabulary -> Dental staff roles (hints only; the staff link decides). Same words otherwise (dentist, hygienist, assistant, admin). */
+const PASSPORT_ROLE: Record<string, string> = { front_desk: "frontdesk", finance: "billing" };
 const SESSION_SECONDS = 3600; // 1 h, as Kiorly Lab: a revoked person keeps a session at most this long (product tokens are not looked up per request)
 
 export function staffSignIn(db: Db, tokens: TokenService, env: NodeJS.ProcessEnv = process.env, o: { fetch?: typeof fetch } = {}) {
@@ -52,7 +54,9 @@ export function staffSignIn(db: Db, tokens: TokenService, env: NodeJS.ProcessEnv
       await c.query("update staff_links set last_sign_in_at = now() where org_id = $1 and id = $2", [l.org_id, l.id]);
       const role = DEV_ROLES[l.role]; if (!role) throw new DomainError("FORBIDDEN", "unknown staff role");
       const org = (await c.query("select name from organizations where id = $1", [l.org_id])).rows[0];
-      return { token: tokens.sign({ userId: `pp:${id.sub}`, orgId: l.org_id, role: "STAFF", permissions: role.permissions }, SESSION_SECONDS), orgId: l.org_id, orgName: org?.name ?? l.org_id, role: l.role, displayName: l.display_name ?? id.name, expiresIn: SESSION_SECONDS };
+      return { token: tokens.sign({ userId: `pp:${id.sub}`, orgId: l.org_id, role: "STAFF", permissions: role.permissions }, SESSION_SECONDS), orgId: l.org_id, orgName: org?.name ?? l.org_id, role: l.role, displayName: l.display_name ?? id.name, expiresIn: SESSION_SECONDS,
+        /** The person's Passport organisations of product dental (claim kx_orgs, scope kx_org): hints shown to the person, never access (the staff link decided above, ADR-013). */
+        passportOrgs: orgsForProduct(id, "dental").map((o) => ({ orgId: o.orgId, roleHint: PASSPORT_ROLE[o.roleHint] ?? o.roleHint })) };
     });
   }
 
