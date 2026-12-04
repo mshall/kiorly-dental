@@ -53,9 +53,10 @@ async function showApp() {
 }
 
 function loginCard() {
-  const mark = $(".top .mark")?.cloneNode(true);
+  // the official Dental lockup from KVF web/brand: colour and inverse, English and Arabic; kiorly-ui.css shows the one for the theme and language
+  const img = (cls, src) => h("img", { class: cls, src: `brand/${src}`, alt: "", height: "40" });
   return h("section", { class: "login-card", "aria-labelledby": "login-h" },
-    h("div", { class: "brand" }, ...(mark ? [mark] : []), h("span", { class: "brand-text" }, h("b", {}, "Kiorly Dental"), h("small", {}, t("byKiorex")))),
+    h("span", { class: "kui-lockup kui-card-lockup" }, img("lk-c lk-en", "dental-lockup.svg"), img("lk-i lk-en", "dental-lockup-inverse.svg"), img("lk-c lk-ar", "dental-lockup-ar.svg"), img("lk-i lk-ar", "dental-lockup-ar-inverse.svg"), h("span", { class: "sr" }, t("productName"))),
     h("h1", { id: "login-h" }, t("login.title")));
 }
 function loginFoot() {
@@ -67,7 +68,7 @@ const friendly = (code) => { const k = `err.${code}`; const m = t(k); return m =
 
 /** Return from Kiorex Passport: exchange the code (the API verifies the ID token); several practices: choose one with the signed ticket. */
 async function finishPassport(ret) {
-  $("#root").hidden = true; const box = clear($("#login")); box.hidden = false;
+  $("#root").hidden = true; $("#login").hidden = false; const box = clear($("#loginMain"));
   const card = loginCard(); const status = h("p", { class: "lead", role: "status" }, t("login.working")); card.append(status); box.append(card, loginFoot());
   const fail = (code) => { status.replaceWith(h("p", { class: "banner bad", role: "alert" }, friendly(code)), h("button", { class: "btn block", onClick: () => showLogin() }, t("login.again"))); };
   if (ret.error) return fail(ret.error);
@@ -81,7 +82,7 @@ async function finishPassport(ret) {
 }
 
 async function showLogin() {
-  $("#root").hidden = true; const box = clear($("#login")); box.hidden = false;
+  $("#root").hidden = true; $("#login").hidden = false; const box = clear($("#loginMain"));
   let cfg = { passport: { enabled: false }, devLogin: false }; try { cfg = await api("GET", "/v1/auth/config"); } catch { /* API unreachable: Passport shows as unavailable */ }
   // Arrived from Kiorly Home (?sso=passport&from=kiorly-home): start Passport at once; the Passport session is already open, so the person lands signed in
   if (cfg.passport?.enabled && new URLSearchParams(location.search).get("sso") === "passport") { history.replaceState(null, "", location.pathname + location.hash); try { await window.kiorlyPassport.start(cfg.passport, { lang: lang() }); return; } catch { /* stays on the sign-in page with the button */ } }

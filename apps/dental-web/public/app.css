@@ -9,7 +9,6 @@
   --c-caries: #f08a76; --c-rest: #38bdf8; --c-seal: #4ade80; --c-frac: #fbbf24; --c-wear: #c4b5fd;
 }
 
-.top .brand { margin-inline-end: .5rem; }
 
 /* alerts row, plan phases and items */
 .alerts { display: flex; flex-wrap: wrap; gap: .4rem; }

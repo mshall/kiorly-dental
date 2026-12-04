@@ -8,11 +8,13 @@ import { fileURLToPath } from "node:url";
 
 const den = (f: string) => new URL(`../apps/dental-web/public/${f}`, import.meta.url);
 const kvf = (f: string) => fileURLToPath(new URL(`./web/${f}`, import.meta.resolve("@kiorly/vertical-framework/package.json")));
-const SHARED = ["kiorly-ui.css", "theme.js", "passport-pkce.js", "fonts"];
+const SHARED = ["kiorly-ui.css", "theme.js", "passport-pkce.js", "fonts", "brand"];
 
 test("the shared files are not copied here; the pinned package carries them", () => {
   for (const f of SHARED) { assert.ok(!existsSync(den(f)), `apps/dental-web/public/${f} must come from @kiorly/vertical-framework, not a copy`); assert.ok(existsSync(kvf(f)), `package web/${f}`); }
-  for (const f of ["plus-jakarta-sans-400", "plus-jakarta-sans-600", "ibm-plex-sans-arabic-400", "ibm-plex-sans-arabic-600"]) assert.ok(existsSync(kvf(`fonts/${f}.woff2`)), f);
+  // KVF 1.12.0: Kiorly surfaces use Jost (brand/fonts) and IBM Plex Sans Arabic; Plus Jakarta Sans is the Kiorex face and is no longer shipped here
+  for (const f of ["ibm-plex-sans-arabic-400", "ibm-plex-sans-arabic-600"]) assert.ok(existsSync(kvf(`fonts/${f}.woff2`)), f);
+  for (const f of ["Jost_400Regular", "Jost_500Medium", "Jost_600SemiBold"]) assert.ok(existsSync(kvf(`brand/fonts/${f}.ttf`)), f);
   assert.ok(existsSync(kvf("fonts/OFL.txt")));
 });
 

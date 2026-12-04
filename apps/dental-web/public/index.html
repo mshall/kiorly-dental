@@ -4,20 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#4338ca">
+<meta name="theme-color" content="#3730A3">
 <script src="theme.js"></script>
 <title>Kiorly Dental</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/plus-jakarta-sans-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="brand/dental/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="brand/dental/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="brand/dental/apple-touch-icon.png">
+<link rel="preload" href="brand/fonts/Jost_500Medium.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="kiorly-ui.css">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body data-product="dental">
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 <div id="root" class="shell" hidden>
   <header class="top" role="banner">
     <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
-    <a class="brand" href="#/today"><svg class="mark" aria-hidden="true" focusable="false" viewBox="0 0 40 40" aria-hidden="true"><path class="m-a" d="M6 28 20 8l14 20"/><path class="m-b" d="M12 28 20 17l8 11"/><path class="m-c" d="M4 32h8l3-5 4 9 3-6 2 2h12"/></svg><span class="brand-text"><b>Kiorly</b> <span data-i18n="brandProduct">Dental</span><small data-i18n="byKiorex">by Kiorex</small></span></a>
+    <a class="brand kui-lockup" href="#/today"><img class="lk-c lk-en" src="brand/dental-lockup.svg" alt="" height="40"><img class="lk-i lk-en" src="brand/dental-lockup-inverse.svg" alt="" height="40"><img class="lk-c lk-ar" src="brand/dental-lockup-ar.svg" alt="" height="40"><img class="lk-i lk-ar" src="brand/dental-lockup-ar-inverse.svg" alt="" height="40"><span class="sr" data-i18n="productName">Kiorly Dental by Kiorex</span></a>
     <div class="grow"></div>
     <span id="orgName" class="org-name"></span>
     <button class="btn ghost" id="langBtn" lang="ar">العربية</button>
@@ -27,7 +29,24 @@
   <nav id="nav" class="side" aria-label="Main"></nav>
   <main id="main" tabindex="-1"></main>
 </div>
-<main id="login" class="login" aria-labelledby="login-h" hidden></main>
+<div id="login" class="login kui-login" hidden>
+  <aside class="kui-pane" aria-labelledby="bp-h">
+    <span class="kui-lockup kui-pane-lockup"><img class="lk-en" src="brand/dental-lockup-inverse.svg" alt="" height="48"><img class="lk-ar" src="brand/dental-lockup-ar-inverse.svg" alt="" height="48"></span>
+    <div class="kui-pane-inner">
+      <h2 id="bp-h" class="kui-pane-head" data-i18n="pane.head">Your dental practice, in one place</h2>
+      <p class="kui-pane-sub" data-i18n="pane.sub">Charts, treatment plans, schedule and billing, connected to Kiorex.</p>
+      <ul class="kui-hl">
+        <li><span class="kui-hico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3.5c-2.2 0-3.5 1.8-3.5 4.2 0 2.6 1.2 4.3 1.8 6.6.6 2.4.9 6.2 2.6 6.2 1.6 0 1.6-4.5 4.1-4.5s2.5 4.5 4.1 4.5c1.7 0 2-3.8 2.6-6.2.6-2.3 1.8-4 1.8-6.6 0-2.4-1.3-4.2-3.5-4.2-1.9 0-2.9 1.2-5 1.2S8.9 3.5 7 3.5Z"/></svg></span><span class="kui-htxt"><strong data-i18n="pane.hl1">Charts and treatment plans</strong><span data-i18n="pane.hl1d">Odontogram, periodontal chart, plans and signed records.</span></span></li>
+        <li><span class="kui-hico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg></span><span class="kui-htxt"><strong data-i18n="pane.hl2">Schedule and chairs</strong><span data-i18n="pane.hl2d">Appointments, chairs, recalls and the waiting room.</span></span></li>
+        <li><span class="kui-hico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="kui-htxt"><strong data-i18n="pane.hl3">Billing and insurance</strong><span data-i18n="pane.hl3d">Estimates, invoices, instalments and claims.</span></span></li>
+      </ul>
+      <p class="kui-pane-trust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="pane.trust">Secure sign-in with Kiorex Passport</span></p>
+    </div>
+    <svg class="kui-pane-pulse" viewBox="0 0 640 120" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 84H210l18-2 14-44 18 84 18-66 14 28H640"/></svg>
+    <p class="kui-pane-by" data-i18n="byKiorexCaps">By Kiorex</p>
+  </aside>
+  <main id="loginMain" class="kui-login-main" aria-labelledby="login-h"></main>
+</div>
 <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 <div id="modal" class="modal-host"></div>
 <script src="passport-pkce.js"></script>
