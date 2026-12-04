@@ -1,0 +1,4 @@
+# Reviewed false positives (gitleaks generic-api-key, scan 47345869521, 4 Dec 2026): synthetic test-only values ("synthetic-...-secret-0123456789")
+# used to sign requests against in-process stand-ins in the API tests. Never real credentials; every real secret comes from the environment by reference.
+f9039a09f6516e4f4f6a476a1d9073e4755fc160:apps/dental-api/test/survey-link.e2e.test.ts:generic-api-key:9
+780fb8657f9b1ec2c94a98a01431516ea00cfecb:apps/dental-api/test/vertical-api.e2e.test.ts:generic-api-key:9
