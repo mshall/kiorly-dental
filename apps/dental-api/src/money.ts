@@ -1,3 +1,4 @@
+import { csvWriter } from "@kiorex/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import { PAYMENT_METHODS, PROCEDURES, balance, claimEvent, draftClaim, draftInvoice, invoiceState, invoiceTotal, issueInvoice, itemInsuranceEvent, itemPaymentEvent, lineLabel, linesFromPlan, paidNet, patientPlanView, procedure, recordReceipt, validateFeeSchedule, voidInvoice,
   workOrderOverview, planStatus } from "@kiorly/dental-domain";
@@ -11,7 +12,6 @@ const BILL = ["dental.billing.manage"];
 const ok = (x: Ctx, suffix = "") => ({ key: `${x.key}${suffix}`, actor: x.p.userId, at: x.now });
 const invView = (r: Rec) => { const i = r.invoice as Invoice; return { id: r.id, rev: r.rv, invoice: i, totalMinor: invoiceTotal(i), paidMinor: paidNet(i), balanceMinor: balance(i), state: invoiceState(i) }; };
 const clView = (r: Rec) => ({ id: r.id, rev: r.rv, claim: r.claim as Claim });
-const csvCell = (v: unknown) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 
 async function syncItems(x: Ctx, inv: Invoice, ev: PaymentEvent, suffix: string) {
   if (!inv.planId) return;
@@ -179,11 +179,12 @@ export function moneyApi(op: Op) {
     return { from, to, planAcceptance: rate(accepted, presented), planCompletion: rate(completed, accepted), noShow: rate(ap.no_show, ap.total), appointments: ap, chairUtilisation: rate(Math.min(util.booked, capacity), capacity),
       labRemakeRate: rate(wo.filter((w) => w.remakes > 0).length, wo.length), labOverdue: wo.filter((w) => w.overdue).length, sterilizationReleaseRate: rate(ster.released, ster.total), revenue: { currency: cfg.currency, invoicedMinor: Number(money?.invoiced ?? 0), collectedMinor: Number(money?.collected ?? 0) } };
   });
-  /** CSV for the organisation's accountant (never submitted anywhere). Cells that start with a formula character are neutralised. */
+  /** CSV for the organisation's accountant (never submitted anywhere). Shared @kiorex/engines csvWriter: UTF-8 BOM, CRLF, formula-safe cells. */
   const csv = op({ name: "export-invoices-csv", perm: ["dental.billing.manage", "dental.admin"], audit: true, entity: "export" }, async (x, i: { from?: string; to?: string }) => {
     const rows = (await x.c.query("select number, patient_ref, status, invoice, created_at from invoices where org_id=$1 and created_at >= $2 and created_at < $3 order by number", [x.orgId, i.from ?? "1970-01-01", i.to ?? "2999-01-01"])).rows;
-    const head = ["number", "date", "patient_ref", "status", "currency", "total_minor", "paid_minor", "balance_minor"];
-    return { filename: "dental-invoices.csv", csv: [head, ...rows.map((r) => { const v = r.invoice as Invoice; return [r.number, (r.created_at as Date).toISOString().slice(0, 10), r.patient_ref, invoiceState(v), v.currency, invoiceTotal(v), paidNet(v), balance(v)]; })].map((l) => l.map(csvCell).join(",")).join("\n") + "\n" };
+    const head = ["number", "date", "patient_ref", "status", "currency", "total_minor", "paid_minor", "balance_minor"] as const;
+    const body = rows.map((r) => { const v = r.invoice as Invoice; return [r.number, (r.created_at as Date).toISOString().slice(0, 10), r.patient_ref, invoiceState(v), v.currency, invoiceTotal(v), paidNet(v), balance(v)]; });
+    return { filename: "dental-invoices.csv", csv: csvWriter.csvDocument(head, body) };
   });
   void planStatus; void patientPlanView;
   return { feeSet, catalogue, invDraft, invIssue, invPay: receipt("record-payment", "PAYMENT"), invRefund: receipt("record-refund", "REFUND"), invVoid, invGet, invList, payerSet, payerList, coverageSet, coverageList, clDraft, clDo, clList, dashboard, reports, csv, currentFees };

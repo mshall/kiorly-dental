@@ -37,8 +37,11 @@ test("plan to treatment to billing: fee schedule, priced estimate, invoice, part
   assert.equal((await w.call(who.assistant(s.orgId), "GET", "/v1/invoices/inv1")).status, 403, "an assistant without billing.view cannot read invoices");
   const inv2 = ok(await w.call(b, "POST", "/v1/invoices", { invoiceId: "inv2", patientRef: s.patient, extraLines: [{ code: "KD-EXAM" }] })); assert.equal(inv2.invoice.number, "INV-000002", "numbers are sequential per organisation");
   assert.equal(ok(await w.call(b, "POST", "/v1/invoices/inv2/void", { reason: "created by mistake" })).state, "VOID");
-  const csv = await fetch(`${w.base}/v1/reports/invoices.csv`, { headers: { authorization: `Bearer ${w.tokens.sign(b, 60)}` } }); assert.equal(csv.status, 200); const text = await csv.text();
-  assert.match(text, /^number,date,patient_ref,status,currency,total_minor,paid_minor,balance_minor\n/); assert.match(text, /INV-000001,.*PARTIALLY_PAID,EGP,110000,80000,30000/);
+  const csv = await fetch(`${w.base}/v1/reports/invoices.csv`, { headers: { authorization: `Bearer ${w.tokens.sign(b, 60)}` } }); assert.equal(csv.status, 200);
+  assert.match(csv.headers.get("content-type") ?? "", /text\/csv/);
+  const bytes = new Uint8Array(await csv.clone().arrayBuffer()); assert.equal(bytes[0], 0xef); assert.equal(bytes[1], 0xbb); assert.equal(bytes[2], 0xbf, "UTF-8 BOM for Excel/Arabic");
+  const text = await csv.text(); // fetch text() drops the BOM
+  assert.match(text, /^number,date,patient_ref,status,currency,total_minor,paid_minor,balance_minor\r\n/); assert.match(text, /INV-000001,.*PARTIALLY_PAID,EGP,110000,80000,30000/);
   const rep = ok(await w.call(adm, "GET", "/v1/reports?from=2000-01-01&to=2999-01-01")); assert.equal(rep.revenue.currency, "EGP"); assert.equal(rep.planAcceptance.denominator >= 1, true);
   assert.equal(ok(await w.call(who.viewer(s.orgId), "GET", "/v1/dashboard")).billing.issuedInvoices, 1);
 });

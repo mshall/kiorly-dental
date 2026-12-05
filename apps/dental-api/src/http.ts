@@ -8,7 +8,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import type { App } from "./app.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
-import { ledgerExport, requestStats, xlsxWriter } from "@kiorex/engines";
+import { csvWriter, ledgerExport, requestStats, xlsxWriter } from "@kiorex/engines";
 
 const STATUS: Record<string, number> = { CREDENTIAL_LAPSED: 403, FOUR_EYES_REQUIRED: 403, GATE_RECORDER_REQUIRED: 403, GATE_EVIDENCE_REQUIRED: 400, IDENTITY_NOT_CONFIGURED: 503, SAFETY_BLOCK: 409, CLINICAL_APPROVER_REQUIRED: 403, PAYOUT_GROSS_MISMATCH: 409, PAYMENT_NOT_CAPTURED: 409, ALREADY_PAID_OUT: 409, AMOUNT_MISMATCH: 409, ALREADY_MATCHED: 409, MAKER_CANNOT_CHECK: 403, CHECKER_LACKS_ROLE: 403, NOT_PENDING: 409, ALREADY_APPROVED: 409, ALREADY_ON_ORDER: 409, NOTHING_TO_ORDER: 409, NOT_APPROVED: 409, REVIEW_NOT_FOUND: 404, KIOREX_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, SECRETS_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
   BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
@@ -232,7 +232,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/claims/:id/events/:event", ({ p, params, body, key }) => app.clDo(p, { ...body, claimId: params[0], event: params[1] }, key));
   r("/v1/dashboard", ({ p }) => app.dashboard(p, {}));
   r("/v1/reports", ({ p, query }) => app.reports(p, { ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) }));
-  r("/v1/reports/invoices.csv", async ({ p, query }): Promise<RawReply> => { const o = await app.csv(p, { ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) }); return { __raw: true, headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${o.filename}"`, "cache-control": "private, no-store" }, body: o.csv }; });
+  r("/v1/reports/invoices.csv", async ({ p, query }): Promise<RawReply> => { const o = await app.csv(p, { ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) }); return { __raw: true, headers: { "content-type": csvWriter.CSV_MIME, "content-disposition": `attachment; filename="${o.filename}"`, "cache-control": "private, no-store" }, body: o.csv }; });
   // Wave 2 world-class rows (wc-clinical.ts, wc-practice.ts); every operation checks its own permission and flag
   const wc = app.wc, px = app.px; const q = (x: URLSearchParams) => Object.fromEntries(x.entries());
   r("/v1/calendar", ({ p, query }) => wc.calendar(p, q(query) as never));
