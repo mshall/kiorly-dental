@@ -56,6 +56,8 @@ export const dentalManifest: VerticalManifest = {
   featureFlags: [
     { key: "dental.enabled", description: "Master switch for Kiorly Dental", defaultOn: false, launchLocked: true },
     { key: "dental.marketplace", description: "Kiorex dental service category and listing attachment", defaultOn: false, launchLocked: true },
+    /** ADR-110 Final Closure: evaluate-only marketplace acquisition scaffold; launch-locked OFF; never sends. TODO(contracts): add to shared catalogue. */
+    { key: "dental.marketplace_acquisition", description: "Consent-based Kiorex marketplace invitation eligibility evaluate after local patient create (evaluate-only; never sends)", defaultOn: false, launchLocked: true },
     { key: "dental.imaging", description: "Imaging requests through the Radiology engine", defaultOn: false, launchLocked: true },
     { key: "dental.lab_work_orders", description: "Dental laboratory work orders to outside labs (an ordinary capability: on once the organisation has the entitlement)", defaultOn: true, launchLocked: false },
     { key: "dental.staff_app", description: "Dental module in the Kiorly staff app (on once the organisation has the entitlement)", defaultOn: true, launchLocked: false },
