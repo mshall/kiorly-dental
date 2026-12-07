@@ -33,7 +33,7 @@ export function patientsApi(op: Op, d: Deps) {
     try {
       const { MarketplaceAcquisitionEvaluateService } = await import("./marketplace-acquisition/marketplace-acquisition-evaluate.ts");
       new MarketplaceAcquisitionEvaluateService({
-        isEnabled: async () => false, // launch-locked OFF until catalogue gate; evaluate still fail-open
+        isEnabled: () => false, // launch-locked OFF until catalogue gate; evaluate still fail-open
       }).afterLocalRegistration({ orgId: x.orgId, patientId: ref, market: "EG", phoneVerified: !!idn.phone });
     } catch {
       /* fail-open */
