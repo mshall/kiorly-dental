@@ -1,0 +1,13 @@
+{
+  "name": "@kiorly/dental-marketplace-acquisition",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ADR-110 Dental evaluate-only marketplace acquisition adapter (callable; no Nest). Flag dental.marketplace_acquisition stays launch-locked OFF.",
+  "scripts": {
+    "test": "node --test \"src/marketplace-acquisition/*.node.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
+}
