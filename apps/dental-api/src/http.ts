@@ -16,7 +16,29 @@ const STATUS: Record<string, number> = { CREDENTIAL_LAPSED: 403, FOUR_EYES_REQUI
   DISINFECTION_REQUIRED: 409, PACK_NOT_RELEASED: 409, PACK_EXPIRED: 409, PACK_ALREADY_USED: 409, PACK_RECALLED: 409, CYCLE_MISMATCH: 409, NO_POLICY_CONFIGURED: 409, BI_ALREADY_RECORDED: 409,
   MARKETPLACE_CLOSED: 409, CONSENT_REQUIRED: 409, TEMPLATE_NOT_APPROVED: 409, LEGAL_REVIEW_REQUIRED: 409, ALLERGY_CHECK_REQUIRED: 409, CONTROLLED_NOT_PERMITTED: 422, INVALID_SIGNATURE: 401, COMMS_NOT_CONFIGURED: 503, OVERPAYMENT: 409, REFUND_TOO_LARGE: 409, HAS_RECEIPTS: 409, PRICE_MISSING: 409, COVERAGE_REQUIRED: 409, COVERAGE_EXPIRED: 409, NOT_LINKED: 403, LINK_CODE_INVALID: 400, ATTACHMENT_TOO_LARGE: 413, INTEGRATION_NOT_CONFIGURED: 501, GUARDIAN_REQUIRED: 409, CHAIR_UNAVAILABLE: 409, IDEMPOTENCY_KEY_REUSED: 409, NOT_A_BI_FAILURE: 409, ITEM_DONE: 409,
 };
-const status = (e: unknown) => (e instanceof DomainError ? STATUS[e.code] ?? 422 : 500);
+/**
+ * DomainError may be thrown from @kiorly/dental-domain's copy of KVF while http.ts
+ * imports another (nested node_modules). Duck-type so clinical/money codes are not
+ * silently remapped to INTERNAL.
+ */
+const asDomainError = (e: unknown): DomainError | null => {
+  if (e instanceof DomainError) return e;
+  if (e && typeof e === "object" && (e as { name?: string }).name === "DomainError" && typeof (e as { code?: unknown }).code === "string") {
+    return e as DomainError;
+  }
+  return null;
+};
+const asGateError = (e: unknown): GateError | null => {
+  if (e instanceof GateError) return e;
+  if (e && typeof e === "object" && (e as { name?: string }).name === "GateError" && typeof (e as { code?: unknown }).code === "string") {
+    return e as GateError;
+  }
+  return null;
+};
+const status = (e: unknown) => {
+  const d = asDomainError(e);
+  return d ? STATUS[d.code] ?? 422 : 500;
+};
 
 interface Req { p: Principal; body: Rec; params: string[]; query: URLSearchParams; key: string }
 /** A handler may answer with raw bytes (file download, CSV) instead of JSON. */
@@ -442,7 +464,9 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
       send(res, 200, out);
     } catch (e) {
       code = status(e);
-      send(res, code, e instanceof DomainError ? { error: e.code, code: e.code, message: e.message, ...(e instanceof GateError ? e.details : {}) } : { error: "INTERNAL", code: "INTERNAL" });
+      const d = asDomainError(e);
+      const g = asGateError(e);
+      send(res, code, d ? { error: d.code, code: d.code, message: d.message, ...(g?.details ?? {}) } : { error: "INTERNAL", code: "INTERNAL" });
       if (code === 500) console.error(e);
     } finally {
       metrics.observe(req.method ?? "-", pattern, code, Date.now() - t0);

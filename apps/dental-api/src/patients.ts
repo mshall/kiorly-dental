@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { DomainError } from "@kiorly/vertical-framework";
 import { alertsOf, ageYearsAt, validateProfile } from "@kiorly/dental-domain";
 import type { PatientProfile } from "@kiorly/dental-domain";
-import { bad, checkRev, dateOnly, ident, isoDate, notFound, obj, row, str } from "./core.ts";
+import { bad, checkRev, dateOnly, effectiveFlags, ident, isoDate, notFound, obj, row, str } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { identity } from "./identity.ts";
 
@@ -29,12 +29,20 @@ export function patientsApi(op: Op, d: Deps) {
     const possibleDuplicates = await ident_.duplicates(x.c, x.orgId, { ref, ...(i.profile?.fullName ? { name: String(i.profile.fullName) } : {}), dob, phone: idn.phone, toks: idn.toks }); // E10: warn, never merge
     await x.c.query("insert into patients(org_id,patient_ref,dob,profile) values($1,$2,$3,$4)", [x.orgId, ref, dob, profile ? JSON.stringify(profile) : null]);
     await ident_.saveTokens(x.c, x.orgId, ref, idn.toks);
-    // ADR-110 evaluate-only after local registration (flag OFF → no-op; never sends).
+    // ADR-110 evaluate-only after local registration (canonical flag_state + flagGate; launch-locked OFF by default → no-op; never sends).
     try {
       const { MarketplaceAcquisitionEvaluateService } = await import("./marketplace-acquisition/marketplace-acquisition-evaluate.ts");
+      const flagRows = (await x.c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [x.orgId])).rows as { key: string; enabled: boolean; gate_evidence?: string | null }[];
+      const flags = effectiveFlags(flagRows);
       new MarketplaceAcquisitionEvaluateService({
-        isEnabled: () => false, // launch-locked OFF until catalogue gate; evaluate still fail-open
-      }).afterLocalRegistration({ orgId: x.orgId, patientId: ref, market: "EG", phoneVerified: !!idn.phone });
+        isEnabled: (key: string) => flags.has(key),
+      }).afterLocalRegistration({
+        orgId: x.orgId,
+        patientId: ref,
+        market: "EG",
+        // Desk-entered phone is not ownership proof; Passport OTP / verified contact only.
+        phoneVerified: false,
+      });
     } catch {
       /* fail-open */
     }

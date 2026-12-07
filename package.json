@@ -23,5 +23,8 @@
   },
   "devDependencies": {
     "@kiorex/engines": "file:vendor/kiorex-engines-0.14.0.tgz"
+  },
+  "overrides": {
+    "@kiorly/vertical-framework": "file:vendor/kiorly-vertical-framework-1.14.2.tgz"
   }
 }
