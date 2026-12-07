@@ -12,8 +12,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "npm run test -w @kiorly/dental-domain && npm run test:arch && npm run test -w @kiorly/dental-marketplace-acquisition && npm run test -w @kiorly/dental-api",
-    "test:unit": "npm run test -w @kiorly/dental-domain && npm run test:arch && npm run test -w @kiorly/dental-marketplace-acquisition",
+    "test": "npm run test -w @kiorly/dental-domain && npm run test:arch && npm run test -w @kiorly/dental-api",
+    "test:unit": "npm run test -w @kiorly/dental-domain && npm run test:arch",
     "test:integration": "npm run test -w @kiorly/dental-api",
     "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck -w @kiorly/dental-domain && npm run typecheck -w @kiorly/dental-api",
     "test:arch": "node --test \"test/*.test.ts\"",

@@ -7,7 +7,7 @@
  * pins engines ≥ 0.15; until then ON + eligible path stays a fail-closed scaffold.
  *
  * Flatter ESM API (no Nest): callable service + optional flag reader. Lives under
- * apps/api (sidecar) until wired into dental-api registration; dental-api can
+ * apps/dental-api; callers can
  * import this path or a copy when Nest/module wiring is added.
  */
 
