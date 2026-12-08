@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && npm run typecheck -w @kiorly/dental-domain && npm run typecheck -w @kiorly/dental-api",
     "test:arch": "node --test \"test/*.test.ts\"",
     "e2e:stack": "node scripts/e2e-private-stack.ts",
-    "prepush": "npm run typecheck && npm run test:unit && KX_REQUIRE_BROWSER=1 npm run test:integration && npm run e2e:stack && npm run compat:pay",
+    "ci:test": "npm run typecheck && npm run test:unit && KX_REQUIRE_BROWSER=1 npm run test:integration && npm run e2e:stack && npm run compat:pay",
     "compat:pay": "kiorly-pay-compat --package apps/dental-api/package.json --require ^1.3.0"
   },
   "devDependencies": {

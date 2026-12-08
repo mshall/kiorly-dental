@@ -4,11 +4,11 @@
 2. Shared code comes from versioned packages in `vendor/`, never a copy: `@kiorex/engines`, `@kiorex/contracts`, `@kiorex/pay-contract`, `@kiorex/erx-core` and `@kiorly/vertical-framework` (packed from kiorly-radiology with `npm run pack:kvf` there; it also carries the shared staff web design system under `web/`). To change KVF, change it in kiorly-radiology, bump its version, pack it and update the pin here. Nothing here imports a Radiology package.
 3. Safety: software flags, credentialed humans decide; clinical AI stays DISABLED; never claim hardware, vendor or regulator validation; payment never gates clinical state; no PHI in events. Every `dental.*` flag stays OFF by default (including `dental.kiorly_pay`).
 4. Synthetic data only. kx-test releases go through GitHub Actions Deploy to kx-test (not laptop deploy.sh), no secrets, no tax-authority code (ADR-011). Additive migrations only. A rule exception needs an ADR first.
-5. Run `npm run typecheck` and `npm test` (must stay green; browser tests with `KX_REQUIRE_BROWSER=1`) before committing. Commits end with the Co-Authored-By trailer.
+5. GitHub Actions `ci` is the gate — push without a full local browser/e2e stack. Fix known-red tests you touched. Optional laptop mirror: `npm run ci:test` (or `KX_REQUIRE_BROWSER=1 npm test`). Commits end with the Co-Authored-By trailer.
 
 <!-- kiorex-handoff:begin -->
 ## Kiorex and Kiorly: read the workspace handoff first
 - Start with `_docs/LLM_HANDOFF.md` in the workspace repo `mshall/kiorex-workspace` (canonical handoff), then its `AGENT_ONBOARDING_PROMPT.md`, and the engine, event and flow registries in `platform/traceability/`.
-- This repo: Kiorly Dental. Green `ci` on `main` → **Deploy to kx-test**; if dark-axe CI is red, **workflow_dispatch**. Prefer Actions over laptop/workspace `deploy.sh` polls. Map: workspace `_docs/environments/GITHUB_ACTIONS_KX_TEST_DEPLOY.md`. Test: `npm test`, `npm run test:arch`, `npm run e2e:stack`.
+- This repo: Kiorly Dental. Push to `main` (omit `[skip ci]`) → green `ci` → **Deploy to kx-test**; if dark-axe CI is red, **workflow_dispatch**. Do not run local `ci:test` / Orthanc-less full e2e as a push tax. Map: workspace `_docs/environments/GITHUB_ACTIONS_KX_TEST_DEPLOY.md`. On-demand: `npm run ci:test`.
 - Rules: no laptop AWS deploy polls, no real credentials or PHI, providers stay mock, never touch Dr Ahmed's live data, additive migrations, evidence labels only, fetch and rebase before pushing, never force-push.
 <!-- kiorex-handoff:end -->
