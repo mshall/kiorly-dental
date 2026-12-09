@@ -40,6 +40,13 @@ export async function applyReceipt(x: Ctx, id: string, r: { kind: "PAYMENT" | "R
   return invView(await row(x.c, "invoices", x.orgId, id));
 }
 
+const INVOICE_CSV_HEAD = ["number", "date", "patient_ref", "status", "currency", "total_minor", "paid_minor", "balance_minor"] as const;
+/** Invoice rows to the accountant CSV through the shared @kiorex/engines writer (no local quoting): UTF-8 BOM, CRLF, RFC 4180 quoting, formula-neutralised text. Money stays integer minor units. */
+export function invoicesCsv(rows: ReadonlyArray<{ number: string; created_at: Date; patient_ref: string; invoice: unknown }>): string {
+  const body = rows.map((r) => { const v = r.invoice as Invoice; return [r.number, r.created_at.toISOString().slice(0, 10), r.patient_ref, invoiceState(v), v.currency, invoiceTotal(v), paidNet(v), balance(v)]; });
+  return csvWriter.csvDocument(INVOICE_CSV_HEAD, body);
+}
+
 export function moneyApi(op: Op) {
   // ---------------------------------------------------------------------------- fee schedule and the procedure catalogue
   async function currentFees(x: Ctx): Promise<FeeSchedule & { version: number }> {
@@ -182,9 +189,7 @@ export function moneyApi(op: Op) {
   /** CSV for the organisation's accountant (never submitted anywhere). Shared @kiorex/engines csvWriter: UTF-8 BOM, CRLF, formula-safe cells. */
   const csv = op({ name: "export-invoices-csv", perm: ["dental.billing.manage", "dental.admin"], audit: true, entity: "export" }, async (x, i: { from?: string; to?: string }) => {
     const rows = (await x.c.query("select number, patient_ref, status, invoice, created_at from invoices where org_id=$1 and created_at >= $2 and created_at < $3 order by number", [x.orgId, i.from ?? "1970-01-01", i.to ?? "2999-01-01"])).rows;
-    const head = ["number", "date", "patient_ref", "status", "currency", "total_minor", "paid_minor", "balance_minor"] as const;
-    const body = rows.map((r) => { const v = r.invoice as Invoice; return [r.number, (r.created_at as Date).toISOString().slice(0, 10), r.patient_ref, invoiceState(v), v.currency, invoiceTotal(v), paidNet(v), balance(v)]; });
-    return { filename: "dental-invoices.csv", csv: csvWriter.csvDocument(head, body) };
+    return { filename: "dental-invoices.csv", csv: invoicesCsv(rows) };
   });
   void planStatus; void patientPlanView;
   return { feeSet, catalogue, invDraft, invIssue, invPay: receipt("record-payment", "PAYMENT"), invRefund: receipt("record-refund", "REFUND"), invVoid, invGet, invList, payerSet, payerList, coverageSet, coverageList, clDraft, clDo, clList, dashboard, reports, csv, currentFees };
