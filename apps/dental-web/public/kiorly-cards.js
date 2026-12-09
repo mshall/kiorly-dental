@@ -22,7 +22,7 @@ export function countUp(el, to, { from = 0, format = plain, duration = 1300 } = 
 }
 
 /** Marks cards for the one-time entrance (stagger by order) and starts count-ups. Safe to call again after a re-render: seen cards are skipped.
- *  Markup: <b aria-hidden="true" data-kc-count="1234"></b><span class="kc-sr">1,234</span>. Cards with .kc-static are never touched. */
+ *  Markup: <span data-kc-count="1234">1,234</span> (the final text; it stays as written when its digits are not Western). Cards with .kc-static are never touched. */
 export function enhanceCards(root = document) {
   let i = 0;
   for (const card of root.querySelectorAll(".kc-card:not([data-kc-seen])")) {
@@ -36,7 +36,7 @@ export function enhanceCards(root = document) {
       if (!Number.isFinite(to)) continue;
       const final = n.textContent.trim();
       const format = (v) => (v === to && final ? final : plain(v));
-      if (still || n.closest(".kc-static")) n.textContent = format(to); else countUp(n, to, { format });
+      if (still || n.closest(".kc-static") || (final && !/^[0-9][0-9,.]*$/.test(final))) n.textContent = format(to); else countUp(n, to, { format });
     }
   }
 }

@@ -226,16 +226,25 @@ a.kc-card, button.kc-card { cursor: pointer; font: inherit; transition: translat
 .kc-label { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.875rem; font-weight: 500; line-height: 1.4; color: var(--kc-muted); }
 .kc-label::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--kc-accent); }
 .kc-label > .kc-tag { margin-inline-start: auto; }
+/* a toned stat: the dot carries the tone, the words and number say it too */
+.kc-tone-good > .kc-label::before { background: var(--kc-success); }
+.kc-tone-warn > .kc-label::before { background: var(--kc-warning); }
+.kc-tone-bad > .kc-label::before { background: var(--kc-danger); }
 .kc-tag { font-family: var(--kc-mono); font-size: 0.71875rem; font-weight: 400; color: var(--kc-muted); }
 .kc-caption { margin: 0; font-family: var(--kc-mono); font-size: 0.75rem; color: var(--kc-muted); }
-[dir="rtl"] .kc-caption, [dir="rtl"] .kc-tag { font-family: inherit; }
+[dir="rtl"] .kc-caption, [dir="rtl"] /* a toned stat: the dot carries the tone, the words and number say it too */
+.kc-tone-good > .kc-label::before { background: var(--kc-success); }
+.kc-tone-warn > .kc-label::before { background: var(--kc-warning); }
+.kc-tone-bad > .kc-label::before { background: var(--kc-danger); }
+.kc-tag { font-family: inherit; }
 .kc-sub { margin: 0; font-size: 0.8125rem; color: var(--kc-muted); }
 
 /* ── numerals ───────────────────────────────────────────── */
 .kc-stat { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.375rem; margin: 0; font-size: 3.375rem; font-weight: 300; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 [dir="rtl"] .kc-stat { letter-spacing: 0; line-height: 1.15; }
 .kc-stat--hero { font-size: clamp(3.5rem, 12vw, 5.75rem); }
-.kc-stat--dense { font-size: 2.25rem; }
+.kc-stat--dense { font-size: clamp(1.5rem, 1rem + 1.4vw, 2.25rem); }
+.kc-stat { min-width: 0; overflow-wrap: break-word; }
 .kc-count::before { content: attr(data-v); }
 .kc-unit { font-size: 0.8125rem; font-weight: 400; letter-spacing: 0; color: var(--kc-muted); }
 .kc-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
