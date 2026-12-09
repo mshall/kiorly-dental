@@ -78,8 +78,8 @@ export async function buildSite(w: World, o: { structure?: "INDEPENDENT_ORGANIZA
   ok(await w.call(adm, "PUT", "/v1/config/dental/ORGANIZATION", { value: { chairTurnoverMinutes: 15, ...(policy ? { sterilization: policy } : {}) }, reason: "test setup" }));
   if (kiorex === "CONNECTED") ok(await w.call(adm, "PUT", "/v1/marketplace/switch", { enabled: true }));
   const dr = who.dentist(orgId);
-  ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "pt1", dob: "1990-01-01" }));
-  ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "kid1", dob: "2018-01-01" }));
+  ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "pt1", dob: "1990-01-01", profile: { fullName: "Test Patient", locale: "en", messagingOptIn: false } }));
+  ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "kid1", dob: "2018-01-01", profile: { fullName: "Test Child", locale: "en", messagingOptIn: false } }));
   ok(await w.call(adm, "POST", "/v1/chairs", { chairId: "chair1", branchId: "b1", label: "Chair 1" }));
   return { orgId, patient: "pt1", minor: "kid1", chair: "chair1" };
 }

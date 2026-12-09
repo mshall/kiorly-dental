@@ -40,10 +40,28 @@ export async function plansTab({ ref, patient, reload }) {
   async function itemConsent(p, it) { const def = proc[it.procedureCode]; const cid = await signConsentDialog({ patientRef: ref, planId: p.id, itemId: it.id, minor, teeth: it.tooth ? [it.tooth] : [] }); if (!cid) return; try { await post(`/v1/plans/${p.id}/items/${it.id}/consent`, { consentRef: cid, expectedRev: p.rev }); reload(); } catch (e) { toast(e.friendly, "bad"); } void def; }
   async function estimate(p) { const e = await post(`/v1/plans/${p.id}/estimate`, {}, { key: crypto.randomUUID() }).catch((x) => { toast(x.friendly, "bad"); return null; }); if (!e) return; modal({ title: t("plans.estimate"), body: h("div", { class: "stack" }, table([{ label: t("plans.procedure"), render: (l) => pname(l.code) }, { label: t("price"), num: true, render: (l) => money(l.priceMinor, e.currency) }], e.lines), h("h3", {}, `${t("total")}: ${money(e.totalMinor, e.currency)}`), !e.complete && banner(`${t("plans.missingPrices")}: ${e.missingPrices.join(", ")}`, "warn")), actions: (c) => [h("button", { class: "btn", onClick: () => c() }, t("close"))] }); }
 
+  /** Quotations: the money offer, versioned. Accepting one is not accepting the treatment and gives no consent. */
+  async function quotations(pv) {
+    const r = await get(`/v1/plans/${pv.id}/quotations`).catch((e) => { toast(e.friendly, "bad"); return null; }); if (!r) return;
+    let done = () => {};
+    const decide = (q, decision) => async () => {
+      done();
+      const v = decision === "WITHDRAW" ? {} : await formDialog({ title: t(`qt.${decision}`), intro: t("qt.moneyOnly"), fields: [{ name: "by", label: t("consent.signedBy"), type: "select", options: [["PATIENT", t("consent.byPatient")], ["GUARDIAN", t("consent.byGuardian")]], value: minor ? "GUARDIAN" : "PATIENT" }, { name: "signerName", label: t("consent.signerName"), required: true }] });
+      if (v) { try { await post(`/v1/quotations/${q.id}/decision`, { decision, ...v, expectedRev: q.rev }); toast(t("saved"), "ok"); } catch (e) { toast(e.friendly, "bad"); } } quotations(pv); };
+    const canIssue = (app.can("dental.plan") || app.can("dental.billing.manage")) && !["CANCELLED", "SUPERSEDED", "DECLINED", "COMPLETED"].includes(pv.plan.clinical.state);
+    modal({ title: t("qt.title"), wide: true, body: h("div", { class: "stack" }, h("p", { class: "hint" }, t("qt.moneyOnly")),
+      r.quotations.length ? h("ul", { class: "list stack" }, r.quotations.map((q) => h("li", { class: "card stack" }, h("div", { class: "row between" }, h("b", {}, `v${digits(q.version)} · ${money(q.totalMinor, q.currency)}`), q.expired ? badge(t("mt.expired"), "bad") : ST(q.status)),
+        h("div", { class: "muted small" }, `${t("qt.validUntil")} ${dOnly(q.validUntil)}${q.planChanged && q.status === "ISSUED" ? ` · ${t("qt.changed")}` : ""}`),
+        q.status === "ISSUED" ? h("div", { class: "row" }, h("button", { class: "btn sm", onClick: decide(q, "ACCEPT") }, t("qt.ACCEPT")), h("button", { class: "btn ghost sm", onClick: decide(q, "DECLINE") }, t("qt.DECLINE"))) : null))) : h("p", { class: "muted" }, t("qt.none"))),
+      actions: (close) => { done = close; return [h("button", { class: "btn ghost", onClick: () => close() }, t("close")), canIssue ? h("button", { class: "btn", onClick: async () => { try { await post(`/v1/plans/${pv.id}/quotations`, { quotationId: uid("qt") }); close(); quotations(pv); } catch (e) { toast(e.friendly, "bad"); } } }, t("qt.issue")) : null]; } });
+  }
+
   const card = (pv) => {
     const p = pv.plan; const st = p.clinical.state; const phases = Object.entries(Object.groupBy(p.items, (i) => i.phase)); const done = p.items.filter((i) => i.status === "DONE").length; const live = p.items.filter((i) => i.status !== "CANCELLED").length;
     return h("div", { class: "card stack" }, h("div", { class: "row between" }, h("div", { class: "row" }, h("h2", {}, `${t("plans.plan")} v${digits(p.version)}`), ST(st)), h("div", { class: "row noprint" },
       h("button", { class: "btn ghost sm", onClick: () => estimate(pv) }, t("plans.estimate")),
+      h("a", { class: "btn ghost sm", href: `#/present/${encodeURIComponent(p.id)}` }, t("pr.open")),
+      h("button", { class: "btn ghost sm", onClick: () => quotations(pv) }, t("qt.title")),
       (app.can("dental.plan") || app.can("dental.front_desk") || app.can("dental.billing.view")) && h("button", { class: "btn ghost sm", onClick: () => downloadPdf("PLAN_ESTIMATE", pv.id) }, t("pdf.download")),
       st === "DRAFT" && app.can("dental.plan") && h("button", { class: "btn sm", onClick: act(() => post(`/v1/plans/${p.id}/present`, { expectedRev: pv.rev })) }, t("plans.present")),
       st === "PRESENTED" && app.can("dental.plan") && h("button", { class: "btn sm", onClick: () => accept(pv) }, t("plans.accept")), st === "PRESENTED" && app.can("dental.plan") && h("button", { class: "btn ghost sm", onClick: act(() => post(`/v1/plans/${p.id}/decline`, { expectedRev: pv.rev })) }, t("plans.decline")),

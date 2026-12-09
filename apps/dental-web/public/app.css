@@ -80,3 +80,6 @@
 .cal-appt[draggable="true"]:active { cursor: grabbing; }
 .cal-appt.s-CHECKED_IN, .cal-appt.s-IN_CHAIR { border-inline-start-color: var(--coral); }
 .cal-appt .btn { align-self: flex-start; margin-block-start: auto; }
+
+/* hidden button labels inside a scrolling table must be clipped with it, or they widen the page on a phone */
+.tbl-wrap { position: relative; }

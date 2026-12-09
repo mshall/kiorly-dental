@@ -2,7 +2,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { DomainError } from "@kiorly/vertical-framework";
 import { alertsOf, ageYearsAt, validateProfile } from "@kiorly/dental-domain";
 import type { PatientProfile } from "@kiorly/dental-domain";
-import { bad, checkRev, dateOnly, effectiveFlags, ident, isoDate, notFound, obj, row, str } from "./core.ts";
+import { GateError, bad, checkRev, dateOnly, effectiveFlags, ident, isoDate, notFound, obj, oneOf, row, str } from "./core.ts";
+import { DEFAULT_ONBOARDING_POLICIES, assessCompleteness, hasArabicLetters } from "@kiorex/patient-identity";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { identity } from "./identity.ts";
 
@@ -26,6 +27,19 @@ export function patientsApi(op: Op, d: Deps) {
     const ref = ident(i.patientRef, "patientRef"); const dob = isoDate(i.dob, "dob").slice(0, 10);
     if (Date.parse(dob) > Date.parse(x.now)) throw bad("date of birth is in the future");
     const idn = ident_.prepare(i); const profile = i.profile ? { ...cleanProfile(i.profile), ...(idn.masked ? { nationalIdMasked: idn.masked } : {}) } : (idn.masked ? { nationalIdMasked: idn.masked } : null);
+    // Registration completeness on the shared policy (@kiorex/patient-identity, dental). An integrated department keeps only the reference: the host system of record
+    // owns registration. No mobile or national id is required by default, and nothing is filled in with a placeholder.
+    let completeness: { workflow: string; level: string; provisional: boolean; missing: string[] } | undefined;
+    if (x.org.structure === "INDEPENDENT_ORGANIZATION") {
+      const workflow = i.workflow === undefined ? "walk_in_quick" : oneOf(i.workflow, "workflow", ["standard", "walk_in_quick", "emergency", "guardian_dependent"] as const);
+      const name = typeof i.profile?.fullName === "string" ? i.profile.fullName.trim() : "";
+      const representative = i.guardianRef ? { name: ident(i.guardianRef, "guardianRef"), relationship: str(i.guardianRelationship, "guardianRelationship", 60) } : undefined;
+      const noMobileReason = i.noMobileReason === undefined ? undefined : oneOf(i.noMobileReason, "noMobileReason", ["PATIENT_HAS_NONE", "PATIENT_DECLINED", "USES_CAREGIVER_PHONE"] as const);
+      const a = assessCompleteness({ id: ref, dob, ...(name ? (hasArabicLetters(name) ? { nameAr: name } : { nameEn: name }) : {}), ...(idn.phone ? { mobileE164: idn.phone } : {}),
+        ...(i.profile?.sex ? { sex: i.profile.sex === "F" ? "female" : i.profile.sex === "M" ? "male" : "other" } : {}), ...(representative ? { representative } : {}), ...(noMobileReason ? { noMobileReason } : {}) } as never, DEFAULT_ONBOARDING_POLICIES.dental, workflow);
+      if (a.blocking) throw new GateError("REGISTRATION_INCOMPLETE", `registration needs: ${a.missingRequired.join(", ")}`, { key: "registration", scope: "patient", reasons: a.missingRequired });
+      completeness = { workflow, level: a.level, provisional: a.provisional, missing: a.missingRequired };
+    }
     const possibleDuplicates = await ident_.duplicates(x.c, x.orgId, { ref, ...(i.profile?.fullName ? { name: String(i.profile.fullName) } : {}), dob, phone: idn.phone, toks: idn.toks }); // E10: warn, never merge
     await x.c.query("insert into patients(org_id,patient_ref,dob,profile) values($1,$2,$3,$4)", [x.orgId, ref, dob, profile ? JSON.stringify(profile) : null]);
     await ident_.saveTokens(x.c, x.orgId, ref, idn.toks);
@@ -46,7 +60,7 @@ export function patientsApi(op: Op, d: Deps) {
     } catch {
       /* fail-open */
     }
-    return { id: ref, patientRef: ref, possibleDuplicates };
+    return { id: ref, patientRef: ref, possibleDuplicates, ...(completeness ? { completeness } : {}) };
   });
   const updateProfile = op({ name: "update-patient-profile", perm: FD, write: true, entity: "patient" }, async (x, i: Rec) => {
     const ref = ident(i.patientRef, "patientRef"); const r = await row(x.c, "patients", x.orgId, ref, true);

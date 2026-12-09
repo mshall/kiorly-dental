@@ -14,7 +14,7 @@ const STATUS: Record<string, number> = { CREDENTIAL_LAPSED: 403, FOUR_EYES_REQUI
   BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
   VERSION_CONFLICT: 409, SLOT_UNAVAILABLE: 409, DUPLICATE: 409, INVALID_TRANSITION: 409, TERMINAL_STATE: 409, SIGNED_IMMUTABLE: 409, BASE_NOT_SIGNED: 409, CANNOT_START: 409,
   DISINFECTION_REQUIRED: 409, PACK_NOT_RELEASED: 409, PACK_EXPIRED: 409, PACK_ALREADY_USED: 409, PACK_RECALLED: 409, CYCLE_MISMATCH: 409, NO_POLICY_CONFIGURED: 409, BI_ALREADY_RECORDED: 409,
-  MARKETPLACE_CLOSED: 409, CONSENT_REQUIRED: 409, TEMPLATE_NOT_APPROVED: 409, LEGAL_REVIEW_REQUIRED: 409, ALLERGY_CHECK_REQUIRED: 409, CONTROLLED_NOT_PERMITTED: 422, INVALID_SIGNATURE: 401, COMMS_NOT_CONFIGURED: 503, OVERPAYMENT: 409, REFUND_TOO_LARGE: 409, HAS_RECEIPTS: 409, PRICE_MISSING: 409, COVERAGE_REQUIRED: 409, COVERAGE_EXPIRED: 409, NOT_LINKED: 403, LINK_CODE_INVALID: 400, ATTACHMENT_TOO_LARGE: 413, INTEGRATION_NOT_CONFIGURED: 501, GUARDIAN_REQUIRED: 409, CHAIR_UNAVAILABLE: 409, IDEMPOTENCY_KEY_REUSED: 409, NOT_A_BI_FAILURE: 409, ITEM_DONE: 409,
+  MARKETPLACE_CLOSED: 409, CONSENT_REQUIRED: 409, TEMPLATE_NOT_APPROVED: 409, LEGAL_REVIEW_REQUIRED: 409, ALLERGY_CHECK_REQUIRED: 409, CONTROLLED_NOT_PERMITTED: 422, INVALID_SIGNATURE: 401, COMMS_NOT_CONFIGURED: 503, OVERPAYMENT: 409, REFUND_TOO_LARGE: 409, HAS_RECEIPTS: 409, PRICE_MISSING: 409, COVERAGE_REQUIRED: 409, COVERAGE_EXPIRED: 409, NOT_LINKED: 403, LINK_CODE_INVALID: 400, ATTACHMENT_TOO_LARGE: 413, INTEGRATION_NOT_CONFIGURED: 501, GUARDIAN_REQUIRED: 409, CHAIR_UNAVAILABLE: 409, IDEMPOTENCY_KEY_REUSED: 409, NOT_A_BI_FAILURE: 409, ITEM_DONE: 409, QUOTE_PRICE_MISSING: 409, QUOTE_PLAN_CLOSED: 409, QUOTE_EXPIRED: 409, QUOTE_STALE: 409, LOT_EXPIRED: 409, LOT_RECALLED: 409, LOT_EXHAUSTED: 409, REGISTRATION_INCOMPLETE: 422,
 };
 /**
  * DomainError may be thrown from @kiorly/dental-domain's copy of KVF while http.ts
@@ -152,6 +152,25 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   r("/v1/plans/:id", ({ p, params }) => app.plans.get(p, { planId: params[0]! }));
   r("/v1/plans/:id/status", ({ p, params }) => app.plans.status(p, { planId: params[0]! }));
   r("/v1/plans/:id/estimate", ({ p, params, body }) => app.plans.estimate(p, { ...body, planId: params[0] }), "POST");
+  // financial quotations (money offer only: separate from clinical acceptance and consent)
+  w("/v1/plans/:id/quotations", ({ p, params, body, key }) => app.quotationIssue(p, { ...body, planId: params[0] }, key));
+  r("/v1/plans/:id/quotations", ({ p, params }) => app.quotationList(p, { planId: params[0]! }));
+  w("/v1/quotations/:id/decision", ({ p, params, body, key }) => app.quotationDecide(p, { ...body, quotationId: params[0] }, key));
+  // material traceability and the lab price of a case
+  w("/v1/material-lots", ({ p, body, key }) => app.materialReceive(p, body, key));
+  r("/v1/material-lots", ({ p }) => app.materialList(p, {}));
+  w("/v1/material-lots/:id/recall", ({ p, params, body, key }) => app.materialRecall(p, { ...body, lotId: params[0] }, key));
+  r("/v1/material-lots/:id/trace", ({ p, params }) => app.materialTrace(p, { lotId: params[0]! }));
+  w("/v1/material-usages", ({ p, body, key }) => app.materialUse(p, body, key));
+  r("/v1/patients/:ref/materials", ({ p, params }) => app.materialForPatient(p, { patientRef: params[0]! }));
+  w("/v1/case-costs", ({ p, body, key }) => app.caseCost(p, body, key));
+  // Financial Intelligence, Executive Command Center and the business action center
+  r("/v1/command-center", ({ p, query }) => app.commandCenter(p, { ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) }));
+  r("/v1/command-center/metrics/:id", ({ p, params, query }) => app.commandCenterRows(p, { metricId: params[0]!, ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) }));
+  w("/v1/actions/scan", ({ p, body, key }) => app.actionScan(p, body, key));
+  r("/v1/actions", ({ p, query }) => app.actionList(p, { ...(query.get("status") ? { status: query.get("status")! } : {}) }));
+  w("/v1/actions/move", ({ p, body, key }) => app.actionMove(p, body, key));
+  r("/v1/actions/history", ({ p, query }) => app.actionHistory(p, { actionId: query.get("actionId") ?? "" }));
   // dental laboratory work orders
   w("/v1/work-orders", ({ p, body, key }) => app.woDraft(p, body, key));
   r("/v1/work-orders", ({ p }) => app.woList(p, {}));

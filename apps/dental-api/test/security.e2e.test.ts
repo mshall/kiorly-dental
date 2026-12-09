@@ -70,13 +70,13 @@ test("OFF never hides data: with the master flag off every write is 403 FEATURE_
   assert.deepEqual([r.status, r.body.code, r.body.key, r.body.scope], [403, "FEATURE_DISABLED", "dental.enabled", "org"]);
   assert.deepEqual((await w.call(who.viewer(s.orgId), "POST", "/v1/exams", exam(s.orgId, "e3"))).body.code, "FEATURE_DISABLED", "availability is evaluated before permission");
   for (const [m, p, b] of [["PUT", "/v1/exams/e1/teeth/16", { findings: [] }], ["POST", "/v1/exams/e1/sign", {}], ["POST", "/v1/plans", { planId: "p", patientRef: "pt1", items: [] }], ["POST", "/v1/chair-bookings", { appointmentRef: "a", chairId: "chair1", start: iso("09"), end: iso("10") }],
-    ["POST", "/v1/sterilizer-cycles", { cycleId: "c" }], ["POST", "/v1/patients", { patientRef: "pt9", dob: "2000-01-01" }]] as const)
+    ["POST", "/v1/sterilizer-cycles", { cycleId: "c" }], ["POST", "/v1/patients", { patientRef: "pt9", dob: "2000-01-01", profile: { fullName: "Test Person", locale: "en", messagingOptIn: false } }]] as const)
     assert.equal((await w.call(dr, m, p, b)).body.code, "FEATURE_DISABLED", `${m} ${p}`);
   for (const p of ["/v1/exams/e1", `/v1/patients/${s.patient}/exams`, `/v1/patients/${s.patient}`, "/v1/mode", "/v1/chairs/chair1/bookings", "/v1/equipment", "/v1/work-orders", "/v1/config/effective"]) assert.equal((await w.call(who.admin(s.orgId), "GET", p)).status, 200, p);
   assert.equal((await w.call(dr, "GET", "/v1/exams/e1")).body.id, "e1");
   // switching it back on is an admin-plane action and works while the vertical is off
   ok(await w.call(K, "PUT", `/v1/admin/organizations/${s.orgId}/flags`, { flags: { "dental.enabled": true }, gateEvidence: { "dental.enabled": "TEST-GATE" } }));
-  ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "pt-after", dob: "2000-01-01" }));
+  ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "pt-after", dob: "2000-01-01", profile: { fullName: "Test Person", locale: "en", messagingOptIn: false } }));
 });
 
 test("entitlement missing: writes 403 (key dental.enabled, reason NOT_ENTITLED), reads still work", async () => {
@@ -187,9 +187,9 @@ test("no PHI in the outbox: events carry ids, versions, codes and hashes only", 
 test("idempotency key is required on writes and cannot be reused for a different request; the audit chain is intact", async () => {
   const dr = who.dentist(A.orgId);
   assert.equal((await w.call(dr, "POST", "/v1/exams", exam(A.orgId, "k1"), { noKey: true })).body.code, "IDEMPOTENCY_KEY_REQUIRED");
-  const first = ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "idem1", dob: "2000-01-01" }, { key: "same-key-1" }));
-  assert.deepEqual(ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "idem1", dob: "2000-01-01" }, { key: "same-key-1" })), first);
-  const reused = await w.call(dr, "POST", "/v1/patients", { patientRef: "idem2", dob: "2000-01-01" }, { key: "same-key-1" });
+  const first = ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "idem1", dob: "2000-01-01", profile: { fullName: "Test Person", locale: "en", messagingOptIn: false } }, { key: "same-key-1" }));
+  assert.deepEqual(ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "idem1", dob: "2000-01-01", profile: { fullName: "Test Person", locale: "en", messagingOptIn: false } }, { key: "same-key-1" })), first);
+  const reused = await w.call(dr, "POST", "/v1/patients", { patientRef: "idem2", dob: "2000-01-01", profile: { fullName: "Test Person", locale: "en", messagingOptIn: false } }, { key: "same-key-1" });
   assert.deepEqual([reused.status, reused.body.code], [409, "IDEMPOTENCY_KEY_REUSED"]);
   assert.equal((await w.call(who.admin(A.orgId), "GET", "/v1/audit")).body.chainValid, true);
   const junk = await fetch(`${w.base}/v1/patients`, { method: "POST", headers: { authorization: `Bearer ${w.tokens.sign(dr, 60)}`, "idempotency-key": "junk-body-1", "content-type": "application/json" }, body: "{not json" });

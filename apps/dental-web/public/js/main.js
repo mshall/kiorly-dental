@@ -8,7 +8,7 @@ const routes = {};
 export const route = (name, loader) => { routes[name] = loader; };
 const NAV = [
   ["today", "today", "dental.view"], ["patients", "patients", "dental.view"], ["schedule", "schedule", "dental.view"], ["calendar", "schedule", "dental.view"], ["practice", "reports", "dental.view"], ["recalls", "recalls", "dental.front_desk"],
-  ["billing", "billing", "dental.billing.view"], ["lab", "lab", "dental.lab.manage"], ["sterilization", "steril", "dental.sterilization.manage"], ["reports", "reports", "dental.admin"], ["settings", "settings", "dental.admin"],
+  ["billing", "billing", "dental.billing.view"], ["command", "reports", "dental.billing.view"], ["actions", "recalls", "dental.view"], ["materials", "steril", "dental.view"], ["lab", "lab", "dental.lab.manage"], ["sterilization", "steril", "dental.sterilization.manage"], ["reports", "reports", "dental.admin"], ["settings", "settings", "dental.admin"],
 ];
 
 function theme() { /* light by default; dark only when the person chose it (theme.js applied it before paint) */ const saved = (() => { try { return localStorage.getItem("kd_theme"); } catch { return null; } })(); document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light"; syncThemeBtn(); }
@@ -48,7 +48,7 @@ async function showApp() {
   if (claims()?.role === "KIORLY_ADMIN") { $("#nav").replaceChildren(); $("#nav").hidden = true; $("#orgName").textContent = t("platform"); await import("./views/platform.js"); return render(); }
   $("#nav").hidden = false;
   await bootstrap();
-  await Promise.all(["today", "patients", "schedule", "calendar", "practice", "recalls", "billing", "lab", "sterilization", "reports", "settings"].map((v) => import(`./views/${v}.js`)));
+  await Promise.all(["today", "patients", "schedule", "calendar", "practice", "recalls", "billing", "lab", "sterilization", "reports", "settings", "command", "chairside"].map((v) => import(`./views/${v}.js`)));
   if (!location.hash) location.hash = "#/today"; await render();
 }
 

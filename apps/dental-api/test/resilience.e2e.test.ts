@@ -23,7 +23,7 @@ test("idempotent replay returns the same result and writes exactly one outbox ro
   assert.equal((await w.call(dr(), "POST", "/v1/exams/ix1/sign", {}, { key: "k-sign-ix1-b" })).body.code, "SIGNED_IMMUTABLE");
   assert.equal(await count("select count(*)::int n from outbox where org_id=$1 and event->>'name'='DentalExamSigned'", [S.orgId]), 1);
   // parallel duplicates of one request: all succeed with one effect
-  const same = await Promise.all(Array.from({ length: 6 }, () => w.call(dr(), "POST", "/v1/patients", { patientRef: "par1", dob: "2001-01-01" }, { key: "k-par-0001" })));
+  const same = await Promise.all(Array.from({ length: 6 }, () => w.call(dr(), "POST", "/v1/patients", { patientRef: "par1", dob: "2001-01-01", profile: { fullName: "Test Person", locale: "en", messagingOptIn: false } }, { key: "k-par-0001" })));
   assert.ok(same.every((r) => r.status === 200 && r.body.id === "par1"), JSON.stringify(same.map((r) => r.status)));
   assert.equal(await count("select count(*)::int n from patients where org_id=$1 and patient_ref='par1'", [S.orgId]), 1);
 });
@@ -99,8 +99,8 @@ test("database failure: a failed transaction leaves no partial state; killed con
   const killer = new pg.Client({ connectionString: process.env.KD_TEST_ADMIN_URL ?? "postgres://postgres:postgres@localhost:5433/postgres" }); await killer.connect();
   await killer.query("select pg_terminate_backend(pid) from pg_stat_activity where datname=$1 and pid <> pg_backend_pid()", [w.dbName]); await killer.end();
   await new Promise((r) => setTimeout(r, 150));
-  const r = await w.call(dr(), "POST", "/v1/patients", { patientRef: "after-outage", dob: "2001-01-01" }, { key: "k-after-outage" });
-  const again = r.status === 200 ? r : await w.call(dr(), "POST", "/v1/patients", { patientRef: "after-outage", dob: "2001-01-01" }, { key: "k-after-outage" });
+  const r = await w.call(dr(), "POST", "/v1/patients", { patientRef: "after-outage", dob: "2001-01-01", profile: { fullName: "Test Person", locale: "en", messagingOptIn: false } }, { key: "k-after-outage" });
+  const again = r.status === 200 ? r : await w.call(dr(), "POST", "/v1/patients", { patientRef: "after-outage", dob: "2001-01-01", profile: { fullName: "Test Person", locale: "en", messagingOptIn: false } }, { key: "k-after-outage" });
   assert.equal(again.status, 200); assert.equal(again.body.id, "after-outage");
   assert.equal((await w.call(dr(), "GET", "/v1/patients/after-outage")).status, 200);
 });

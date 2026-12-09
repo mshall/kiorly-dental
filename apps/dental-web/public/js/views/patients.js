@@ -7,6 +7,7 @@ import { perioTab } from "./perio.js";
 import { plansTab } from "./plans.js";
 import { notesTab, filesTab, consentsTab, rxTab, specialtyTab } from "./records.js";
 import { patientBilling } from "./billing.js";
+import { chairsideTab } from "./chairside.js";
 
 export const profileFields = (p = {}) => [
   { name: "fullName", label: t("patient.fullName"), required: true, value: p.fullName ?? "" }, { name: "phone", label: t("patient.phone"), type: "tel", value: p.phone ?? "", hint: t("patient.phoneHint") },
@@ -32,7 +33,7 @@ route("patients", async (main, [ref, tab]) => {
   q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 250); }); main.append(h("div", { class: "card stack" }, field(t("search"), q), host)); load();
 });
 
-const TABS = [["overview", "tab.overview"], ["chart", "tab.chart", "dental.view"], ["perio", "tab.perio"], ["plans", "tab.plans"], ["notes", "tab.notes"], ["files", "tab.files"], ["consents", "tab.consents"], ["rx", "tab.rx"], ["specialty", "tab.specialty"], ["billing", "tab.billing", "dental.billing.view"]];
+const TABS = [["overview", "tab.overview"], ["chairside", "tab.chairside", "dental.view"], ["chart", "tab.chart", "dental.view"], ["perio", "tab.perio"], ["plans", "tab.plans"], ["notes", "tab.notes"], ["files", "tab.files"], ["consents", "tab.consents"], ["rx", "tab.rx"], ["specialty", "tab.specialty"], ["billing", "tab.billing", "dental.billing.view"]];
 async function patientPage(main, ref, tab) {
   const head = h("div"), body = h("div"); main.append(head, body);
   await mount(head, () => get(`/v1/patients/${encodeURIComponent(ref)}/summary`), async (s, reload) => {
@@ -44,7 +45,7 @@ async function patientPage(main, ref, tab) {
   });
 }
 async function panel(body, tab, ctx) {
-  clear(body); const map = { overview: overview, chart: chartTab, perio: perioTab, plans: plansTab, notes: notesTab, files: filesTab, consents: consentsTab, rx: rxTab, specialty: specialtyTab, billing: patientBilling };
+  clear(body); const map = { overview: overview, chairside: chairsideTab, chart: chartTab, perio: perioTab, plans: plansTab, notes: notesTab, files: filesTab, consents: consentsTab, rx: rxTab, specialty: specialtyTab, billing: patientBilling };
   const f = map[tab] ?? overview; body.append(h("div", { role: "tabpanel", "aria-labelledby": `tab-${tab}`, id: "panel" }, await mountPanel(f, ctx)));
 }
 async function mountPanel(f, ctx) { const host = h("div"); await mount(host, async () => null, async () => f(ctx)); return host; }

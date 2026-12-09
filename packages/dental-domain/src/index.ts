@@ -18,6 +18,7 @@ export * from "./events.ts";
 export * from "./appointments.ts";
 export * from "./records.ts";
 export * from "./billing.ts";
+export * from "./quotation.ts";
 export * from "./recall.ts";
 export * from "./attachments.ts";
 export * from "./patient-profile.ts";

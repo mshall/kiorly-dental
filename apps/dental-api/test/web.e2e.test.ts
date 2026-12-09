@@ -34,6 +34,11 @@ before(async () => {
   ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-ui", patientRef: "p-ui", chairId: "chair1", dentistId: "dr-1", reason: "حشو", start: day.toISOString(), end: new Date(day.getTime() + 1800000).toISOString() }));
   const b = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.billing.view", "dental.billing.manage"] };
   ok(await w.call(b, "POST", "/v1/invoices", { invoiceId: "inv-ui", patientRef: "p-ui", planId: "pl-ui", itemIds: ["i1"] })); ok(await w.call(b, "POST", "/v1/invoices/inv-ui/issue", {}));
+  // V4.2 screens need real rows: a quotation, a used material lot and detected actions
+  ok(await w.call(adm, "POST", "/v1/material-lots", { lotId: "lot-ui", kind: "RESTORATIVE", name: "Composite A2", manufacturer: "Fixture Dental", reference: "CA2", lot: "L-UI-1", expiry: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10), qty: 5, unitCostMinor: 10000 }));
+  ok(await w.call(dr, "POST", "/v1/material-usages", { usageId: "use-ui", lotId: "lot-ui", patientRef: "p-ui", planId: "pl-ui", itemId: "i2", tooth: 16 }));
+  ok(await w.call(dr, "POST", "/v1/plans/pl-ui/quotations", { quotationId: "qt-ui" }));
+  ok(await w.call(adm, "POST", "/v1/actions/scan", {}));
   token = w.tokens.sign({ userId: "dr-1", orgId: s.orgId, role: "STAFF", permissions: ["dental.view", "dental.chart", "dental.sign", "dental.plan", "dental.treat", "dental.imaging.request", "dental.billing.view", "dental.prescribe", "dental.front_desk", "dental.admin", "dental.billing.manage", "dental.lab.manage", "dental.sterilization.manage", "dental.assist", "dental.consent.manage"], credentialStatus: "VERIFIED" }, 3600);
   ready = true;
 });
@@ -109,7 +114,7 @@ for (const lang of ["en", "ar"] as const) for (const scheme of ["light", "dark"]
   test(`axe (WCAG 2.2 A/AA + best practice), strict CSP and no horizontal scroll: ${lang} ${scheme} ${name}`, async (ctx) => {
     if (!ready) return ctx.skip("browser tooling not available");
     const { page, problems, ctx: bc } = await open({ lang, scheme, w: vw, h: vh }); const found: any[] = [];
-    for (const [hash, sel] of [["/today", "main .stat"], ["/patients", "main table, main .empty"], ["/patients/p-ui", "main .card"], ["/patients/p-ui/chart", ".odo-svg"], ["/patients/p-ui/perio", "main .banner, main .empty, .perio"], ["/patients/p-ui/plans", ".phase"], ["/patients/p-ui/notes", "main .empty, main .card"], ["/patients/p-ui/files", "main table, main .empty, main .banner"], ["/patients/p-ui/consents", "table"], ["/patients/p-ui/rx", "main .banner"], ["/patients/p-ui/billing", "main table"], ["/schedule", ".sched"], ["/recalls", "main table, main .empty"], ["/billing", "main table, main .empty"], ["/lab", "main .empty, main table"], ["/sterilization", "main .empty, main table"], ["/reports", ".stat"], ["/settings/readiness", "ol"], ["/calendar", ".cal-wrap, main .empty"], ["/practice/worklist", "main [role=tabpanel] table, main [role=tabpanel] .empty"], ["/practice/kpis", "main [role=tabpanel] table, main [role=tabpanel] .empty"], ["/practice/inventory", "main [role=tabpanel] .stack"], ["/practice/waitlist", "main [role=tabpanel] .stack"], ["/practice/dsr", "main [role=tabpanel] .banner"], ["/practice/reviews", "main [role=tabpanel] .banner"], ["/settings/general", ".form"], ["/settings/fees", "table"], ["/settings/forms", "main .empty, main table"], ["/settings/credentials", "main table, main .empty"], ["/settings/connect", "main .card"], ["/settings/integrations", ".stat"], ["/settings/audit", "main table, main .banner"]] as const) {
+    for (const [hash, sel] of [["/today", "main .stat"], ["/patients", "main table, main .empty"], ["/patients/p-ui", "main .card"], ["/patients/p-ui/chart", ".odo-svg"], ["/patients/p-ui/perio", "main .banner, main .empty, .perio"], ["/patients/p-ui/plans", ".phase"], ["/patients/p-ui/notes", "main .empty, main .card"], ["/patients/p-ui/files", "main table, main .empty, main .banner"], ["/patients/p-ui/consents", "table"], ["/patients/p-ui/rx", "main .banner"], ["/patients/p-ui/billing", "main table"], ["/patients/p-ui/chairside", "main [role=tabpanel] table"], ["/present/pl-ui", "main .stat"], ["/command", "main .stat"], ["/actions", "main table"], ["/materials", "main table"], ["/schedule", ".sched"], ["/recalls", "main table, main .empty"], ["/billing", "main table, main .empty"], ["/lab", "main .empty, main table"], ["/sterilization", "main .empty, main table"], ["/reports", ".stat"], ["/settings/readiness", "ol"], ["/calendar", ".cal-wrap, main .empty"], ["/practice/worklist", "main [role=tabpanel] table, main [role=tabpanel] .empty"], ["/practice/kpis", "main [role=tabpanel] table, main [role=tabpanel] .empty"], ["/practice/inventory", "main [role=tabpanel] .stack"], ["/practice/waitlist", "main [role=tabpanel] .stack"], ["/practice/dsr", "main [role=tabpanel] .banner"], ["/practice/reviews", "main [role=tabpanel] .banner"], ["/settings/general", ".form"], ["/settings/fees", "table"], ["/settings/forms", "main .empty, main table"], ["/settings/credentials", "main table, main .empty"], ["/settings/connect", "main .card"], ["/settings/integrations", ".stat"], ["/settings/audit", "main table, main .banner"]] as const) {
       await go(page, hash, sel);
       assert.equal(await page.evaluate(() => document.documentElement.dir), lang === "ar" ? "rtl" : "ltr"); assert.equal(await page.evaluate(() => document.scrollingElement!.scrollWidth <= window.innerWidth + 1), true, `${hash}: horizontal scroll at ${vw}px`);
       found.push(...(await axe(page, `${hash}`)));
@@ -138,6 +143,25 @@ test("plan screen: completing a session from the screen applies the clinical rul
   assert.equal(ok(await w.call(who.dentist(s.orgId), "GET", "/v1/plans/pl-ui")).plan.items[0].status, "DONE");
   await go(page, "/patients/p-ui/billing", "table"); await page.click('button:has-text("Take payment")'); await page.click('.modal button:has-text("Save")'); await page.waitForSelector('.badge:text-is("Paid")');
   assert.equal(ok(await w.call({ ...who.viewer(s.orgId), permissions: ["dental.view", "dental.billing.view"] }, "GET", "/v1/invoices/inv-ui")).state, "PAID");
+  assert.deepEqual(problems, []); await bc.close();
+});
+
+test("V4.2 screens: quotation accepted as money only, patient presentation, command center drill-down, action assigned and started, lot recall reaches the patient's chairside", async (ctx) => {
+  if (!ready) return ctx.skip("browser tooling not available");
+  const { page, problems, ctx: bc } = await open({ lang: "en", scheme: "light", w: 1280, h: 900 });
+  const dr = who.dentist(s.orgId), adm = who.admin(s.orgId);
+  await go(page, "/patients/p-ui/plans", ".phase"); await page.click('button:has-text("Quotations")'); await page.click('.modal button:text-is("Accept price")');
+  await page.fill(".modal input", "Test Patient"); await page.click('.modal .actions button:has-text("Save")'); await page.waitForSelector('.modal .badge:text-is("Accepted")');
+  assert.equal(ok(await w.call(dr, "GET", "/v1/plans/pl-ui/quotations")).quotations[0].status, "ACCEPTED");
+  await page.click('.modal .actions button:has-text("Close")');
+  await go(page, "/present/pl-ui", "main .stat"); const shown = await page.locator("main:visible").innerText(); assert.match(shown, /Quoted price/); assert.match(shown, /not consent/);
+  await go(page, "/command", "main .stat"); await page.locator('.card:has-text("Procedure profitability")').waitFor();
+  await page.locator('button:has-text("See records")').first().click(); await page.waitForSelector(".modal table"); await page.keyboard.press("Escape");
+  await go(page, "/actions", "main table"); const row = page.locator('tr:has-text("Material close to expiry")');
+  await row.locator('button:has-text("Assign")').click(); await page.click('.modal .actions button:has-text("Save")'); await row.locator('button:has-text("Start")').click(); await page.waitForSelector('tr:has-text("Material close to expiry") .badge:has-text("In progress")');
+  await go(page, "/materials", "main table"); await page.click('button:text-is("Recall lot")'); await page.fill(".modal input", "supplier notice"); await page.click('.modal .actions button:has-text("Save")'); await page.waitForSelector('main .badge:text-is("Recalled")');
+  await go(page, "/patients/p-ui/chairside", "main [role=tabpanel] table"); await page.waitForSelector('main [role=tabpanel] .badge:text-is("Recalled")');
+  assert.equal(ok(await w.call(adm, "GET", "/v1/material-lots/lot-ui/trace")).uses[0].patientRef, "p-ui");
   assert.deepEqual(problems, []); await bc.close();
 });
 
