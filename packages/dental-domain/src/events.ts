@@ -16,3 +16,11 @@ export const DENTAL_EVENTS = {
   DentalPrescriptionIssued: { version: "1.0.0", fields: ["prescriptionId", "patientRef", "at"] },
 } as const;
 export type DentalEventName = keyof typeof DENTAL_EVENTS;
+
+/** Cross-product vertical events Dental emits through apps/dental-api/src/vevents.ts (contracts 1.56.0 schemas, only while `dental.vertical_events` is on). Declared in the manifest, not Dental-owned wire names. */
+export const DENTAL_CROSS_PRODUCT_EVENTS = {
+  VerticalBookingHeld: { version: "1.0.0", description: "A booking slot was held for a patient (hold id, service ref and interval only)" },
+  VerticalBookingHoldResolved: { version: "1.0.0", description: "A booking hold was confirmed, released or expired (hold id, outcome and booking ref only)" },
+  FormSubmitted: { version: "1.0.0", description: "A digital form was submitted (template and submission ids, form version only)" },
+  InsuranceClaimStateChanged: { version: "1.0.0", description: "A manual insurance claim changed state (ids and state only)" },
+} as const;

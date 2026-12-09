@@ -1,4 +1,5 @@
 import type { VerticalManifest } from "@kiorly/vertical-framework";
+import { DENTAL_CROSS_PRODUCT_EVENTS } from "./events.ts";
 
 /**
  * Kiorly Dental Management (Kiorly DM) manifest. Status GA (founder decision 4 Dec 2026): available to every entitled practice; each practice opens for patient
@@ -145,6 +146,7 @@ export const dentalManifest: VerticalManifest = {
     { name: "DentalInvoiceIssued", version: "1.0.0", description: "An invoice was issued (ids and amount only)" },
     { name: "DentalPaymentRecorded", version: "1.0.0", description: "A payment or refund was recorded on an invoice" },
     { name: "DentalPrescriptionIssued", version: "1.0.0", description: "A prescription record was issued (ids only)" },
+    ...Object.entries(DENTAL_CROSS_PRODUCT_EVENTS).map(([name, e]) => ({ name, version: e.version, description: e.description })),
   ],
   reportingCapabilities: ["plan-acceptance-rate", "plan-completion", "lab-turnaround", "lab-remake-rate", "sterilization-release-rate", "chair-utilisation"],
   dependsOn: [],

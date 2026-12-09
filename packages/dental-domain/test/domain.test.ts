@@ -14,7 +14,7 @@ import {
   validateEndo, planImplant, placeImplant, implantEvent, sitesWithLot, implantSiteMachine, IMPLANT_STAGES, openOrthoCase, orthoEvent, advanceAligner, orthoCaseMachine, ORTHO_STATES,
   validatePediatricVisit, isMinor, validateSurgery,
   planDentalListings, toothName, toothLabel, toArabicDigits, formatEgp, SURFACE_NAMES, CONDITION_NAMES, SPECIALTY_NAMES, SPECIALTIES, SPECIALTY_WORKFLOWS,
-  resolveDentalConfig, validateDentalConfig, DENTAL_CONFIG_DEFAULTS, DENTAL_EVENTS, DENTAL_PORTS, dentalManifest,
+  resolveDentalConfig, validateDentalConfig, DENTAL_CONFIG_DEFAULTS, DENTAL_EVENTS, DENTAL_CROSS_PRODUCT_EVENTS, DENTAL_PORTS, dentalManifest,
 } from "../src/index.ts";
 import type { DentalExam, SterilizerCycle, SterilizationPolicy, Equipment, PerioTooth } from "../src/index.ts";
 
@@ -370,7 +370,7 @@ test("config: defaults restrictive, layered resolution, validation; no price and
 });
 test("events carry ids only (no PHI); manifest events match the domain list; ports map to existing engines", () => {
   const names = Object.keys(DENTAL_EVENTS);
-  assert.deepEqual(dentalManifest.events.map((e) => e.name).sort(), names.sort());
+  assert.deepEqual(dentalManifest.events.map((e) => e.name).sort(), [...names, ...Object.keys(DENTAL_CROSS_PRODUCT_EVENTS)].sort());
   for (const [, d] of Object.entries(DENTAL_EVENTS)) for (const f of d.fields) assert.ok(!/name|note|finding|phone|dob|depth|reason/i.test(f), f);
   assert.ok(DENTAL_PORTS.every((p) => p.existingImplementation.length > 10));
   assert.equal(DENTAL_PORTS.filter((p) => p.status === "NOT_BUILT_DEFINE_PORT").map((p) => p.name).join(), "InsurancePort");
