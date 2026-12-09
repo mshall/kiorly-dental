@@ -1,0 +1,163 @@
+import { fiActionCenter, fiActionStore, fiCommandCenter, fiDetectors } from "@kiorex/engines";
+import type { fiMetrics, providerHost } from "@kiorex/engines";
+import { invoiceTotal } from "@kiorly/dental-domain";
+import type { Claim, Invoice, TreatmentPlan } from "@kiorly/dental-domain";
+import { DomainError } from "@kiorly/vertical-framework";
+import { bad, dateOnly, ident, notFound, obj, oneOf, str } from "./core.ts";
+import type { Ctx, Op, Rec } from "./core.ts";
+import { OPEN_WEEKDAYS, parsePeriod } from "./command-center.ts";
+
+/**
+ * Dental on the shared Financial Intelligence and Business Action Center (@kiorex/engines 0.22.0). This file supplies the facts from the practice's own tables,
+ * maps the session's permissions to the shared ones and enforces the flag; metrics, detectors and the action state machine are the engine's. Record ids only
+ * (no patient names or clinical text) in anything handed to the engine. Organisation-wide: Dental has no branch dimension.
+ */
+export const FI_FLAG = "dental.financial_intelligence";
+const FLAG_PERM = ["dental.billing.view", "dental.admin"];
+
+type Permission = fiActionCenter.Permission;
+/** Default to owner, manager and finance only. */
+export function fiPermissions(perms: readonly string[]): Permission[] {
+  if (perms.includes("dental.admin")) return ["fi.view", "fi.action.investigate", "fi.action.approve", "fi.action.assign", "fi.action.execute", "fi.action.verify"];
+  const out: Permission[] = [];
+  if (perms.includes("dental.billing.view") || perms.includes("dental.billing.manage")) out.push("fi.view");
+  if (perms.includes("dental.billing.manage")) out.push("fi.action.investigate", "fi.action.assign", "fi.action.execute");
+  return out;
+}
+
+const tenantSql = (x: Ctx): providerHost.TenantSql => (orgRef, fn) => {
+  if (orgRef !== x.orgId) throw new DomainError("FORBIDDEN", "another organisation");
+  return fn(((sql: string, params?: unknown[]) => x.c.query(sql, params as unknown[])) as never);
+};
+
+interface Source { invoices: (Rec & { invoice: Invoice })[]; plans: TreatmentPlan[]; costByItem: Map<string, number | null>; costLines: { id: string; on: string; minor: number | null; currency: string }[]; prices?: { currency: string; pricesMinor: Record<string, number>; since: string } }
+
+async function source(x: Ctx): Promise<Source> {
+  const invoices = (await x.c.query("select id, patient_ref, plan_id, invoice from invoices where org_id=$1 and status='ISSUED' order by number", [x.orgId])).rows as Source["invoices"];
+  const plans = (await x.c.query("select plan from plans where org_id=$1", [x.orgId])).rows.map((r) => r.plan as TreatmentPlan);
+  const mats = (await x.c.query("select id, plan_id, item_id, qty, unit_cost_minor, currency, used_at as at from material_usages where org_id=$1", [x.orgId])).rows;
+  const labs = (await x.c.query("select id, plan_id, item_id, cost_minor, currency, recorded_at as at from case_costs where org_id=$1", [x.orgId])).rows;
+  const costByItem = new Map<string, number | null>(); const costLines: Source["costLines"] = [];
+  const add = (r: Rec, kind: string, minor: number | null) => {
+    costLines.push({ id: `${kind}:${r.id}`, on: (r.at as Date).toISOString().slice(0, 10), minor, currency: (r.currency as string | null) ?? "" });
+    if (r.plan_id && r.item_id) { const k = `${r.plan_id}:${r.item_id}`; const prev = costByItem.has(k) ? costByItem.get(k)! : 0; costByItem.set(k, prev === null || minor === null ? null : prev + minor); }
+  };
+  for (const m of mats) add(m as Rec, "material", m.unit_cost_minor === null ? null : Number(m.unit_cost_minor) * m.qty);
+  for (const l of labs) add(l as Rec, "case-cost", Number(l.cost_minor));
+  const fee = (await x.c.query("select value, created_at from config where org_id=$1 and key='price_list' order by version desc limit 1", [x.orgId])).rows[0] as Rec | undefined;
+  return { invoices, plans, costByItem, costLines, ...(fee ? { prices: { ...(fee.value as { currency: string; pricesMinor: Record<string, number> }), since: (fee.created_at as Date).toISOString() } } : {}) };
+}
+
+export function dentalFiAdapter(x: Ctx): fiCommandCenter.FiAdapter {
+  let cached: Promise<Source> | undefined; const load = () => (cached ??= source(x));
+  const day = (iso: string) => iso.slice(0, 10);
+  return {
+    product: "dental",
+    async facts(scope) {
+      const s = await load(); const facts: fiMetrics.FiFact[] = []; const inside = (d: string) => d >= scope.from && d <= scope.to;
+      const add = (kind: fiMetrics.FactKind, amountMinor: number, currency: string, occurredOn: string, sourceType: string, sourceId: string) => { if (amountMinor > 0) facts.push({ kind, amountMinor, currency, orgRef: x.orgId, occurredOn, sourceType, sourceId }); };
+      for (const r of s.invoices) {
+        const inv = r.invoice; const issued = day(inv.issuedAt!);
+        if (inside(issued)) { add("REVENUE_BOOKED", inv.lines.reduce((a, l) => a + l.qty * l.unitMinor, 0), inv.currency, issued, "invoice", r.id); add("DISCOUNT", inv.lines.reduce((a, l) => a + l.discountMinor, 0), inv.currency, issued, "invoice", r.id); }
+        for (const p of inv.receipts) if (inside(day(p.at))) add(p.kind === "PAYMENT" ? "PAYMENT_COLLECTED" : "REFUND", p.amountMinor, inv.currency, day(p.at), "receipt", `${r.id}:${p.id}`);
+        // balance snapshot as of the end of the period: only receipts known by then
+        if (issued <= scope.to) add("RECEIVABLE_OPEN", invoiceTotal(inv) - inv.receipts.filter((p) => day(p.at) <= scope.to).reduce((a, p) => a + (p.kind === "PAYMENT" ? p.amountMinor : -p.amountMinor), 0), inv.currency, scope.to, "invoice", r.id);
+      }
+      const costs = s.costLines.filter((c) => inside(c.on)); const known = costs.filter((c) => c.minor !== null);
+      for (const c of known) add("DIRECT_COST", c.minor!, c.currency, c.on, "cost", c.id);
+      const asOf = x.now; const complete = { status: "complete" as const, asOf };
+      return { facts, coverage: { REVENUE_BOOKED: complete, DISCOUNT: complete, PAYMENT_COLLECTED: complete, REFUND: complete, RECEIVABLE_OPEN: complete,
+        // only materials used and outside lab prices are recorded: never "every direct cost"
+        DIRECT_COST: { status: "partial" as const, asOf, knownBps: costs.length ? Math.floor((known.length * 10_000) / costs.length) : 0 } } };
+    },
+    async detectorInput(scope) {
+      const s = await load(); const inside = (d: string) => d >= scope.from && d <= scope.to; const cur = scope.currency;
+      const invoiced = new Map<string, string>(); for (const r of s.invoices) if (r.plan_id) for (const l of r.invoice.lines) if (l.itemId) invoiced.set(`${r.plan_id}:${l.itemId}`, r.id);
+      const quotes = new Map<string, number>((await x.c.query("select plan_id, lines from quotations where org_id=$1 and status='ACCEPTED' and currency=$2", [x.orgId, cur])).rows.flatMap((q) => (q.lines as { itemId: string; totalMinor: number; unitMinor: number }[]).map((l) => [`${q.plan_id}:${l.itemId}`, l.unitMinor] as const)));
+      const price = (code: string) => (s.prices?.currency === cur ? s.prices.pricesMinor[code] ?? null : null);
+
+      // performed work: only items whose completion date is recorded
+      const performedServices = s.plans.flatMap((p) => p.items.filter((i) => i.status === "DONE" && i.doneAt && inside(day(i.doneAt))).map((i) => ({ ref: { sourceType: "plan-item", sourceId: `${p.id}:${i.id}` }, serviceCode: i.procedureCode, performedOn: day(i.doneAt!), ...(invoiced.has(`${p.id}:${i.id}`) ? { invoiceRef: invoiced.get(`${p.id}:${i.id}`)! } : {}), expectedPriceMinor: price(i.procedureCode) })));
+
+      const billedLines: NonNullable<fiDetectors.DetectorInput["billedLines"]> = []; const econ = new Map<string, { revenue: number; volume: number; cost: number | null }>();
+      for (const r of s.invoices) { const inv = r.invoice; if (inv.currency !== cur || !inside(day(inv.issuedAt!))) continue;
+        for (const l of inv.lines) {
+          const key = l.itemId && r.plan_id ? `${r.plan_id}:${l.itemId}` : "";
+          // a list price changed after the invoice says nothing about what the list was then: no judgement rather than a false mismatch
+          const list = s.prices && s.prices.since <= inv.issuedAt! ? price(l.code) : null;
+          billedLines.push({ ref: { sourceType: "invoice-line", sourceId: `${r.id}:${l.id}` }, serviceCode: l.code, billedMinor: l.unitMinor, listPriceMinor: list, approvedOverride: quotes.get(key) === l.unitMinor });
+          const cost = key && s.costByItem.has(key) ? s.costByItem.get(key)! : null;
+          const e = econ.get(l.code) ?? { revenue: 0, volume: 0, cost: 0 };
+          if (cost !== null) { e.revenue += l.qty * l.unitMinor - l.discountMinor; e.volume += 1; e.cost = (e.cost ?? 0) + cost; econ.set(l.code, e); } // only lines whose cost is recorded
+        } }
+      const serviceEconomics = [...econ].map(([code, e]) => ({ ref: { sourceType: "procedure", sourceId: code }, serviceCode: code, priceMinor: Math.round(e.revenue / e.volume), directCostMinor: Math.round((e.cost ?? 0) / e.volume), volume: e.volume }));
+
+      const claims = (await x.c.query("select id, claim from claims where org_id=$1", [x.orgId])).rows.map((r) => ({ id: r.id as string, c: r.claim as Claim })).filter((r) => r.c.currency === cur)
+        .map(({ id, c }) => ({ ref: { sourceType: "claim", sourceId: id }, amountMinor: c.approvedMinor ?? c.claimedMinor, state: (c.state.state === "DRAFT" ? "DRAFT" : c.state.state === "PAID" ? "PAID" : c.state.state === "DENIED" ? "REJECTED" : "SUBMITTED") as "DRAFT" | "SUBMITTED" | "PAID" | "REJECTED" }));
+
+      const lots = (await x.c.query("select l.id, l.name, l.manufacturer, l.reference, l.unit_cost_minor, l.currency, l.expiry, l.created_at, l.qty_received - coalesce((select sum(qty) from material_usages u where u.org_id=l.org_id and u.lot_id=l.id),0)::int remaining from material_lots l where l.org_id=$1 order by l.created_at, l.id", [x.orgId])).rows;
+      const supplierPrices: NonNullable<fiDetectors.DetectorInput["supplierPrices"]> = []; const lastUnit = new Map<string, number>();
+      for (const l of lots) { if (l.unit_cost_minor === null || l.currency !== cur) continue; const key = `${l.manufacturer}|${l.reference}`; const prior = lastUnit.get(key);
+        if (prior !== undefined && inside((l.created_at as Date).toISOString().slice(0, 10))) supplierPrices.push({ ref: { sourceType: "material-lot", sourceId: l.id }, itemRef: l.reference, priorUnitMinor: prior, unitMinor: Number(l.unit_cost_minor) });
+        lastUnit.set(key, Number(l.unit_cost_minor)); }
+      const inventoryAdjustments = lots.filter((l) => l.expiry && l.remaining > 0 && inside(dateOnly(l.expiry as Date)) && dateOnly(l.expiry as Date) < day(x.now))
+        .map((l) => ({ ref: { sourceType: "material-lot", sourceId: l.id as string }, itemRef: l.reference as string, quantity: -(l.remaining as number), reason: "EXPIRED", unitCostMinor: l.unit_cost_minor === null || l.currency !== cur ? null : Number(l.unit_cost_minor) }));
+
+      const cfg = await x.cfg(); let openDays = 0; for (let d = Date.parse(scope.from); d <= Date.parse(scope.to); d += 86_400_000) if (OPEN_WEEKDAYS.includes(new Date(d).getUTCDay())) openDays++;
+      const available = openDays * Math.max(0, cfg.dayEndHour - cfg.dayStartHour) * 60;
+      const resources = (await x.c.query("select c.id, coalesce((select sum(extract(epoch from (b.ends_at-b.starts_at))/60) from chair_bookings b where b.org_id=c.org_id and b.chair_id=c.id and b.active and b.starts_at >= $2::date and b.starts_at < $3::date + 1),0)::float m from chairs c where c.org_id=$1 and c.status='ACTIVE'", [x.orgId, scope.from, scope.to])).rows
+        .map((r) => ({ ref: { sourceType: "chair", sourceId: r.id as string }, resourceRef: r.id as string, availableMinutes: available, usedMinutes: Math.round(r.m as number) }));
+      // discounts (no discount limit is configured), unallocated payments and per-payment refunds are not recorded by Dental: left out, shown as "not checked"
+      return { performedServices, billedLines, serviceEconomics, claims, supplierPrices, inventoryAdjustments, resources };
+    },
+    async actions(scope) { return new fiActionStore.PgActionStore(tenantSql(x)).list(scope.orgRef); },
+  };
+}
+
+const ERR: Record<fiActionCenter.ActionErrorCode, string> = { NOT_FOUND: "NOT_FOUND", ILLEGAL_TRANSITION: "INVALID_TRANSITION", FORBIDDEN: "FORBIDDEN", WRONG_ORGANISATION: "FORBIDDEN", WRONG_BRANCH: "FORBIDDEN", MAKER_CANNOT_CHECK: "FORBIDDEN", NOT_ASSIGNEE: "FORBIDDEN", EXECUTOR_CANNOT_VERIFY: "FORBIDDEN", EVIDENCE_REQUIRED: "BAD_REQUEST", REASON_REQUIRED: "REASON_REQUIRED", CURRENCY_MISMATCH: "BAD_REQUEST", VERSION_CONFLICT: "VERSION_CONFLICT" };
+
+export function financialIntelligenceApi(op: Op) {
+  /** OFF means the feature does not exist, for reads too. */
+  const gate = (x: Ctx) => { if (!x.flags.has(FI_FLAG)) throw notFound("financial intelligence"); };
+  const viewer = (x: Ctx) => ({ orgRef: x.orgId, permissions: fiPermissions(x.p.permissions) });
+  const scopeOf = async (x: Ctx, i: Rec) => { const p = parsePeriod(x.now, i.from as string | undefined, i.to as string | undefined); return { orgRef: x.orgId, currency: (await x.cfg()).currency, ...p }; };
+
+  const commandCenter = op({ name: "fi-command-center", perm: FLAG_PERM, audit: true, entity: "financial-intelligence" }, async (x, i: Rec) => {
+    gate(x); const locale = i.locale === "ar" ? "ar" : "en";
+    return { asOf: x.now, ...(await fiCommandCenter.buildCommandCenter(dentalFiAdapter(x), viewer(x), await scopeOf(x, i), locale)) };
+  });
+  /** The product's detection job, run on demand (Dental has no scheduler): idempotent per finding; overdue actions are escalated once a day. */
+  const detect = op({ name: "fi-detect", perm: ["dental.admin", "dental.billing.manage"], write: true, entity: "financial-intelligence" }, async (x, i: Rec) => {
+    gate(x); const scope = await scopeOf(x, i); const store = new fiActionStore.PgActionStore(tenantSql(x));
+    const r = fiDetectors.runDetectors({ orgRef: x.orgId, currency: scope.currency, asOf: scope.to }, await dentalFiAdapter(x).detectorInput(scope));
+    let created = 0, reopened = 0;
+    for (const f of r.findings) { const o = await store.detect(x.orgId, f, { id: `fi-${globalThis.crypto.randomUUID()}`, now: x.now }); if (o.created) created++; if (o.reopened) reopened++; }
+    return { found: r.findings.length, created, reopened, escalated: await store.escalateOverdue(x.orgId, x.now), notChecked: r.notChecked, skipped: r.skipped.length };
+  });
+  const actions = op({ name: "fi-actions", perm: FLAG_PERM }, async (x) => { gate(x); return { actions: await new fiActionStore.PgActionStore(tenantSql(x)).list(x.orgId) }; });
+  const events = op({ name: "fi-action-events", perm: FLAG_PERM }, async (x, i: { actionId: string }) => {
+    gate(x); const store = new fiActionStore.PgActionStore(tenantSql(x));
+    if (!(await store.get(x.orgId, i.actionId))) throw notFound("action");
+    return { events: await store.events(x.orgId, i.actionId) };
+  });
+  const command = op({ name: "fi-action-command", perm: ["dental.admin", "dental.billing.manage"], write: true, entity: "financial-intelligence" }, async (x, i: Rec) => {
+    gate(x); const id = str(i.actionId, "actionId", 80); const c = obj(i.command, "command");
+    const type = oneOf(c.type, "command.type", ["investigate", "analyze", "recommend", "approve", "assign", "start", "complete", "measure", "verify", "dismiss", "reopen", "compensate"] as const);
+    if (!Number.isInteger(i.expectedVersion)) throw bad("expectedVersion is required");
+    const store = new fiActionStore.PgActionStore(tenantSql(x)); const item = await store.get(x.orgId, id); if (!item) throw notFound("action");
+    const list = (v: unknown, name: string) => { if (!Array.isArray(v) || !v.length || v.length > 20) throw bad(`${name}: 1 to 20 entries`); return v.map((s) => str(s, name, 300)); };
+    // evidence is never taken from the caller: it is the records the finding was raised on
+    const cmd: fiActionCenter.Command = type === "analyze" ? { type, facts: list(c.facts, "facts"), causes: list(c.causes, "causes") }
+      : type === "recommend" ? { type, recommendation: str(c.recommendation, "recommendation", 500) }
+      : type === "assign" ? { type, assigneeId: ident(c.assigneeId, "assigneeId"), ...(c.dueAt ? { dueAt: new Date(str(c.dueAt, "dueAt", 40)).toISOString() } : {}) }
+      : type === "complete" ? { type, evidence: item.evidence }
+      : type === "measure" ? { type, measurement: { method: str(c.method, "method", 300), direction: oneOf(c.direction ?? "INCREASE", "direction", ["INCREASE", "DECREASE"] as const), baselineMinor: minor(c.baselineMinor, "baselineMinor"), observedMinor: minor(c.observedMinor, "observedMinor"), currency: (await x.cfg()).currency, sources: item.evidence } }
+      : type === "dismiss" || type === "reopen" ? { type, reason: str(c.reason, "reason", 300) }
+      : type === "compensate" ? { type, reason: str(c.reason, "reason", 300), compensation: str(c.compensation, "compensation", 300) }
+      : { type };
+    try { return await store.run(x.orgId, id, cmd, { id: x.p.userId, orgRef: x.orgId, permissions: fiPermissions(x.p.permissions) }, x.now, i.expectedVersion as number); }
+    catch (e) { if (e instanceof fiActionCenter.ActionError) throw new DomainError(ERR[e.code], e.message); throw e; }
+  });
+  return { fiCommandCenter: commandCenter, fiDetect: detect, fiActions: actions, fiActionEvents: events, fiActionCommand: command };
+}
+const minor = (v: unknown, name: string) => { if (!Number.isSafeInteger(v) || (v as number) < 0) throw bad(`${name} is a whole number of minor units`); return v as number; };

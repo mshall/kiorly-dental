@@ -171,6 +171,13 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   r("/v1/actions", ({ p, query }) => app.actionList(p, { ...(query.get("status") ? { status: query.get("status")! } : {}) }));
   w("/v1/actions/move", ({ p, body, key }) => app.actionMove(p, body, key));
   r("/v1/actions/history", ({ p, query }) => app.actionHistory(p, { actionId: query.get("actionId") ?? "" }));
+  // shared Financial Intelligence + Business Action Center (flag dental.financial_intelligence; OFF answers 404)
+  const period = (query: URLSearchParams) => ({ ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) });
+  r("/v1/fi/command-center", ({ p, query }) => app.fiCommandCenter(p, { ...period(query), locale: query.get("locale") ?? "en" }));
+  w("/v1/fi/detect", ({ p, body, key }) => app.fiDetect(p, body, key));
+  r("/v1/fi/actions", ({ p }) => app.fiActions(p, {}));
+  r("/v1/fi/actions/:id/events", ({ p, params }) => app.fiActionEvents(p, { actionId: params[0]! }));
+  w("/v1/fi/actions/:id/commands", ({ p, params, body, key }) => app.fiActionCommand(p, { ...body, actionId: params[0] }, key));
   // dental laboratory work orders
   w("/v1/work-orders", ({ p, body, key }) => app.woDraft(p, body, key));
   r("/v1/work-orders", ({ p }) => app.woList(p, {}));

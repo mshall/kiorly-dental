@@ -17,7 +17,7 @@ interface Metric {
   value: number | null; completenessBps?: number; notes?: string[]; rows: MetricRow[]; extra?: Record<string, unknown>;
 }
 
-const EG_OPEN_WEEKDAYS = [6, 0, 1, 2, 3, 4]; // Saturday to Thursday; the practice calendar closes Friday (same rule as online booking)
+export const OPEN_WEEKDAYS = [6, 0, 1, 2, 3, 4]; // Saturday to Thursday; the practice calendar closes Friday (same rule as online booking)
 const sum = (rows: MetricRow[]) => rows.reduce((a, r) => a + (r.amountMinor ?? 0), 0);
 const pct = (num: number, den: number): number | null => (den > 0 ? Math.round((num / den) * 1000) / 10 : null);
 
@@ -66,7 +66,7 @@ async function metrics(x: Ctx, period: { from: string; to: string }): Promise<{ 
 
   // chair utilisation: booked chair minutes over open chair minutes in the period (scheduled time, not measured chair time, so an estimate)
   const cfg = await x.cfg(); const chairs = (await x.c.query("select id, label from chairs where org_id=$1 and status='ACTIVE' order by label", [x.orgId])).rows;
-  let openDays = 0; for (let d = Date.parse(period.from); d <= Date.parse(period.to); d += 86_400_000) if (EG_OPEN_WEEKDAYS.includes(new Date(d).getUTCDay())) openDays++;
+  let openDays = 0; for (let d = Date.parse(period.from); d <= Date.parse(period.to); d += 86_400_000) if (OPEN_WEEKDAYS.includes(new Date(d).getUTCDay())) openDays++;
   const perChair = openDays * Math.max(0, cfg.dayEndHour - cfg.dayStartHour) * 60;
   const used = new Map<string, number>((await x.c.query("select chair_id, coalesce(sum(extract(epoch from (ends_at-starts_at))/60),0)::float m from chair_bookings where org_id=$1 and active and starts_at >= $2::date and starts_at < $3::date + 1 group by chair_id", [x.orgId, period.from, period.to])).rows.map((r) => [r.chair_id as string, r.m as number]));
   const chairRows: MetricRow[] = chairs.map((c) => ({ ref: c.id, label: c.label, value: pct(used.get(c.id) ?? 0, perChair), detail: { bookedMinutes: Math.round(used.get(c.id) ?? 0), openMinutes: perChair } }));

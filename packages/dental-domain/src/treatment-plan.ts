@@ -61,6 +61,8 @@ export interface TreatmentItem extends PlanItemCore {
   quadrant?: 1 | 2 | 3 | 4;
   arch?: "UPPER" | "LOWER";
   note?: string;
+  /** Set when the last session completes the item (recorded from 0.22.0 Financial Intelligence on; older work has none). */
+  doneAt?: string;
   /** Per-item consent for irreversible or surgical procedures (separate from plan acceptance). */
   consentRef?: string;
   payment: Tracked<PaymentState>;
@@ -159,7 +161,7 @@ export function recordItemConsent(p: TreatmentPlan, itemId: string, consentRef: 
 export function completeSession(p: TreatmentPlan, itemId: string, ctx: StartContext, o: ApplyOptions): TreatmentPlan {
   const d = canStartItem(p, itemId, ctx);
   if (!d.allowed) throw new DomainError("CANNOT_START", d.reasons.join(","));
-  let next: TreatmentPlan = { ...p, items: recordSession(p.items, itemId) };
+  let next: TreatmentPlan = { ...p, items: recordSession(p.items, itemId).map((i) => (i.id === itemId && i.status === "DONE" && o.at ? { ...i, doneAt: o.at } : i)) };
   if (next.clinical.state === "ACCEPTED") next = { ...next, clinical: applyEvent(planMachine, next.clinical, "start", { ...o, key: `${o.key}:start` }).entity };
   const active = next.items.filter((i) => i.status !== "CANCELLED" && i.status !== "DEFERRED");
   if (active.length && active.every((i) => i.status === "DONE")) next = { ...next, clinical: applyEvent(planMachine, next.clinical, "complete", { ...o, key: `${o.key}:complete` }).entity };

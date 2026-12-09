@@ -2,6 +2,7 @@ import { route, app } from "../main.js";
 import { h, mount, table, badge, empty, field, input, money, dOnly, toast, banner, modal, formDialog, uid, stateBadge, dl } from "../ui.js";
 import { get, post, qs } from "../api.js";
 import { t, lang, digits } from "../i18n.js";
+import { fiSection } from "./fi.js";
 
 /** Executive Command Center and Financial Intelligence: every figure shows its formula, basis, currency, period, source and freshness, and opens into its rows. */
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -9,8 +10,8 @@ const loc = (o) => o?.[lang()] ?? o?.en ?? "";
 const fmt = (m, cur) => (m.value === null ? "—" : m.unit === "MONEY" ? money(m.value, cur) : m.unit === "PERCENT" ? `${digits(m.value)}%` : digits(m.value));
 
 route("command", async (main) => {
-  const from = input({ type: "date", value: iso(new Date(Date.now() - 30 * 864e5)) }), to = input({ type: "date", value: iso(new Date()) }); const host = h("div");
-  main.append(h("div", { class: "page-head" }, h("h1", {}, t("nav.command")), h("div", { class: "row noprint" }, field(t("from"), from), field(t("to"), to), h("button", { class: "btn", onClick: () => load() }, t("reports.run")))), h("p", { class: "muted" }, t("cc.hint")), host);
+  const from = input({ type: "date", value: iso(new Date(Date.now() - 30 * 864e5)) }), to = input({ type: "date", value: iso(new Date()) }); const host = h("div"), fiHost = h("div", { class: "stack" });
+  main.append(h("div", { class: "page-head" }, h("h1", {}, t("nav.command")), h("div", { class: "row noprint" }, field(t("from"), from), field(t("to"), to), h("button", { class: "btn", onClick: () => load() }, t("reports.run")))), h("p", { class: "muted" }, t("cc.hint")), host, fiHost);
   const range = () => qs({ from: from.value, to: to.value });
   async function drill(m) {
     const d = await get(`/v1/command-center/metrics/${m.id}${range()}`).catch((e) => { toast(e.friendly, "bad"); return null; }); if (!d) return;
@@ -29,6 +30,7 @@ route("command", async (main) => {
       h("button", { class: "btn ghost sm", onClick: () => drill(m) }, `${t("cc.rows")} (${digits(m.rowCount)})`, h("span", { class: "sr-only" }, ` ${loc(m.label)}`)));
   }
   function load() {
+    fiHost.replaceChildren(); fiSection(fiHost, { from: from.value, to: to.value });
     return mount(host, () => get(`/v1/command-center${range()}`), (d) => h("div", { class: "stack" },
       h("p", { class: "muted small", role: "status" }, `${t("cc.asOf")} ${dOnly(d.asOf)} · ${t("cc.live")} · ${t("cc.period")} ${digits(d.period.from)} → ${digits(d.period.to)}`),
       d.excludedCurrencies.length ? banner(`${t("cc.otherCurrency")}: ${d.excludedCurrencies.join(", ")}`, "warn") : null,
