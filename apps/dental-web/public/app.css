@@ -83,3 +83,17 @@
 
 /* hidden button labels inside a scrolling table must be clipped with it, or they widen the page on a phone */
 .tbl-wrap { position: relative; }
+
+/* Paper stat tiles ahead of the next KVF pack, which ships this block inside kiorly-ui.css: remove it here when the pin moves. */
+/* stat tiles (Dental .stat, Radiology .kpi): paper card (founder reference, 9 Dec 2026; _brand/cards). Alerts never move. */
+.stat, .kpi { --tile: #f8f7f4; position: relative; padding: 1.25rem 1.4rem; border-radius: 24px; background: var(--tile); border: 0; box-shadow: 0 0 0 1px rgba(20,20,22,.05), inset 0 1px 0 #fff, 0 28px 46px -30px rgba(40,34,20,.35), 0 2px 4px rgba(40,34,20,.04); min-block-size: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: .5rem; }
+:root[data-theme="dark"] :is(.stat, .kpi) { --tile: var(--surface); box-shadow: 0 0 0 1px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.07), 0 28px 46px -30px rgba(0,0,0,.8); }
+.stat b, .kpi b { order: 2; display: block; font-size: clamp(1.5rem, 1.9vw, 2.25rem); font-weight: 300; line-height: 1.1; letter-spacing: -.04em; overflow-wrap: break-word; color: var(--text); font-variant-numeric: tabular-nums; }
+[dir="rtl"] :is(.stat, .kpi) b { letter-spacing: 0; line-height: 1.15; }
+.stat span, .kpi span { order: 1; display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .875rem; font-weight: 500; }
+.stat span::before, .kpi span::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.stat.alert, .kpi.alert { background: linear-gradient(0deg, var(--bad-bg), var(--bad-bg)), var(--tile); box-shadow: 0 0 0 1px var(--bad-line); }
+.stat.alert b, .kpi.alert b { color: var(--bad); }
+.stat.alert span::before, .kpi.alert span::before { background: var(--bad); }
+@media (prefers-reduced-motion: no-preference) { .stat:not(.alert), .kpi:not(.alert) { animation: kc-in 650ms cubic-bezier(.65,0,.35,1) both; } :is(.stat, .kpi):nth-child(2) { animation-delay: 80ms; } :is(.stat, .kpi):nth-child(3) { animation-delay: 160ms; } :is(.stat, .kpi):nth-child(n+4) { animation-delay: 240ms; } }
+@keyframes kc-in { from { transform: translateY(22px) scale(.955); } } /* no opacity: text keeps full contrast while it moves */
