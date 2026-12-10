@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { dentalManifest, resolveDentalConfig } from "@kiorly/dental-domain";
+import { latestDob, dentalManifest, resolveDentalConfig } from "@kiorly/dental-domain";
+import type { DobPrecision } from "@kiorly/dental-domain";
 import type { DentalConfig, ImagingPort, PrescriptionPort } from "@kiorly/dental-domain";
 import { DomainError, canonicalJson, resolveOperatingMode } from "@kiorly/vertical-framework";
 import type { ResolvedMode } from "@kiorly/vertical-framework";
@@ -75,9 +76,10 @@ export async function nextCounter(c: Tx, orgId: string, name: string): Promise<n
 export const clinicDay = async (x: Ctx, iso: string = x.now): Promise<string> => localDate(iso, (await x.cfg()).timezone);
 /** A Postgres `date` arrives as local midnight; read the calendar day back in local time so it never shifts with the server's time zone. */
 export const dateOnly = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** The patient must exist. Returns the latest date of birth consistent with the recorded one, which is what an age limit is checked against. */
 export async function patientDob(c: Tx, orgId: string, ref: string): Promise<string> {
   const r = await row(c, "patients", orgId, ref).catch(() => { throw notFound(`patient ${ref}`); });
-  return dateOnly(r.dob as Date);
+  return latestDob(dateOnly(r.dob as Date), r.dob_precision as DobPrecision);
 }
 
 /**
@@ -154,7 +156,7 @@ export function makeOp(d: Deps) {
         if (!spec.perm.some((q) => (q === "@KIORLY_ADMIN" ? p.role === "KIORLY_ADMIN" : q === "@PATIENT" ? p.role === "PATIENT" && typeof p.patientRef === "string" && p.patientRef.length > 0 : p.role !== "PATIENT" && p.permissions.includes(q)))) throw new DomainError("FORBIDDEN", `missing ${spec.perm.join(" or ")}`);
         // OB-30: a lapsed licence in the practice's register restricts only this dentist's clinical writes (safety control, never a flag; ADR-025)
         if (spec.write && !spec.admin && p.role === "STAFF" && spec.perm.some((q) => CLINICAL_PERMS.has(q))) {
-          const st = clinicalStanding(await staffCredentials(c, orgId, p.userId), orgId, p.userId, d.now().slice(0, 10));
+          const st = clinicalStanding(await staffCredentials(c, orgId, p.userId), orgId, p.userId, localDate(d.now(), (await loadConfig(c, orgId)).timezone));
           if (st.state === "RESTRICTED") throw new GateError("CREDENTIAL_LAPSED", "your professional licence in this practice's register has lapsed: clinical work is restricted until a renewed licence is verified", { key: "credential", scope: "staff", reasons: st.reasons, lapsed: st.lapsed });
         }
         const hash = sha(spec.name + canonicalJson(i ?? null));

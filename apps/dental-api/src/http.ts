@@ -175,6 +175,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   const period = (query: URLSearchParams) => ({ ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) });
   r("/v1/fi/briefing", ({ p, query }) => app.fiBriefing(p, { cadence: query.get("cadence") ?? "daily", locale: query.get("locale") ?? "en" }));
   r("/v1/fi/command-center", ({ p, query }) => app.fiCommandCenter(p, { ...period(query), locale: query.get("locale") ?? "en" }));
+  r("/v1/fi/command-center/rows", ({ p, query }) => app.fiCommandCenterRows(p, { ...period(query), locale: query.get("locale") ?? "en", list: query.get("list"), id: query.get("id"), offset: query.get("offset"), limit: query.get("limit") }));
   w("/v1/fi/detect", ({ p, body, key }) => app.fiDetect(p, body, key));
   r("/v1/fi/actions", ({ p }) => app.fiActions(p, {}));
   r("/v1/fi/actions/:id/events", ({ p, params }) => app.fiActionEvents(p, { actionId: params[0]! }));

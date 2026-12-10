@@ -202,3 +202,39 @@ test("three months of a six-chair practice: every injected problem is found, a c
   const rush = await Promise.all(Array.from({ length: 8 }, (_, i) => w.call(adm(CLEAN), "POST", "/v1/appointments", { appointmentId: `rush${i}`, patientRef: "pt1", chairId: "chair1", dentistId: `other-${i}`, start: "2027-04-07T08:00:00.000Z", end: "2027-04-07T08:30:00.000Z", reason: "same slot" })));
   assert.equal(rush.filter((r) => r.status === 200).length, 1, JSON.stringify(rush.map((r) => r.status)));
 });
+
+test("a long list is paged with its true total; the figure above it still counts every record", async () => {
+  const T = await buildSite(w, { label: "page", flags: [...ALL_FLAGS, "dental.financial_intelligence"] }); at("2027-03-31T12:00:00.000Z");
+  await w.db.system((c) => c.query(`insert into invoices(org_id,id,number,patient_ref,invoice,status) select $1,'p'||g,'INV-'||g,'pt1',
+    jsonb_build_object('id','p'||g,'number','INV-'||g,'patientRef','pt1','status','ISSUED','currency','EGP','issuedAt','2027-03-10T10:00:00.000Z',
+      'lines',jsonb_build_array(jsonb_build_object('id','L1','code','KD-EXAM','qty',1,'unitMinor',30000,'discountMinor',0)),'receipts','[]'::jsonb),'ISSUED' from generate_series(1,120) g`, [T.orgId]));
+  const range = "from=2027-03-01&to=2027-03-31";
+  const d = await call(adm(T), "GET", `/v1/fi/command-center?${range}`); const booked = fi(d, "FI.REV.BOOKED");
+  assert.deepEqual([booked.valueMinor, booked.sources.length, booked.sourceCount], [120 * 30000, 50, 120]);
+  const rest = await call(adm(T), "GET", `/v1/fi/command-center/rows?${range}&list=sources&id=FI.REV.BOOKED&offset=50&limit=200`);
+  assert.deepEqual([rest.total, rest.rows.length, rest.nextOffset], [120, 70, null]);
+  assert.equal(new Set([...booked.sources, ...rest.rows].map((r: any) => r.sourceId)).size, 120, "no record twice, none missing");
+  assert.equal(d.totals.needsAttention, d.sections.needsAttention.length + Math.max(0, d.totals.needsAttention - 50));
+  assert.equal((await w.call(adm(T), "GET", `/v1/fi/command-center/rows?${range}&list=sources&id=NOPE`)).status, 404);
+  assert.equal((await w.call(adm(T), "GET", `/v1/fi/command-center/rows?${range}&list=other`)).status, 400);
+  assert.equal((await w.call(who.viewer(T.orgId), "GET", `/v1/fi/command-center/rows?${range}&list=needsAttention`)).status, 403);
+});
+
+test("a date of birth known only by year, or only as an estimated age, is stored as such: never matched as exact, and a possible minor is protected", async () => {
+  const T = await buildSite(w, { label: "dob" }); at("2027-03-20T10:00:00.000Z");
+  const reg = (ref: string, body: object, name: string) => call(adm(T), "POST", "/v1/patients", { patientRef: ref, profile: { fullName: name, locale: "en", messagingOptIn: false }, ...body });
+  await reg("y1", { dob: "2006-05-17", dobPrecision: "YEAR" }, "Salma Nabil Farid"); // 21 by the stored date, possibly still 20
+  const y = await call(adm(T), "GET", "/v1/patients/y1"); assert.deepEqual([y.dob, y.dobPrecision, y.age, y.youngestAge], ["2006-01-01", "YEAR", 21, 20]);
+  await reg("e1", { estimatedAge: 40 }, "Hany Wagdy Samir");
+  const e = await call(adm(T), "GET", "/v1/patients/e1"); assert.deepEqual([e.dob, e.dobPrecision, e.age, e.youngestAge], ["1987-03-20", "ESTIMATED", 40, 39]);
+  const twin = await reg("y2", { dob: "2006-01-01" }, "Salma Nabil Farid"); assert.deepEqual(twin.possibleDuplicates.filter((m: any) => m.outcome === "VERIFIED_EXISTING"), [], "a placeholder day is not a confirmed match");
+  const bad = await w.call(adm(T), "POST", "/v1/patients", { patientRef: "x1", estimatedAge: 200 }); assert.equal(bad.status, 400);
+  const exact = await call(adm(T), "GET", "/v1/patients/y2"); assert.equal(exact.youngestAge, undefined);
+});
+
+test("licence, equipment and booking dates are the clinic's, after local midnight too", async () => {
+  const T = await buildSite(w, { label: "days" }); at("2027-03-21T22:30:00.000Z"); // 22 March, 00:30 in Cairo
+  const s = await call(adm(T), "GET", "/v1/credentials/standing/dr1"); assert.equal(s.on, "2027-03-22");
+  const slots = (await call(adm(T), "GET", "/v1/booking/slots?serviceRef=dental_consultation&date=2027-03-23")).slots;
+  assert.ok(slots.length > 0 && slots.every((x: any) => localDate(x.startsAt, "Africa/Cairo") === "2027-03-23"), "only that clinic day's slots");
+});

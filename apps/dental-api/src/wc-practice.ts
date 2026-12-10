@@ -5,12 +5,12 @@ import { dataProtection, feedback, followupReminders, insuranceCore, inventoryCo
 import { signSurveyToken, templateKeyFor } from "@kiorex/contracts";
 import { bookAppointment, ageYearsAt } from "@kiorly/dental-domain";
 import type { Invoice } from "@kiorly/dental-domain";
-import { arr, bad, ident, isoDate, num, obj, oneOf, patientDob, str } from "./core.ts";
+import { clinicDay, arr, bad, ident, isoDate, num, obj, oneOf, patientDob, str } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { vr, view } from "./vrecords.ts";
 import { dentalComms } from "./comms.ts";
 import { emitVertical } from "./vevents.ts";
-import { addDays, bound, localDate } from "./clinic-time.ts";
+import { periodBounds, addDays, bound, localDate } from "./clinic-time.ts";
 
 /** Wave 2 practice rows built on KVF 1.4.0 and @kiorex/engines 0.12.0 (no shared logic is re-implemented here; this file gates, persists and maps). */
 const FD = ["dental.front_desk", "dental.admin"]; const BILL = ["dental.billing.manage", "dental.admin"];
@@ -36,12 +36,12 @@ export function practiceWcApi(d: Deps, op: Op) {
     if (!x.flags.has("dental.online_booking")) throw new DomainError("FEATURE_DISABLED", "dental.online_booking is off");
     const dur = BOOKABLE[i.serviceRef]; if (!dur) throw bad("unknown service"); const cfg = await x.cfg(); if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date ?? "")) throw bad("date is YYYY-MM-DD");
     const rule = { serviceRef: i.serviceRef, durationMinutes: dur, timeZone: cfg.timezone, bufferMinutes: cfg.chairTurnoverMinutes, stepMinutes: 15, hours: EG_WEEK.map((weekday) => ({ weekday, from: hhmm(cfg.dayStartHour), to: hhmm(cfg.dayEndHour === 24 ? 0 : cfg.dayEndHour) })) };
-    const from = `${i.date}T00:00:00.000Z`, to = new Date(Date.parse(from) + 2 * 86_400_000).toISOString(); const holds = await holdsOf(x); const out: (Interval & { chairId: string })[] = [];
+    const { start: from, end: to } = periodBounds(i.date, i.date, cfg.timezone); const holds = await holdsOf(x); const out: (Interval & { chairId: string })[] = [];
     for (const c of (await x.c.query("select id from chairs where org_id=$1 and status='ACTIVE' order by label", [x.orgId])).rows) {
       const busy = [...await busyOf(x, c.id, from, to), ...holds.filter((h) => h.resourceRef === c.id && h.holdExpiresAt > x.now)];
       for (const s of freeSlots(rule, { from, to, now: x.now, busy })) out.push({ ...s, chairId: c.id });
     }
-    return { serviceRef: i.serviceRef, durationMinutes: dur, slots: out.filter((s) => s.startsAt < new Date(Date.parse(from) + 86_400_000 + 12 * 3_600_000).toISOString()).sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.chairId.localeCompare(b.chairId)).slice(0, 200) };
+    return { serviceRef: i.serviceRef, durationMinutes: dur, slots: out.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.chairId.localeCompare(b.chairId)).slice(0, 200) };
   });
   const hold = op({ name: "booking-hold", perm: ["dental.front_desk", "dental.patient_service"], write: true, flag: "dental.online_booking", entity: "booking-hold" }, async (x, i: Rec) => {
     const serviceRef = oneOf(i.serviceRef, "serviceRef", Object.keys(BOOKABLE)); const startsAt = isoDate(i.startsAt, "startsAt"); const endsAt = new Date(Date.parse(startsAt) + BOOKABLE[serviceRef]! * 60_000).toISOString(); const chairId = ident(i.chairId, "chairId");
@@ -71,7 +71,7 @@ export function practiceWcApi(d: Deps, op: Op) {
     await patientDob(x.c, x.orgId, e.patientRef); e.contactConsent = (await x.c.query("select (profile->>'messagingOptIn')::boolean ok from patients where org_id=$1 and patient_ref=$2", [x.orgId, e.patientRef])).rows[0]?.ok === true; return view(await vr.put(x, "waitlist", e.entryId, e, { state: "WAITING", patientRef: e.patientRef }));
   });
   const waitOffer = op({ name: "waitlist-offer", perm: FD, write: true, flag: "dental.waitlist", entity: "waitlist" }, async (x, i: Rec) => {
-    const slot = { startsAt: isoDate(i.startsAt, "startsAt"), endsAt: isoDate(i.endsAt, "endsAt"), serviceRef: oneOf(i.serviceRef, "serviceRef", Object.keys(BOOKABLE)), ...(i.chairId ? { resourceRef: ident(i.chairId, "chairId") } : {}), weekday: new Date(i.startsAt).getUTCDay() };
+    const slot = { startsAt: isoDate(i.startsAt, "startsAt"), endsAt: isoDate(i.endsAt, "endsAt"), serviceRef: oneOf(i.serviceRef, "serviceRef", Object.keys(BOOKABLE)), ...(i.chairId ? { resourceRef: ident(i.chairId, "chairId") } : {}), weekday: new Date(await clinicDay(x, isoDate(i.startsAt, "startsAt"))).getUTCDay() };
     const entries = (await vr.list(x.c, x.orgId, "waitlist", { state: "WAITING" })).map((r) => r.data as WaitlistEntry);
     const optIn = new Set((await x.c.query("select patient_ref from patients where org_id=$1 and (profile->>'messagingOptIn')::boolean", [x.orgId])).rows.map((r) => r.patient_ref));
     const c = candidatesFor(entries.map((e) => ({ ...e, contactConsent: optIn.has(e.patientRef) })), slot);
@@ -99,7 +99,7 @@ export function practiceWcApi(d: Deps, op: Op) {
     const t = (await vr.get(x.c, x.orgId, "form_template", ident(i.templateId, "templateId"))).data as FormTemplate; const patientRef = ident(i.patientRef, "patientRef"); const dob = await patientDob(x.c, x.orgId, patientRef);
     if (x.p.role === "SERVICE" && x.p.via !== "KIOREX_VERTICAL" && !(await x.c.query("select 1 from patient_links where org_id=$1 and patient_ref=$2 and kiorex_user_ref=$3 and revoked_at is null", [x.orgId, patientRef, ident(i.kiorexUserRef, "kiorexUserRef")])).rowCount) throw new DomainError("NOT_LINKED", "not linked");
     const prev = (await x.c.query("select data from vertical_records where org_id=$1 and kind='form_submission' and patient_ref=$2 and data->>'templateRef'=$3 order by created_at desc limit 1", [x.orgId, patientRef, t.templateRef])).rows[0]?.data as FormSubmission | undefined;
-    const s = submitForm(t, { submissionId: ident(i.submissionId, "submissionId"), patientRef, channel: x.p.role === "SERVICE" ? "PATIENT_APP" : oneOf(i.channel ?? "STAFF", "channel", ["STAFF", "KIOSK"]), answers: checkAnswers(t, obj(i.answers, "answers")), at: x.now, patientIsMinor: ageYearsAt(dob, x.now) < (await x.cfg()).minorAgeYears, ...(prev ? { previous: prev } : {}), ...(i.signature ? { signature: { by: oneOf(i.signature.by ?? "PATIENT", "signature.by", ["PATIENT", "GUARDIAN"]), signerName: str(i.signature.signerName, "signerName", 120), data: str(i.signature.data, "signature.data", 200_000), ...(i.signature.guardianRef ? { guardianRef: ident(i.signature.guardianRef, "guardianRef") } : {}) } } : {}) });
+    const s = submitForm(t, { submissionId: ident(i.submissionId, "submissionId"), patientRef, channel: x.p.role === "SERVICE" ? "PATIENT_APP" : oneOf(i.channel ?? "STAFF", "channel", ["STAFF", "KIOSK"]), answers: checkAnswers(t, obj(i.answers, "answers")), at: x.now, patientIsMinor: ageYearsAt(dob, await clinicDay(x)) < (await x.cfg()).minorAgeYears, ...(prev ? { previous: prev } : {}), ...(i.signature ? { signature: { by: oneOf(i.signature.by ?? "PATIENT", "signature.by", ["PATIENT", "GUARDIAN"]), signerName: str(i.signature.signerName, "signerName", 120), data: str(i.signature.data, "signature.data", 200_000), ...(i.signature.guardianRef ? { guardianRef: ident(i.signature.guardianRef, "guardianRef") } : {}) } } : {}) });
     await vr.put(x, "form_submission", s.submissionId, s, { patientRef, state: "SUBMITTED" });
     await emitVertical(x, "FormSubmitted", { submissionId: s.submissionId, templateRef: s.templateRef, templateVersion: s.templateVersion, kind: t.kind, channel: s.channel, patientRef, answersSha256: s.answersSha256, submittedAt: s.submittedAt }, s.submissionId); return { id: s.submissionId, answersSha256: s.answersSha256, changes: diffAnswers(prev?.answers, s.answers) };
   });
@@ -114,7 +114,7 @@ export function practiceWcApi(d: Deps, op: Op) {
   });
   const instalStatus = op({ name: "instalment-status", perm: ["dental.billing.view"] }, async (x, i: { invoiceId: string }) => {
     const p = await vr.get(x.c, x.orgId, "instalment_plan", i.invoiceId); const inv = (await x.c.query("select invoice from invoices where org_id=$1 and id=$2", [x.orgId, i.invoiceId])).rows[0].invoice as Invoice;
-    const paid = inv.receipts.reduce((a, r) => a + (r.kind === "PAYMENT" ? r.amountMinor : -r.amountMinor), 0); return { invoiceId: i.invoiceId, ...instalmentStatus(p.data, paid, x.now.slice(0, 10)), note: "A schedule only: nothing is charged automatically." };
+    const paid = inv.receipts.reduce((a, r) => a + (r.kind === "PAYMENT" ? r.amountMinor : -r.amountMinor), 0); return { invoiceId: i.invoiceId, ...instalmentStatus(p.data, paid, await clinicDay(x)), note: "A schedule only: nothing is charged automatically." };
   });
 
   // ------------------------------------------------------------------ S06 insurance (engines insuranceCore): eligibility MANUAL or MOCK, pre-authorisation, patient share
@@ -222,15 +222,15 @@ export function practiceWcApi(d: Deps, op: Op) {
     for (const c of cmds) { const a = c.args; if (c.cmd === "define") inv.defineItem(a); else if (c.cmd === "receive") inv.receive(a); else if (c.cmd === "consume") inv.consume(a); else if (c.cmd === "adjust") inv.adjust(a); else if (c.cmd === "state") inv.setLotState(a.orgRef, a.lotId, a.state); else if (c.cmd === "kit") inv.consumeKit(a.kit, a.c); }
     return inv;
   }
-  const invCmd = (name: string, cmd: string, build: (x: Ctx, i: Rec) => Rec) => op({ name, perm: ["dental.admin", "dental.assist", "dental.sterilization.manage"], write: true, flag: "dental.inventory", entity: "inventory" }, async (x, i: Rec) => {
-    await x.c.query("select pg_advisory_xact_lock(hashtext($1))", [`inventory:${x.orgId}`]); const inv = await inventory(x); const args = build(x, i);
+  const invCmd = (name: string, cmd: string, build: (x: Ctx, i: Rec, today: string) => Rec) => op({ name, perm: ["dental.admin", "dental.assist", "dental.sterilization.manage"], write: true, flag: "dental.inventory", entity: "inventory" }, async (x, i: Rec) => {
+    await x.c.query("select pg_advisory_xact_lock(hashtext($1))", [`inventory:${x.orgId}`]); const inv = await inventory(x); const args = build(x, i, await clinicDay(x));
     try { if (cmd === "define") inv.defineItem(args as inventoryCore.StockItem); else if (cmd === "receive") inv.receive(args as Parameters<inventoryCore.Inventory["receive"]>[0]); else if (cmd === "consume") inv.consume(args as Parameters<inventoryCore.Inventory["consume"]>[0]); else if (cmd === "adjust") inv.adjust(args as Parameters<inventoryCore.Inventory["adjust"]>[0]); else if (cmd === "state") inv.setLotState(x.orgId, args.lotId, args.state); }
     catch (e) { if (e instanceof inventoryCore.InventoryError) throw new DomainError(e.code, e.message); throw e; }
     await vr.put(x, "inventory_cmd", `${Date.now().toString(36)}-${x.key}`.slice(0, 80), { cmd, args }); return { id: x.key, ok: true };
   });
   const invDefine = invCmd("inventory-define", "define", (x, i) => ({ sku: ident(i.sku, "sku"), orgRef: x.orgId, name: str(i.name, "name", 120), unit: str(i.unit ?? "unit", "unit", 20), tracksLots: i.tracksLots !== false, tracksExpiry: i.tracksExpiry !== false, min: num(i.min ?? 0, "min"), max: num(i.max ?? 0, "max"), ...(i.supplierRef ? { supplierRef: str(i.supplierRef, "supplierRef", 80) } : {}) }));
   const invReceive = invCmd("inventory-receive", "receive", (x, i) => ({ orgRef: x.orgId, sku: ident(i.sku, "sku"), locationRef: ident(i.locationRef ?? "main", "locationRef"), qty: num(i.qty, "qty"), ...(i.lotNo ? { lotNo: str(i.lotNo, "lotNo", 40) } : {}), ...(i.expiresOn ? { expiresOn: str(i.expiresOn, "expiresOn", 10) } : {}), at: x.now, byRef: x.p.userId, idempotencyKey: x.key, lotId: ident(i.lotId, "lotId") }));
-  const invConsume = invCmd("inventory-consume", "consume", (x, i) => ({ orgRef: x.orgId, sku: ident(i.sku, "sku"), locationRef: ident(i.locationRef ?? "main", "locationRef"), qty: num(i.qty, "qty"), on: x.now.slice(0, 10), at: x.now, byRef: x.p.userId, idempotencyKey: x.key, ...(i.procedureRef ? { procedureRef: str(i.procedureRef, "procedureRef", 40) } : {}) }));
+  const invConsume = invCmd("inventory-consume", "consume", (x, i, today) => ({ orgRef: x.orgId, sku: ident(i.sku, "sku"), locationRef: ident(i.locationRef ?? "main", "locationRef"), qty: num(i.qty, "qty"), on: today, at: x.now, byRef: x.p.userId, idempotencyKey: x.key, ...(i.procedureRef ? { procedureRef: str(i.procedureRef, "procedureRef", 40) } : {}) }));
   const invAdjust = invCmd("inventory-adjust", "adjust", (x, i) => ({ orgRef: x.orgId, lotId: ident(i.lotId, "lotId"), delta: num(i.delta, "delta"), reason: str(i.reason, "reason", 200), at: x.now, byRef: x.p.userId, idempotencyKey: x.key }));
   // ------------------------------------------------------------------ E27 purchase orders from the reorder list (engines procurement + makerChecker)
   /** The PO in the engine's shape plus Dental's supplier; amounts integer minor units. Open = DRAFT or APPROVED (not yet received). */
@@ -238,7 +238,7 @@ export function practiceWcApi(d: Deps, op: Op) {
   const poFromReorder = op({ name: "purchase-order-draft", perm: ["dental.admin"], write: true, flag: "dental.inventory", entity: "purchase-order" }, async (x, i: Rec) => {
     const id = ident(i.poId, "poId"); const supplierRef = str(i.supplierRef, "supplierRef", 80); const prices = obj(i.prices, "prices");
     for (const v of Object.values(prices)) if (!Number.isSafeInteger(v) || (v as number) < 0) throw bad("prices are whole minor units (0 or more)");
-    const inv = await inventory(x); const due = inv.reorderSuggestions(x.orgId, x.now.slice(0, 10)).filter((r) => r.qty > 0);
+    const inv = await inventory(x); const due = inv.reorderSuggestions(x.orgId, await clinicDay(x)).filter((r) => r.qty > 0);
     if (!due.length) throw new DomainError("NOTHING_TO_ORDER", "nothing is below its reorder level");
     const missing = due.filter((r) => prices[r.sku] === undefined).map((r) => r.sku); if (missing.length) throw new DomainError("PRICE_MISSING", `a unit price is needed for ${missing.join(", ")}`);
     const open = (await x.c.query("select data from vertical_records where org_id=$1 and kind='purchase_order' and state in ('DRAFT','APPROVED')", [x.orgId])).rows.flatMap((r) => (r.data.lines as procurement.Line[]).map((l) => l.sku));
@@ -275,15 +275,15 @@ export function practiceWcApi(d: Deps, op: Op) {
   });
   const poList = op({ name: "purchase-order-list", perm: ["dental.view"] }, async (x) => ({ orders: (await vr.list(x.c, x.orgId, "purchase_order")).map(poView) }));
   const invView = op({ name: "inventory-view", perm: ["dental.view"] }, async (x) => {
-    const inv = await inventory(x); const on = x.now.slice(0, 10); const skus = (await x.c.query("select data from vertical_records where org_id=$1 and kind='inventory_cmd' and data->>'cmd'='define'", [x.orgId])).rows.map((r) => r.data.args);
+    const inv = await inventory(x); const on = await clinicDay(x); const skus = (await x.c.query("select data from vertical_records where org_id=$1 and kind='inventory_cmd' and data->>'cmd'='define'", [x.orgId])).rows.map((r) => r.data.args);
     return { items: skus.map((s) => ({ sku: s.sku, name: s.name, unit: s.unit, onHand: inv.onHand(x.orgId, s.sku), min: s.min, max: s.max })), nearExpiry: inv.nearExpiry(x.orgId, on, 30), reorder: inv.reorderSuggestions(x.orgId, on), usage: inv.usageByProcedure(x.orgId, new Date(Date.parse(x.now) - 30 * 86_400_000).toISOString(), x.now) };
   });
 
   // ------------------------------------------------------------------ S11 equipment maintenance and downtime (KVF assets); open downtime on a chair blocks booking and calendar moves
   const EQ = { perm: ["dental.admin"], write: true as const, flag: "dental.equipment", entity: "equipment" };
   const eqRegister = op({ name: "equipment-register", ...EQ }, async (x, i: Rec) => { const e: Equipment = { assetRef: ident(i.assetRef, "assetRef"), orgRef: x.orgId, branchRef: ident(i.branchRef ?? "main", "branchRef"), name: str(i.name, "name", 120), category: str(i.category, "category", 40), resourceRefs: arr<string>(i.resourceRefs ?? [], "resourceRefs"), schedules: arr(i.schedules ?? [], "schedules") }; return view(await vr.put(x, "equipment_asset", e.assetRef, e, { state: "ACTIVE" })); });
-  const eqDone = op({ name: "equipment-maintenance-done", ...EQ }, async (x, i: Rec) => { const r = await vr.get(x.c, x.orgId, "equipment_asset", ident(i.assetRef, "assetRef"), true); return view(await vr.update(x, "equipment_asset", r.id, recordMaintenance(r.data, oneOf(i.kind, "kind", ["SERVICE", "CALIBRATION", "SAFETY_TEST", "QA"]), str(i.doneOn, "doneOn", 10), x.now.slice(0, 10)))); });
-  const eqDue = op({ name: "equipment-due", perm: ["dental.view"] }, async (x) => ({ items: (await vr.list(x.c, x.orgId, "equipment_asset")).map((r) => ({ assetRef: r.id, name: r.data.name, due: maintenanceDue(r.data as Equipment, x.now.slice(0, 10)) })) }));
+  const eqDone = op({ name: "equipment-maintenance-done", ...EQ }, async (x, i: Rec) => { const r = await vr.get(x.c, x.orgId, "equipment_asset", ident(i.assetRef, "assetRef"), true); return view(await vr.update(x, "equipment_asset", r.id, recordMaintenance(r.data, oneOf(i.kind, "kind", ["SERVICE", "CALIBRATION", "SAFETY_TEST", "QA"]), str(i.doneOn, "doneOn", 10), await clinicDay(x)))); });
+  const eqDue = op({ name: "equipment-due", perm: ["dental.view"] }, async (x) => { const today = await clinicDay(x); return { items: (await vr.list(x.c, x.orgId, "equipment_asset")).map((r) => ({ assetRef: r.id, name: r.data.name, due: maintenanceDue(r.data as Equipment, today) })) }; });
   const downOpen = op({ name: "downtime-open", ...EQ }, async (x, i: Rec) => { const existing = (await vr.list(x.c, x.orgId, "downtime")).map((r) => r.data as Downtime & { resourceRef: string }); const dt = openDowntime({ downtimeId: ident(i.downtimeId, "downtimeId"), assetRef: ident(i.resourceRef, "resourceRef"), startsAt: i.startsAt ? isoDate(i.startsAt, "startsAt") : x.now, reason: str(i.reason, "reason", 200), recordedBy: x.p.userId }, existing); return view(await vr.put(x, "downtime", dt.downtimeId, { ...dt, resourceRef: dt.assetRef }, { state: "OPEN" })); });
   const downClose = op({ name: "downtime-close", ...EQ }, async (x, i: Rec) => { const r = await vr.get(x.c, x.orgId, "downtime", ident(i.downtimeId, "downtimeId"), true); const dt = closeDowntime(r.data, i.endsAt ? isoDate(i.endsAt, "endsAt") : x.now); return view(await vr.update(x, "downtime", r.id, { ...dt, resourceRef: r.data.resourceRef }, { state: "CLOSED" })); });
 
@@ -321,7 +321,8 @@ export function practiceWcApi(d: Deps, op: Op) {
   const retention = op({ name: "retention-review", perm: ["dental.admin"] }, async (x) => {
     const rules = (await x.c.query("select value from config where org_id=$1 and key='retention_rules' order by version desc limit 1", [x.orgId])).rows[0]?.value ?? [];
     const patients = (await x.c.query("select patient_ref, created_at from patients where org_id=$1 limit 500", [x.orgId])).rows;
-    const d = patients.map((p) => ({ patientRef: p.patient_ref, ...dataProtection.retentionDecision({ recordType: "DENTAL_RECORD", recordId: p.patient_ref, subjectRef: p.patient_ref, orgRef: x.orgId, market: "EG", createdOn: (p.created_at as Date).toISOString().slice(0, 10), lastActivityOn: (p.created_at as Date).toISOString().slice(0, 10) }, rules, [], x.now.slice(0, 10)) }));
+    const today = await clinicDay(x); const { timezone: tz } = await x.cfg();
+    const d = patients.map((p) => ({ patientRef: p.patient_ref, ...dataProtection.retentionDecision({ recordType: "DENTAL_RECORD", recordId: p.patient_ref, subjectRef: p.patient_ref, orgRef: x.orgId, market: "EG", createdOn: localDate((p.created_at as Date).toISOString(), tz), lastActivityOn: localDate((p.created_at as Date).toISOString(), tz) }, rules, [], today) }));
     return { counselPeriodsConfigured: rules.length > 0, decisions: d, note: "Without counsel-approved periods every record is retained; nothing is deleted by this review." };
   });
 

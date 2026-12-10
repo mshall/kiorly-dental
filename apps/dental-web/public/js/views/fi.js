@@ -18,14 +18,27 @@ export async function fiSection(host, range) {
   const cur = d.scope.currency; const s = d.sections; const may = app.can("dental.admin") || app.can("dental.billing.manage");
   const again = () => { host.replaceChildren(); return fiSection(host, range); };
   const amount = (v) => (v === null ? t("fi.na") : money(v, cur));
-  const sources = (title, refs) => modal({ title, wide: true, body: table([{ label: t("cc.source"), render: (r) => r.sourceType }, { label: t("cc.record"), render: (r) => r.sourceId }], refs, { caption: title, emptyNode: empty(t("cc.noRows")) }), actions: (close) => [h("button", { class: "btn", onClick: () => close() }, t("close"))] });
+  const rowsOf = (list, id, offset) => get(`/v1/fi/command-center/rows${qs({ ...range, locale: lang(), list, id, offset })}`);
+  /** The answer carries the first page of each list and its total; "show more" reads the next page. */
+  const more = (shown, total, load) => {
+    if (total <= shown) return null;
+    const label = () => `${t("fi.showMore")} (${digits(shown)} / ${digits(total)})`;
+    const b = h("button", { class: "btn ghost sm noprint", onClick: async () => { b.disabled = true; try { const r = await load(shown); shown += r.rows.length; total = r.total; if (r.nextOffset === null) b.remove(); else { b.textContent = label(); b.disabled = false; } } catch (e) { b.disabled = false; toast(e.friendly, "bad"); } } }, label());
+    return b;
+  };
+  const sources = (title, refs, total, list, id) => {
+    const tbl = (items) => table([{ label: t("cc.source"), render: (r) => r.sourceType }, { label: t("cc.record"), render: (r) => r.sourceId }], items, { caption: title, emptyNode: empty(t("cc.noRows")) });
+    const all = [...refs]; const host2 = h("div", {}, tbl(all));
+    const next = more(refs.length, total, async (offset) => { const r = await rowsOf(list, id, offset); all.push(...r.rows); host2.replaceChildren(tbl(all)); return r; });
+    modal({ title, wide: true, body: h("div", { class: "stack" }, host2, next), actions: (close) => [h("button", { class: "btn", onClick: () => close() }, t("close"))] });
+  };
   const metric = (m) => card(m.label, h("p", { class: "kc-stat kc-stat--dense" }, amount(m.valueMinor)),
     m.status === "OK" ? h("div", { class: "row" }, badge(m.nature === "ACTUAL" ? t("cc.actual") : t("cc.estimate"), m.nature === "ACTUAL" ? "ok" : "warn"), m.completenessBps < 10000 && m.status === "OK" ? badge(t("fi.partial", { pct: Math.floor(m.completenessBps / 100) }), "warn") : null) : null,
     sub(m.formula), sub(`${t("cc.basis")}: ${m.basis} · ${digits(m.from)} → ${digits(m.to)}${m.freshAsOf ? ` · ${t("cc.asOf")} ${dOnly(m.freshAsOf)}` : ""}`),
-    m.sources.length ? h("button", { class: "btn ghost sm", onClick: () => sources(m.label, m.sources) }, `${t("cc.rows")} (${digits(m.sources.length)})`, h("span", { class: "sr-only" }, ` ${m.label}`)) : null);
+    m.sources.length ? h("button", { class: "btn ghost sm", onClick: () => sources(m.label, m.sources, m.sourceCount, "sources", m.id) }, `${t("cc.rows")} (${digits(m.sourceCount)})`, h("span", { class: "sr-only" }, ` ${m.label}`)) : null);
   const finding = (f) => card(f.title[lang()] ?? f.title.en, h("div", { class: "row" }, badge(f.severity, f.severity === "P1" ? "warn" : ""), f.impact ? badge(`${f.impact.kind === "ESTIMATED" ? t("cc.estimate") : t("fi.exposure")}: ${money(f.impact.amountMinor, cur)}`, "") : null),
     list(f.facts), h("h3", {}, t("fi.causes")), list(f.possibleCauses), h("h3", {}, t("fi.recommended")), list(f.recommendedActions),
-    h("button", { class: "btn ghost sm", onClick: () => sources(f.title[lang()] ?? f.title.en, f.evidence) }, t("fi.evidence"), h("span", { class: "sr-only" }, ` ${f.facts[0] ?? ""}`)));
+    h("button", { class: "btn ghost sm", onClick: () => sources(f.title[lang()] ?? f.title.en, f.evidence, f.evidenceCount, "evidence", f.dedupeKey) }, t("fi.evidence"), h("span", { class: "sr-only" }, ` ${f.facts[0] ?? ""}`)));
 
   async function run(a, type) {
     const command = { type };
@@ -43,17 +56,25 @@ export async function fiSection(host, range) {
     { label: t("status"), render: (a) => badge(t(`fi.state.${a.status}`), a.status === "VERIFIED" ? "ok" : "") },
     { label: "", render: (a) => h("div", { class: "row" }, may && (FLOW[a.status] ?? []).map((type) => h("button", { class: "btn ghost sm", onClick: () => run(a, type) }, t(`fi.do.${type}`), h("span", { class: "sr-only" }, ` ${a.facts[0] ?? a.ruleId}`)))) }],
     s.actions, { caption: t("fi.actions"), emptyNode: empty(t("ac.none"), t("fi.noneHint")) });
-  const findingList = (items) => (items.length ? h("ul", {}, items.map((f) => h("li", {}, `${f.title[lang()] ?? f.title.en}${f.impact ? ` · ${money(f.impact.amountMinor, cur)}` : ""}`))) : sub(t("fi.noneFound")));
+  const line = (f) => h("li", {}, `${f.title[lang()] ?? f.title.en}${f.impact ? ` · ${money(f.impact.amountMinor, cur)}` : ""}`);
+  const findingList = (name) => {
+    if (!s[name].length) return sub(t("fi.noneFound"));
+    const ul = h("ul", {}, s[name].map(line));
+    return h("div", { class: "stack" }, ul, more(s[name].length, d.totals[name], async (offset) => { const r = await rowsOf(name, "", offset); ul.append(...r.rows.map(line)); return r; }));
+  };
+  const attention = h("div", { class: "kc-board" }, s.needsAttention.map(finding));
   host.replaceChildren(
     h("h2", {}, t("fi.title")), h("p", { class: "muted" }, t("fi.hint")),
     h("div", { class: "kc-board" }, s.howIsBusiness.map(metric)),
     h("div", { class: "kc-board" },
       card(t("fi.changed"), list(s.whatChanged.map((c) => `${c.label}: ${c.comparable && c.deltaMinor !== null ? `${c.deltaMinor > 0 ? "+" : ""}${money(c.deltaMinor, cur)}` : t("fi.na")}`))),
-      card(t("fi.moneyLost"), findingList(s.moneyLost)), card(t("fi.waste"), findingList(s.waste)),
+      card(t("fi.moneyLost"), findingList("moneyLost")), card(t("fi.waste"), findingList("waste")),
       card(t("fi.value"), h("p", {}, `${t("fi.openEstimated")}: ${money(s.valueDelivered.openEstimatedMinor, cur)}`), h("p", {}, `${t("fi.verified")}: ${money(s.valueDelivered.verifiedRealisedMinor, cur)}`))),
     h("div", { class: "row between" }, h("h2", {}, t("fi.attention")), may ? h("button", { class: "btn noprint", onClick: async () => { try { await post("/v1/fi/detect", { ...range }, { key: uid("fi") }); await again(); } catch (e) { toast(e.friendly, "bad"); } } }, t("fi.record")) : null),
-    s.needsAttention.length ? h("div", { class: "kc-board" }, s.needsAttention.map(finding)) : sub(t("fi.noneFound")),
+    s.needsAttention.length ? attention : sub(t("fi.noneFound")),
+    more(s.needsAttention.length, d.totals.needsAttention, async (offset) => { const r = await rowsOf("needsAttention", "", offset); attention.append(...r.rows.map(finding)); enhanceCards(host); return r; }),
     d.notChecked.length ? banner(`${t("fi.notChecked")}: ${d.notChecked.map((r) => t(`fi.rule.${r}`)).join("، ")}`, "info") : null,
-    h("h2", {}, t("fi.actions")), actions);
+    h("h2", {}, t("fi.actions")), actions,
+    d.totals.actions > s.actions.length ? sub(`${t("fi.openFirst")} (${digits(s.actions.length)} / ${digits(d.totals.actions)})`) : null);
   enhanceCards(host);
 }

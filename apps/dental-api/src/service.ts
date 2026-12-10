@@ -1,7 +1,7 @@
 import { DomainError } from "@kiorly/vertical-framework";
 import { patientPlanView, openRecall } from "@kiorly/dental-domain";
 import type { PriceList, TreatmentPlan, Appointment } from "@kiorly/dental-domain";
-import { GateError, clinicDay, ident, str } from "./core.ts";
+import { dateOnly, GateError, clinicDay, ident, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 
 /**
@@ -23,7 +23,7 @@ export function serviceApi(op: Op) {
     const prices: PriceList = fee ?? { currency: (await x.cfg()).currency, pricesMinor: {} };
     const plans = (await x.c.query("select plan from plans where org_id=$1 and patient_ref=$2 and clinical_state in ('PRESENTED','ACCEPTED','IN_PROGRESS','COMPLETED') order by created_at desc limit 5", [x.orgId, ref])).rows.map((r) => patientPlanView(r.plan as TreatmentPlan, prices));
     const appts = (await x.c.query("select appointment from appointments where org_id=$1 and patient_ref=$2 and state in ('BOOKED','CONFIRMED') and starts_at >= $3 order by starts_at limit 5", [x.orgId, ref, x.now])).rows.map((r) => { const a = r.appointment as Appointment; return { id: a.id, start: a.start, end: a.end, state: a.state.state, reason: a.reason }; });
-    const recalls = (await x.c.query("select id, kind, due_on from recalls where org_id=$1 and patient_ref=$2 and state in ('DUE','CONTACTED') order by due_on limit 3", [x.orgId, ref])).rows.map((r) => ({ id: r.id, kind: r.kind, dueOn: (r.due_on as Date).toISOString().slice(0, 10) }));
+    const recalls = (await x.c.query("select id, kind, due_on from recalls where org_id=$1 and patient_ref=$2 and state in ('DUE','CONTACTED') order by due_on limit 3", [x.orgId, ref])).rows.map((r) => ({ id: r.id, kind: r.kind, dueOn: dateOnly(r.due_on as Date) }));
     return { id: `home:${ref}`, clinic: { id: x.org.id, name: x.org.name }, plans, appointments: appts, recalls };
   });
   /** A patient asks for a visit: the front desk sees it in the recall list and books. Nothing is booked by the app itself. */

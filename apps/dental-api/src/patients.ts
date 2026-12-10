@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { DomainError } from "@kiorly/vertical-framework";
-import { alertsOf, ageYearsAt, validateProfile } from "@kiorly/dental-domain";
-import type { PatientProfile } from "@kiorly/dental-domain";
-import { GateError, bad, checkRev, dateOnly, effectiveFlags, ident, isoDate, notFound, obj, oneOf, row, str } from "./core.ts";
+import { DOB_PRECISIONS, alertsOf, ageYearsAt, dobFromAge, latestDob, storedDob, validateProfile } from "@kiorly/dental-domain";
+import type { DobPrecision, PatientProfile } from "@kiorly/dental-domain";
+import { clinicDay, GateError, bad, checkRev, dateOnly, effectiveFlags, ident, isoDate, notFound, obj, oneOf, row, str } from "./core.ts";
 import { DEFAULT_ONBOARDING_POLICIES, assessCompleteness, hasArabicLetters } from "@kiorex/patient-identity";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { identity } from "./identity.ts";
@@ -16,16 +16,23 @@ const cleanProfile = (v: unknown): PatientProfile => {
   const issues = validateProfile(p); if (issues.length) throw new DomainError("PROFILE_INVALID", issues.join("; "));
   return p;
 };
-export const patientView = (r: Rec, now: string) => {
-  const dob = dateOnly(r.dob as Date); const profile = (r.profile ?? undefined) as PatientProfile | undefined;
-  return { id: r.patient_ref, patientRef: r.patient_ref, dob, age: ageYearsAt(dob, now), ...(profile ? { profile } : {}), alerts: alertsOf(profile), rev: r.profile_rv, ...(r.registration ? { registration: r.registration as Rec } : {}) };
+/** `today` is the clinic's day. `youngestAge` is stated only when the date of birth is not exact. */
+export const patientView = (r: Rec, today: string) => {
+  const dob = dateOnly(r.dob as Date); const precision = r.dob_precision as DobPrecision; const profile = (r.profile ?? undefined) as PatientProfile | undefined;
+  return { id: r.patient_ref, patientRef: r.patient_ref, dob, dobPrecision: precision, age: Math.max(0, ageYearsAt(dob, today)), ...(precision === "DAY" ? {} : { youngestAge: Math.max(0, ageYearsAt(latestDob(dob, precision), today)) }), ...(profile ? { profile } : {}), alerts: alertsOf(profile), rev: r.profile_rv, ...(r.registration ? { registration: r.registration as Rec } : {}) };
 };
 
 export function patientsApi(op: Op, d: Deps) {
   const ident_ = identity(d);
   const registerPatient = op({ name: "register-patient", perm: FD, write: true, entity: "patient" }, async (x, i: Rec) => {
-    const ref = ident(i.patientRef, "patientRef"); const dob = isoDate(i.dob, "dob").slice(0, 10);
-    if (Date.parse(dob) > Date.parse(x.now)) throw bad("date of birth is in the future");
+    const ref = ident(i.patientRef, "patientRef"); const today = await clinicDay(x);
+    // an exact date, a month, a year, or only an estimated age: what is known is stored with how precisely it is known, never as if it were exact
+    const estimated = (i.dob === undefined || i.dob === "") && i.estimatedAge !== undefined;
+    const precision: DobPrecision = estimated ? "ESTIMATED" : i.dobPrecision === undefined ? "DAY" : oneOf(i.dobPrecision, "dobPrecision", DOB_PRECISIONS);
+    if (estimated && !(Number.isInteger(i.estimatedAge) && i.estimatedAge >= 0 && i.estimatedAge <= 120)) throw bad("estimatedAge is a whole number of years from 0 to 120");
+    if (!estimated && precision === "ESTIMATED") throw bad("an estimated date of birth is given as estimatedAge");
+    const dob = estimated ? dobFromAge(i.estimatedAge as number, today) : storedDob(isoDate(i.dob, "dob").slice(0, 10), precision);
+    if (dob > today) throw bad("date of birth is in the future");
     // two desks registering the same person at once must see each other's record, so the duplicate warning is not lost to timing
     await x.c.query("select pg_advisory_xact_lock(hashtext($1))", [`register:${x.orgId}`]);
     const idn = ident_.prepare(i); const profile = i.profile ? { ...cleanProfile(i.profile), ...(idn.masked ? { nationalIdMasked: idn.masked } : {}) } : (idn.masked ? { nationalIdMasked: idn.masked } : null);
@@ -42,9 +49,9 @@ export function patientsApi(op: Op, d: Deps) {
       if (a.blocking) throw new GateError("REGISTRATION_INCOMPLETE", `registration needs: ${a.missingRequired.join(", ")}`, { key: "registration", scope: "patient", reasons: a.missingRequired });
       completeness = { workflow, level: a.level, provisional: a.provisional, missing: a.missingRequired };
     }
-    const possibleDuplicates = await ident_.duplicates(x.c, x.orgId, { ref, ...(i.profile?.fullName ? { name: String(i.profile.fullName) } : {}), dob, phone: idn.phone, toks: idn.toks }); // E10: warn, never merge
+    const possibleDuplicates = await ident_.duplicates(x.c, x.orgId, { ref, ...(i.profile?.fullName ? { name: String(i.profile.fullName) } : {}), dob, exactDob: precision === "DAY", phone: idn.phone, toks: idn.toks }); // E10: warn, never merge
     const registration = completeness ? { ...completeness, policy: "dental", at: x.now, source: "STAFF_DESK" } : null;
-    await x.c.query("insert into patients(org_id,patient_ref,dob,profile,registration) values($1,$2,$3,$4,$5)", [x.orgId, ref, dob, profile ? JSON.stringify(profile) : null, registration ? JSON.stringify(registration) : null]);
+    await x.c.query("insert into patients(org_id,patient_ref,dob,dob_precision,profile,registration) values($1,$2,$3,$6,$4,$5)", [x.orgId, ref, dob, profile ? JSON.stringify(profile) : null, registration ? JSON.stringify(registration) : null, precision]);
     await ident_.saveTokens(x.c, x.orgId, ref, idn.toks);
     // ADR-110 evaluate-only after local registration (canonical flag_state + flagGate; launch-locked OFF by default → no-op; never sends).
     try {
@@ -79,19 +86,20 @@ export function patientsApi(op: Op, d: Deps) {
     }
     await x.c.query("update patients set profile=$3, registration=$4, profile_rv=profile_rv+1 where org_id=$1 and patient_ref=$2", [x.orgId, ref, JSON.stringify(next), registration ? JSON.stringify(registration) : null]);
     const toks = ident_.tokens({ phone: next.phone ?? null }); await x.c.query("delete from patient_identity_tokens where org_id=$1 and patient_ref=$2 and purpose='mobile'", [x.orgId, ref]); await ident_.saveTokens(x.c, x.orgId, ref, toks); // E10: phone token follows the profile
-    return { ...patientView(await row(x.c, "patients", x.orgId, ref), x.now) };
+    return { ...patientView(await row(x.c, "patients", x.orgId, ref), await clinicDay(x)) };
   });
-  const getPatient = op({ name: "get-patient", perm: ["dental.view"], audit: true, entity: "patient" }, async (x, i: { patientRef: string }) => patientView(await row(x.c, "patients", x.orgId, i.patientRef), x.now));
+  const getPatient = op({ name: "get-patient", perm: ["dental.view"], audit: true, entity: "patient" }, async (x, i: { patientRef: string }) => patientView(await row(x.c, "patients", x.orgId, i.patientRef), await clinicDay(x)));
   const searchPatients = op({ name: "search-patients", perm: ["dental.view"] }, async (x, i: { q?: string; limit?: number }) => {
     const q = (i.q ?? "").trim().slice(0, 60); const lim = Math.min(Math.max(Number(i.limit) || 30, 1), 100);
     const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
     const rows = (await x.c.query("select * from patients where org_id=$1 and ($2='' or patient_ref ilike $3 or profile->>'fullName' ilike $3 or profile->>'phone' ilike $3) order by coalesce(profile->>'fullName', patient_ref) limit $4", [x.orgId, q, like, lim])).rows;
-    return { patients: rows.map((r) => { const v = patientView(r as Rec, x.now); return { patientRef: v.patientRef, dob: v.dob, age: v.age, fullName: v.profile?.fullName ?? null, alerts: v.alerts.filter((a) => a.kind === "ALLERGY").length }; }) };
+    const today = await clinicDay(x);
+    return { patients: rows.map((r) => { const v = patientView(r as Rec, today); return { patientRef: v.patientRef, dob: v.dob, dobPrecision: v.dobPrecision, age: v.age, fullName: v.profile?.fullName ?? null, alerts: v.alerts.filter((a) => a.kind === "ALLERGY").length }; }) };
   });
 
   /** One round trip for the chart header: alerts, last examinations, plans, next visits, recalls and the balance. Ids and states only; no free text. */
   const summary = op({ name: "patient-summary", perm: ["dental.view"], audit: true, entity: "patient" }, async (x, i: { patientRef: string }) => {
-    const ref = i.patientRef; const p = patientView(await row(x.c, "patients", x.orgId, ref), x.now);
+    const ref = i.patientRef; const p = patientView(await row(x.c, "patients", x.orgId, ref), await clinicDay(x));
     const q = async (sql: string) => (await x.c.query(sql, [x.orgId, ref])).rows as Rec[];
     const [exam] = await q("select id, version, status, dentition from exams where org_id=$1 and patient_ref=$2 order by version desc limit 1");
     const [perio] = await q("select id, version, status from perio_charts where org_id=$1 and patient_ref=$2 order by version desc limit 1");

@@ -37,12 +37,12 @@ export function identity(d: Deps) {
     for (const t of toks) await c.query("insert into patient_identity_tokens(org_id,patient_ref,purpose,token) values($1,$2,$3,$4) on conflict (org_id,patient_ref,purpose) do update set token=excluded.token", [orgId, ref, t.purpose, t.token]);
   }
   /** Likely duplicates in this practice: candidates share a token or the date of birth; the shared matcher ranks them. Never merges. */
-  async function duplicates(c: Tx, orgId: string, q: { ref: string; name?: string; dob: string; phone?: string | null; toks: { purpose: string; token: string }[] }) {
+  async function duplicates(c: Tx, orgId: string, q: { ref: string; name?: string; dob: string; exactDob: boolean; phone?: string | null; toks: { purpose: string; token: string }[] }) {
     const nidTok = q.toks.find((t) => t.purpose === "nid")?.token ?? null;
-    const rows = (await c.query(`select p.patient_ref, to_char(p.dob,'YYYY-MM-DD') dob, p.profile, (select token from patient_identity_tokens t where t.org_id=p.org_id and t.patient_ref=p.patient_ref and t.purpose='nid') nid
-      from patients p where p.org_id=$1 and p.patient_ref<>$2 and (p.dob=$3::date or exists (select 1 from patient_identity_tokens t where t.org_id=p.org_id and t.patient_ref=p.patient_ref and t.token = any($4))) limit 200`, [orgId, q.ref, q.dob, q.toks.map((t) => t.token)])).rows;
-    const cands = rows.map((r) => record({ ref: r.patient_ref, name: r.profile?.fullName, dob: String(r.dob), /* read as text: a Date would shift a day in the host time zone */ phone: r.profile?.phone ?? null, nidToken: r.nid }));
-    return rankCandidates(record({ ref: q.ref, ...(q.name ? { name: q.name } : {}), dob: q.dob, phone: q.phone ?? null, nidToken: nidTok }), cands)
+    const rows = (await c.query(`select p.patient_ref, case when p.dob_precision='DAY' then to_char(p.dob,'YYYY-MM-DD') end dob, p.profile, (select token from patient_identity_tokens t where t.org_id=p.org_id and t.patient_ref=p.patient_ref and t.purpose='nid') nid
+      from patients p where p.org_id=$1 and p.patient_ref<>$2 and ((p.dob=$3::date and p.dob_precision='DAY') or exists (select 1 from patient_identity_tokens t where t.org_id=p.org_id and t.patient_ref=p.patient_ref and t.token = any($4))) limit 200`, [orgId, q.ref, q.exactDob ? q.dob : null, q.toks.map((t) => t.token)])).rows;
+    const cands = rows.map((r) => record({ ref: r.patient_ref, name: r.profile?.fullName, ...(r.dob ? { dob: String(r.dob) } : {}), /* read as text: a Date would shift a day in the host time zone; a date that is not exact is never matched on */ phone: r.profile?.phone ?? null, nidToken: r.nid }));
+    return rankCandidates(record({ ref: q.ref, ...(q.name ? { name: q.name } : {}), ...(q.exactDob ? { dob: q.dob } : {}), phone: q.phone ?? null, nidToken: nidTok }), cands)
       .filter((m) => m.outcome === "VERIFIED_EXISTING" || m.outcome === "POSSIBLE_MATCH" || m.outcome === "CONFLICT")
       .map((m) => ({ patientRef: m.candidateId, outcome: m.outcome, score: Math.round(m.score * 100) / 100 })).slice(0, 5);
   }

@@ -2,7 +2,7 @@ import { DomainError, applyEvent } from "@kiorly/vertical-framework";
 import { acceptPlan, appointmentMachine, caseAcceptance, checkMove, checkRxTemplate, compareOptions, consentSupports, draftPlan, draftRx, labReadiness, signConsent, splitStatement, unscheduled, visitColour, OPTION_LABELS, STARTER_RX_TEMPLATES, ageYearsAt } from "@kiorly/dental-domain";
 import type { Appointment, ConsentRecord, ConsentTemplate, PriceList, RxTemplateItem, TreatmentPlan } from "@kiorly/dental-domain";
 import { emit } from "./outbox.ts";
-import { arr, bad, checkRev, ident, isoDate, num, obj, oneOf, patientDob, row, str , assertChartRead } from "./core.ts";
+import { clinicDay, arr, bad, checkRev, ident, isoDate, num, obj, oneOf, patientDob, row, str , assertChartRead } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { vr, view } from "./vrecords.ts";
 import { addDays, dayBounds, localDate } from "./clinic-time.ts";
@@ -178,7 +178,7 @@ export function clinicalWcApi(op: Op) {
     if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorex_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
     const pr = await row(x.c, "plans", x.orgId, ident(i.planId, "planId"), true); const plan = pr.plan as TreatmentPlan;
     if (plan.patientRef !== ref) throw new DomainError("NOT_FOUND", "plan"); if (plan.clinical.state !== "PRESENTED") throw new DomainError("INVALID_TRANSITION", "only a presented plan is accepted");
-    const minor = ageYearsAt(await patientDob(x.c, x.orgId, ref), x.now) < (await x.cfg()).minorAgeYears; if (minor) throw new DomainError("GUARDIAN_REQUIRED", "a minor's plan is accepted at the clinic with a guardian");
+    const minor = ageYearsAt(await patientDob(x.c, x.orgId, ref), await clinicDay(x)) < (await x.cfg()).minorAgeYears; if (minor) throw new DomainError("GUARDIAN_REQUIRED", "a minor's plan is accepted at the clinic with a guardian");
     const tr = (await x.c.query("select template from consent_templates where org_id=$1 and status='APPROVED' and kind in ('TREATMENT_PLAN','GENERAL_TREATMENT') order by case kind when 'TREATMENT_PLAN' then 0 else 1 end limit 1", [x.orgId])).rows[0];
     if (!tr) throw new DomainError("TEMPLATE_NOT_APPROVED", "no consent form approved by legal review");
     const t = tr.template as ConsentTemplate; const cid = `app-${x.key}`.slice(0, 80);

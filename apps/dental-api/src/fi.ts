@@ -6,6 +6,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import { bad, clinicDay, dateOnly, ident, notFound, obj, oneOf, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { OPEN_WEEKDAYS, needsLabCost, parsePeriod } from "./command-center.ts";
+import { PAGE, ROW_LISTS, firstPage, rows } from "./fi-page.ts";
 import { addDays, localDate, openDayCount, periodBounds } from "./clinic-time.ts";
 
 /**
@@ -147,9 +148,16 @@ export function financialIntelligenceApi(op: Op) {
   const viewer = (x: Ctx) => ({ orgRef: x.orgId, permissions: fiPermissions(x.p.permissions) });
   const scopeOf = async (x: Ctx, i: Rec) => { const p = parsePeriod(await clinicDay(x), i.from as string | undefined, i.to as string | undefined); return { orgRef: x.orgId, currency: (await x.cfg()).currency, ...p }; };
 
+  const centerOf = async (x: Ctx, i: Rec) => fiCommandCenter.buildCommandCenter(dentalFiAdapter(x), viewer(x), await scopeOf(x, i), i.locale === "ar" ? "ar" : "en", detectorThresholds(await x.cfg()));
   const commandCenter = op({ name: "fi-command-center", perm: FLAG_PERM, audit: true, snapshot: true, entity: "financial-intelligence" }, async (x, i: Rec) => {
-    gate(x); const locale = i.locale === "ar" ? "ar" : "en";
-    return { asOf: x.now, ...(await fiCommandCenter.buildCommandCenter(dentalFiAdapter(x), viewer(x), await scopeOf(x, i), locale, detectorThresholds(await x.cfg()))) };
+    gate(x); return { asOf: x.now, ...firstPage(await centerOf(x, i)) };
+  });
+  /** The rest of a list the command center cut to its first page, read from the records as they are now (`asOf` says when). */
+  const centerRows = op({ name: "fi-command-center-rows", perm: FLAG_PERM, audit: true, snapshot: true, entity: "financial-intelligence" }, async (x, i: Rec) => {
+    gate(x); const list = oneOf(i.list, "list", ROW_LISTS); const int = (v: unknown, name: string, d: number, max: number) => { if (v === undefined || v === null) return d; const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > max) throw bad(`${name} is a whole number from 0 to ${max}`); return n; };
+    const page = rows(await centerOf(x, i), list, String(i.id ?? ""), int(i.offset, "offset", 0, 10_000_000), int(i.limit, "limit", PAGE.sources, 500) || PAGE.sources);
+    if (!page) throw notFound(list === "sources" ? "metric" : "finding");
+    return { asOf: x.now, ...page };
   });
   /** The product's detection job, run on demand (Dental has no scheduler): idempotent per finding; overdue actions are escalated once a day. */
   const detect = op({ name: "fi-detect", perm: ["dental.admin", "dental.billing.manage"], write: true, entity: "financial-intelligence" }, async (x, i: Rec) => {
@@ -196,6 +204,6 @@ export function financialIntelligenceApi(op: Op) {
     const b = fiBriefing.buildBriefing({ cadence, locale, scope, metrics: metricsEngine.computeMetrics(scope, data.facts, data.coverage), findings: found.findings.map((q) => (locale === "ar" ? { ...q, ...q.ar } : q)), actions: await adapter.actions(scope) });
     return { ...b, sending: { available: false, reason: "TEMPLATE_NOT_REGISTERED" } };
   });
-  return { fiBriefing: briefing, fiCommandCenter: commandCenter, fiDetect: detect, fiActions: actions, fiActionEvents: events, fiActionCommand: command };
+  return { fiBriefing: briefing, fiCommandCenter: commandCenter, fiCommandCenterRows: centerRows, fiDetect: detect, fiActions: actions, fiActionEvents: events, fiActionCommand: command };
 }
 const minor = (v: unknown, name: string) => { if (!Number.isSafeInteger(v) || (v as number) < 0) throw bad(`${name} is a whole number of minor units`); return v as number; };

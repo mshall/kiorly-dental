@@ -1,15 +1,14 @@
-import { consentSupports, acceptPlan, completeSession, draftPlan, estimatePlan, imagingAvailableFor, itemInsuranceEvent, itemPaymentEvent, planEvent, planStatus, recordItemConsent, setItemStatus } from "@kiorly/dental-domain";
+import { ageYearsAt, consentSupports, acceptPlan, completeSession, draftPlan, estimatePlan, imagingAvailableFor, itemInsuranceEvent, itemPaymentEvent, planEvent, planStatus, recordItemConsent, setItemStatus } from "@kiorly/dental-domain";
 import type { ConsentRecord, DentalExam, InsuranceEvent, LinkedStudy, PaymentEvent, PriceList, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
 import type { ApplyOptions } from "@kiorly/vertical-framework";
 import { emit } from "./outbox.ts";
 import { enforceSafety } from "./safety.ts";
-import { arr, bad, checkRev, ident, notFound, obj, oneOf, patientDob, row, str } from "./core.ts";
+import { clinicDay, arr, bad, checkRev, ident, notFound, obj, oneOf, patientDob, row, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 
 const view = (r: Rec) => ({ id: r.id, rev: r.rv, plan: r.plan as TreatmentPlan });
 const opts = (x: Ctx, suffix = ""): ApplyOptions => ({ key: `${x.key}${suffix}`, actor: x.p.userId, at: x.now });
-const ageYears = (dob: string, now: string) => { const d = new Date(dob), n = new Date(now); let a = n.getUTCFullYear() - d.getUTCFullYear(); if (n.getUTCMonth() < d.getUTCMonth() || (n.getUTCMonth() === d.getUTCMonth() && n.getUTCDate() < d.getUTCDate())) a--; return a; };
 
 export async function studiesFor(x: Ctx, patientRef: string): Promise<LinkedStudy[]> {
   return (await x.c.query("select study_uid, modality, taken_at, teeth, accession from imaging_studies where org_id=$1 and patient_ref=$2", [x.orgId, patientRef])).rows
@@ -52,7 +51,7 @@ export function plansApi(op: Op) {
     const r = await mutate(x, i, async (p) => {
       // Minor status is derived from the registered date of birth and the configured age, never taken from the request.
       await requireConsent(x, ident(i.consentRef ?? "", "consentRef"), p.patientRef, { planId: p.id });
-      const minor = ageYears(await patientDob(x.c, x.orgId, p.patientRef), x.now) < (await x.cfg()).minorAgeYears;
+      const minor = ageYearsAt(await patientDob(x.c, x.orgId, p.patientRef), await clinicDay(x)) < (await x.cfg()).minorAgeYears;
       return acceptPlan(p, { by: oneOf(i.by, "by", ["PATIENT", "GUARDIAN"]), ...(i.guardianRef ? { guardianRef: ident(i.guardianRef, "guardianRef") } : {}), consentRef: ident(i.consentRef ?? "", "consentRef"), patientIsMinor: minor }, opts(x));
     });
     const a = r.after;

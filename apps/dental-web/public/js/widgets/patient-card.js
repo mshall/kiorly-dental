@@ -34,7 +34,7 @@ export function PatientCard({ onChanged, chairs }) {
     const noAllergy = p.alerts.some((al) => al.kind === "ALLERGY") ? null : h("p", { class: "muted small" }, t("cc2.noAllergyRecord"));
     const next = s.upcoming.find((u) => u.id !== a.id && u.start > a.start);
     const who = h("div", { class: "pt-who" }, h("span", { class: "pt-initials", "aria-hidden": "true" }, (p.profile?.fullName ?? p.patientRef).trim().slice(0, 1)),
-      h("div", {}, h("h3", {}, p.profile?.fullName ?? p.patientRef), h("div", { class: "muted small" }, `${p.patientRef} · ${digits(p.age)} ${t("patient.years")}`)),
+      h("div", {}, h("h3", {}, p.profile?.fullName ?? p.patientRef), h("div", { class: "muted small" }, `${p.patientRef} · ${p.dobPrecision === "DAY" ? "" : "≈ "}${digits(p.age)} ${t("patient.years")}`)),
       h("div", { class: "pt-next" }, h("span", { class: "muted small" }, t("cc2.nextVisit")), h("b", {}, next ? `${dOnly(next.start)} · ${tOnly(next.start)}` : t("cc2.none"))));
     // this visit's items; without a linked plan, the live plan of the patient
     const live = plans.filter((x) => !["CANCELLED", "SUPERSEDED", "DECLINED"].includes(x.plan.clinical.state));

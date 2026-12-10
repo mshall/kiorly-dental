@@ -22,6 +22,22 @@ export function alertsOf(p: PatientProfile | undefined): { kind: "ALLERGY" | "CO
   return [...(p.allergies ?? []).map((text) => ({ kind: "ALLERGY" as const, text })), ...(p.anticoagulant ? [{ kind: "ANTICOAGULANT" as const, text: "anticoagulant" }] : []), ...(p.pregnant ? [{ kind: "PREGNANCY" as const, text: "pregnant" }] : []),
     ...(p.conditions ?? []).map((text) => ({ kind: "CONDITION" as const, text })), ...(p.medications ?? []).map((text) => ({ kind: "MEDICATION" as const, text }))];
 }
+export const DOB_PRECISIONS = ["DAY", "MONTH", "YEAR", "ESTIMATED"] as const;
+export type DobPrecision = (typeof DOB_PRECISIONS)[number];
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** What is stored when only the month or the year is known: its first day, always read together with the precision. */
+export const storedDob = (dob: string, precision: DobPrecision): string => (precision === "MONTH" ? `${dob.slice(0, 7)}-01` : precision === "YEAR" ? `${dob.slice(0, 4)}-01-01` : dob);
+/** An estimated age in whole years, kept as the date that many years before the day it was estimated. */
+export const dobFromAge = (years: number, today: string): string => `${Number(today.slice(0, 4)) - years}-${today.slice(5, 7)}-${today.slice(5, 7) === "02" && today.slice(8, 10) === "29" ? "28" : today.slice(8, 10)}`;
+/** The latest date of birth consistent with what is known: age limits that protect a minor are checked against it. An estimate allows one year younger. */
+export function latestDob(dob: string, precision: DobPrecision): string {
+  const y = Number(dob.slice(0, 4)), m = Number(dob.slice(5, 7));
+  if (precision === "MONTH") return `${dob.slice(0, 7)}-${pad2(new Date(Date.UTC(y, m, 0)).getUTCDate())}`;
+  if (precision === "YEAR") return `${y}-12-31`;
+  if (precision === "ESTIMATED") return `${y + 1}-${dob.slice(5, 7) === "02" ? "02-28" : dob.slice(5, 10)}`;
+  return dob;
+}
+
 export function ageYearsAt(dob: string, now: string): number {
   const d = new Date(dob), n = new Date(now); let a = n.getUTCFullYear() - d.getUTCFullYear();
   if (n.getUTCMonth() < d.getUTCMonth() || (n.getUTCMonth() === d.getUTCMonth() && n.getUTCDate() < d.getUTCDate())) a--;

@@ -8,7 +8,7 @@ import { isControlled } from "@kiorex/erx-core"; // E16 shared rule, injected in
 import { emit } from "./outbox.ts";
 import { enforceSafety } from "./safety.ts";
 import { requireCredential } from "./charts.ts";
-import { arr, bad, checkRev, ident, notFound, obj, oneOf, patientDob, row, str } from "./core.ts";
+import { clinicDay, arr, bad, checkRev, ident, notFound, obj, oneOf, patientDob, row, str } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 
 const ok = (x: Ctx, suffix = "") => ({ key: `${x.key}${suffix}`, actor: x.p.userId, at: x.now });
@@ -82,7 +82,7 @@ export function recordsApi(d: Deps, op: Op, scanUpload: (orgId: string, subjectI
   const csSign = op({ name: "sign-consent", perm: ["dental.front_desk", "dental.treat", "dental.plan"], write: true, entity: "consent" }, async (x, i: Rec) => {
     const id = ident(i.consentId, "consentId"); const patientRef = ident(i.patientRef, "patientRef"); const dob = await patientDob(x.c, x.orgId, patientRef);
     const t = (await row(x.c, "consent_templates", x.orgId, ident(i.templateId, "templateId"))).template as ConsentTemplate;
-    const c = signConsent(t, { id, patientRef, patientIsMinor: ageYearsAt(dob, x.now) < (await x.cfg()).minorAgeYears, by: oneOf(i.by, "by", ["PATIENT", "GUARDIAN"]), signerName: str(i.signerName, "signerName", 120), ...(i.guardianRef ? { guardianRef: ident(i.guardianRef, "guardianRef") } : {}),
+    const c = signConsent(t, { id, patientRef, patientIsMinor: ageYearsAt(dob, await clinicDay(x)) < (await x.cfg()).minorAgeYears, by: oneOf(i.by, "by", ["PATIENT", "GUARDIAN"]), signerName: str(i.signerName, "signerName", 120), ...(i.guardianRef ? { guardianRef: ident(i.guardianRef, "guardianRef") } : {}),
       method: oneOf(i.method ?? "TYPED", "method", ["TYPED", "DRAWN"]), signature: str(i.signature, "signature", 200_000), locale: i.locale === "en" ? "en" : "ar", ...(i.witness ? { witness: str(i.witness, "witness", 120) } : {}), at: x.now,
       ...(i.planId ? { planId: ident(i.planId, "planId") } : {}), ...(i.itemId ? { itemId: ident(i.itemId, "itemId") } : {}), teeth: checkTeeth(i.teeth ?? []) });
     await x.c.query("insert into consents(org_id,id,patient_ref,template_id,kind,consent) values($1,$2,$3,$4,$5,$6)", [x.orgId, id, patientRef, t.id, t.kind, JSON.stringify(c)]);
@@ -212,7 +212,7 @@ export function recordsApi(d: Deps, op: Op, scanUpload: (orgId: string, subjectI
   const pedi = op({ name: "record-pediatric-visit", ...SP }, async (x, i: Rec) => {
     const id = ident(i.recordId, "recordId"); const patientRef = ident(i.patientRef, "patientRef"); const dob = await patientDob(x.c, x.orgId, patientRef);
     const v = obj(i.visit, "visit") as unknown as PediatricVisit; const issues = validatePediatricVisit(v); if (issues.length) throw new DomainError("PEDIATRIC_INVALID", issues.join("; "));
-    if (!isMinor(dob, x.now, (await x.cfg()).minorAgeYears)) throw bad("the patient is not a minor under the configured age");
+    if (!isMinor(dob, await clinicDay(x), (await x.cfg()).minorAgeYears)) throw bad("the patient is not a minor under the configured age");
     if (!v.guardianPresent || !v.guardianRef) throw new DomainError("GUARDIAN_REQUIRED", "a pediatric visit records the guardian who attended");
     await spSave(x, id, patientRef, "PEDIATRIC", null, v); return spView(await spGet(x, id, "PEDIATRIC"));
   });

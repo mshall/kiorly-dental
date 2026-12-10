@@ -1,7 +1,7 @@
 import { ageYearsAt, buildQuotation, quotedPlanDigest } from "@kiorly/dental-domain";
 import type { PriceList, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
-import { bad, clinicDay, checkRev, dateOnly, ident, notFound, obj, oneOf, row, str } from "./core.ts";
+import { patientDob, bad, clinicDay, checkRev, dateOnly, ident, notFound, obj, oneOf, row, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { addDays } from "./clinic-time.ts";
 
@@ -49,8 +49,7 @@ export function quotationsApi(op: Op) {
       if (["CANCELLED", "SUPERSEDED", "DECLINED"].includes(plan.clinical.state)) throw new DomainError("QUOTE_PLAN_CLOSED", `the plan is ${plan.clinical.state}`);
     }
     if (decision !== "WITHDRAW") {
-      const dob = (await x.c.query("select dob from patients where org_id=$1 and patient_ref=$2", [x.orgId, r.patient_ref])).rows[0].dob as Date;
-      const minor = ageYearsAt(dateOnly(dob), x.now) < (await x.cfg()).minorAgeYears;
+      const minor = ageYearsAt(await patientDob(x.c, x.orgId, r.patient_ref), await today(x)) < (await x.cfg()).minorAgeYears;
       const by = oneOf(i.by, "by", ["PATIENT", "GUARDIAN"]);
       if (minor && by !== "GUARDIAN") throw new DomainError("GUARDIAN_REQUIRED", "a guardian decides the money arrangement for a minor");
       record = { ...record, signerName: str(i.signerName, "signerName", 120), signedBy: by };

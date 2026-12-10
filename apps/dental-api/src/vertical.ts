@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { localDate } from "./clinic-time.ts";
 import { verifyKiorlyRequest } from "@kiorex/contracts";
 import { DomainError, canonicalJson, depositFor, handleVerticalRequest } from "@kiorly/vertical-framework";
 import type { DepositPolicy, FormDue, FormTemplate, Hold, Service, Slot, VerticalPorts, VerticalRequest } from "@kiorly/vertical-framework";
@@ -69,7 +70,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
     const view = planView(plan, await priceList(x.c, x.orgId), await wordingOf(x.c, x.orgId));
     if (Number(i.planVersion) !== plan.version || i.estimateSha256 !== view.estimateSha256) throw new DomainError("PLAN_CHANGED", "the plan or estimate changed since the patient read it");
     const t = await wordingOf(x.c, x.orgId); if (!t || t.status !== "APPROVED") throw new DomainError("TEMPLATE_NOT_APPROVED", "no acceptance wording approved by legal review");
-    if (ageYearsAt(await patientDob(x.c, x.orgId, plan.patientRef), x.now) < (await x.cfg()).minorAgeYears) throw new DomainError("GUARDIAN_REQUIRED", "a minor's plan is accepted at the clinic with a guardian");
+    if (ageYearsAt(await patientDob(x.c, x.orgId, plan.patientRef), localDate(x.now, (await x.cfg()).timezone)) < (await x.cfg()).minorAgeYears) throw new DomainError("GUARDIAN_REQUIRED", "a minor's plan is accepted at the clinic with a guardian");
     const cid = `kxv-${plan.id}-v${plan.version}`.slice(0, 80);
     const c = signConsent(t, { id: cid, patientRef: plan.patientRef, patientIsMinor: false, by: "PATIENT", signerName: "Patient (Kiorex app, verified account)", method: "TYPED", signature: `kiorex-app:${String(i.acceptedAt)}:${view.estimateSha256}`, locale: "ar", at: x.now, planId: plan.id });
     await x.c.query("insert into consents(org_id,id,patient_ref,template_id,kind,consent) values($1,$2,$3,$4,$5,$6) on conflict do nothing", [x.orgId, cid, plan.patientRef, t.id, t.kind, JSON.stringify({ ...c, channel: "PATIENT_APP", estimateSha256: view.estimateSha256 })]);
@@ -110,7 +111,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
     async slots(orgRef, q, caller) {
       if (!BOOKABLE[q.serviceRef]) throw new DomainError("NOT_FOUND", "service");
       const p = svc(orgRef, caller.clientKey); const seenStart = new Set<string>(); const out: Slot[] = [];
-      for (let t = Date.parse(q.from.slice(0, 10)) - 86_400_000; t < Date.parse(q.to); t += 86_400_000) {
+      for (let t = Date.parse(q.from.slice(0, 10)) - 86_400_000; t < Date.parse(q.to) + 86_400_000; t += 86_400_000) {
         const r = await px.bookingSlots(p, { serviceRef: q.serviceRef, date: new Date(t).toISOString().slice(0, 10) });
         for (const s of r.slots) if (s.startsAt >= q.from && s.endsAt <= q.to && !seenStart.has(s.startsAt)) { seenStart.add(s.startsAt); out.push({ startsAt: s.startsAt, endsAt: s.endsAt }); }
       }

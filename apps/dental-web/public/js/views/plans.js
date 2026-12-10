@@ -9,7 +9,7 @@ import { downloadPdf } from "../pdf.js";
 const ST = (s) => stateBadge(s);
 /** Treatment planning: phases, items on teeth and surfaces, sessions, dependencies, estimate from the organisation's fee schedule, presentation, consent and acceptance. Payment and insurance never gate clinical work. */
 export async function plansTab({ ref, patient, reload }) {
-  const { plans } = await get(`/v1/patients/${encodeURIComponent(ref)}/plans`); const cat = (await get("/v1/catalog/procedures")); const minor = patient.age < (app.cfg?.minorAgeYears ?? 21);
+  const { plans } = await get(`/v1/patients/${encodeURIComponent(ref)}/plans`); const cat = (await get("/v1/catalog/procedures")); const minor = (patient.youngestAge ?? patient.age) < (app.cfg?.minorAgeYears ?? 21);
   const proc = Object.fromEntries(cat.procedures.map((p) => [p.code, p])); const pname = (c) => (lang() === "ar" ? proc[c]?.nameAr : proc[c]?.nameEn) ?? c;
   const itemLabel = (i) => `${pname(i.procedureCode)}${i.tooth ? ` · ${toothLabel(app.cat, i.tooth, app.numbering)}` : ""}${i.surfaces?.length ? ` (${i.surfaces.join("")})` : ""}${i.quadrant ? ` · Q${digits(i.quadrant)}` : ""}${i.arch ? ` · ${t(`arch.${i.arch}`)}` : ""}`;
   const act = (fn) => async () => { try { await fn(); reload(); } catch (e) { toast(e.friendly, "bad"); } };

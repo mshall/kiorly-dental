@@ -1,6 +1,7 @@
 import { DomainError } from "@kiorly/vertical-framework";
+import { localDate } from "./clinic-time.ts";
 import { credentialExpiry } from "@kiorex/engines";
-import { effectiveFlags, ident, oneOf, str } from "./core.ts";
+import { loadConfig, clinicDay, effectiveFlags, ident, oneOf, str } from "./core.ts";
 import type { Deps, Op, Rec } from "./core.ts";
 import { clinicalStanding, emitCredentialStatus, staffCredentials } from "./credential-standing.ts";
 import { vr, view } from "./vrecords.ts";
@@ -28,7 +29,7 @@ export function staffWcApi(op: Op, d: Deps) {
     const cur = r.data as StaffCred;
     if (cur.enteredBy && cur.enteredBy === x.p.userId) throw new DomainError("FOUR_EYES_REQUIRED", "the person who entered a credential cannot verify it");
     if (cur.status !== "UNVERIFIED") throw new DomainError("INVALID_TRANSITION", `a ${cur.status} credential is not verified again`);
-    let c: StaffCred; try { c = { ...credentialExpiry.verify(cur, { verifierRef: x.p.userId, at: x.now, on: x.now.slice(0, 10) }), ...(cur.enteredBy ? { enteredBy: cur.enteredBy } : {}) }; } catch (e) { throw new DomainError("CREDENTIAL_NOT_VERIFIABLE", (e as Error).message); }
+    let c: StaffCred; try { c = { ...credentialExpiry.verify(cur, { verifierRef: x.p.userId, at: x.now, on: await clinicDay(x) }), ...(cur.enteredBy ? { enteredBy: cur.enteredBy } : {}) }; } catch (e) { throw new DomainError("CREDENTIAL_NOT_VERIFIABLE", (e as Error).message); }
     const out = { ...view(await vr.update(x, "credential", c.credentialId, c, { state: c.status })), number: masked(c).number };
     await emitCredentialStatus(x.c, x.orgId, x.flags, c, "VERIFIED", { at: x.now, actor: { type: "PRODUCT", ref: x.p.userId }, causationId: x.key, dedupe: `${c.credentialId}:VERIFIED:${x.now}` });
     return out;
@@ -44,17 +45,17 @@ export function staffWcApi(op: Op, d: Deps) {
   });
   /** A dentist's standing today: ALLOWED, NOT_RECORDED (no licence in the register yet: unchanged behaviour) or RESTRICTED with the lapsed licences. */
   const standing = op({ name: "credential-standing", perm: MANAGE }, async (x, i: Rec) => {
-    const staffRef = ident(i.staffRef, "staffRef"); return { staffRef, on: x.now.slice(0, 10), ...clinicalStanding(await staffCredentials(x.c, x.orgId, staffRef), x.orgId, staffRef, x.now.slice(0, 10)) };
+    const staffRef = ident(i.staffRef, "staffRef"); const on = await clinicDay(x); return { staffRef, on, ...clinicalStanding(await staffCredentials(x.c, x.orgId, staffRef), x.orgId, staffRef, on) };
   });
   const list = op({ name: "credential-list", perm: MANAGE }, async (x) => {
-    const on = x.now.slice(0, 10);
+    const on = await clinicDay(x);
     return { credentials: (await vr.list(x.c, x.orgId, "credential")).map((r) => { const c = r.data as credentialExpiry.Credential; return { ...masked(c), effectiveStatus: credentialExpiry.effectiveStatus(c, on) }; }) };
   });
   /** Due alerts for today (90, 60, 30, 7 days, expired), each with a dedupe key so a daily job raises it once. Recorded, not sent: messages go through the MessagingHub. */
   const alerts = op({ name: "credential-alerts", perm: MANAGE }, async (x) => {
     if (!x.flags.has("dental.credential_alerts")) throw new DomainError("FEATURE_DISABLED", "dental.credential_alerts is off");
     const creds = (await vr.list(x.c, x.orgId, "credential")).map((r) => r.data as credentialExpiry.Credential);
-    return { on: x.now.slice(0, 10), alerts: credentialExpiry.expiryAlerts(creds, x.orgId, x.now.slice(0, 10)), sent: false };
+    const on = await clinicDay(x); return { on, alerts: credentialExpiry.expiryAlerts(creds, x.orgId, on), sent: false };
   });
   /**
    * Daily: for each practice with dental.credential_events on, EXPIRING (a renewal threshold crossed: 90, 60, 30, 7 days) and EXPIRED events, each once
@@ -62,10 +63,11 @@ export function staffWcApi(op: Op, d: Deps) {
    */
   async function credentialSweep(): Promise<{ orgs: number; emitted: number }> {
     const orgs = (await d.db.system(async (c) => (await c.query("select distinct org_id from vertical_records where kind='credential'")).rows)).map((r) => r.org_id as string);
-    let emitted = 0; const at = d.now(); const on = at.slice(0, 10);
+    let emitted = 0; const at = d.now();
     for (const orgId of orgs) await d.db.tenant(orgId, async (c) => {
       const flags = effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [orgId])).rows);
       if (!flags.has("dental.credential_events")) return;
+      const on = localDate(at, (await loadConfig(c, orgId)).timezone);
       const creds = (await c.query("select data from vertical_records where org_id=$1 and kind='credential'", [orgId])).rows.map((r) => r.data as StaffCred).filter((x) => x.status === "VERIFIED");
       for (const a of credentialExpiry.expiryAlerts(creds, orgId, on)) {
         const cred = creds.find((x) => x.credentialId === a.credentialId); if (!cred) continue;

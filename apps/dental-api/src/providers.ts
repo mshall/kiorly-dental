@@ -3,7 +3,7 @@ import { providers } from "@kiorex/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import { claimEvent, invoiceTotal } from "@kiorly/dental-domain";
 import type { Claim, ClaimEvent, Invoice } from "@kiorly/dental-domain";
-import { ident, effectiveFlags, notFound, row } from "./core.ts";
+import { clinicDay, ident, effectiveFlags, notFound, row } from "./core.ts";
 import type { Deps, Op, Rec } from "./core.ts";
 
 /**
@@ -77,8 +77,8 @@ export function providerApi(d: Deps, op: Op) {
   const eligibility = op({ name: "provider-eligibility", perm: ["dental.billing.manage", "dental.front_desk"], write: true, entity: "coverage" }, async (x, i: Rec) => {
     const ref = ident(i.patientRef, "patientRef"); const payerId = ident(i.payerId, "payerId"); await row(x.c, "patients", x.orgId, ref); const cov = await coverageOf(x, ref, payerId);
     return wrap(async () => {
-      const key = `elig:${x.orgId}:${ref}:${payerId}:${x.now.slice(0, 10)}`;
-      const r = await host.call(providers.insurance.insuranceFamily, { orgId: x.orgId, actor: x.p.userId }, "checkEligibility", (port) => port.checkEligibility({ idempotencyKey: key, payerRef: payerId, memberId: String(cov.member_id), serviceDate: x.now.slice(0, 10) }), { idempotencyKey: key, readOnly: true });
+      const today = await clinicDay(x); const key = `elig:${x.orgId}:${ref}:${payerId}:${today}`;
+      const r = await host.call(providers.insurance.insuranceFamily, { orgId: x.orgId, actor: x.p.userId }, "checkEligibility", (port) => port.checkEligibility({ idempotencyKey: key, payerRef: payerId, memberId: String(cov.member_id), serviceDate: today }), { idempotencyKey: key, readOnly: true });
       const id = randomUUID();
       await x.c.query("insert into insurance_requests(id,org_id,subject_id,kind,payer_ref,member_ref_hash,status,provenance,adapter_id,created_by) values($1,$2,$3,'ELIGIBILITY',$4,$5,$6,$7,$8,$9)", [id, x.orgId, `${ref}:${payerId}`, payerId, memberHash(x.orgId, String(cov.member_id)), r.value.eligible, r.provenance, r.adapterId, x.p.userId]);
       return { id, eligible: r.value.eligible, provenance: r.provenance, adapter: r.adapterId };
@@ -87,13 +87,14 @@ export function providerApi(d: Deps, op: Op) {
   const claimSubmit = op({ name: "provider-submit-claim", perm: ["dental.billing.manage"], write: true, entity: "claim" }, async (x, i: Rec) => {
     const id = ident(i.claimId, "claimId"); const r = await row(x.c, "claims", x.orgId, id, true); const claim = r.claim as Claim;
     if (claim.state.state !== "DRAFT") throw new DomainError("INVALID_TRANSITION", `only a draft claim is submitted to a payer (this one is ${claim.state.state})`);
+    if (claim.currency !== "EGP") throw new DomainError("CURRENCY_NOT_SUPPORTED", "the payer connection takes claims in Egyptian pounds only");
     const inv = (await row(x.c, "invoices", x.orgId, claim.invoiceId)).invoice as Invoice;
     const lines = inv.lines.map((l) => ({ code: l.code, amountMinor: l.qty * l.unitMinor - l.discountMinor })).filter((l) => l.amountMinor > 0);
     const items = lines.reduce((s, l) => s + l.amountMinor, 0) === claim.claimedMinor ? lines : [{ code: "CLAIM", amountMinor: claim.claimedMinor }];
     void invoiceTotal;
     return wrap(async () => {
-      const key = `claim:${x.orgId}:${id}`;
-      const a = await host.call(providers.insurance.insuranceFamily, { orgId: x.orgId, actor: x.p.userId }, "submitClaim", (port) => port.submitClaim({ idempotencyKey: key, payerRef: claim.payerId, memberId: claim.memberId, claimRef: id, currency: "EGP", serviceDate: (inv.issuedAt ?? inv.createdAt).slice(0, 10), items }), { idempotencyKey: key });
+      const key = `claim:${x.orgId}:${id}`; const serviceDate = await clinicDay(x, inv.issuedAt ?? inv.createdAt);
+      const a = await host.call(providers.insurance.insuranceFamily, { orgId: x.orgId, actor: x.p.userId }, "submitClaim", (port) => port.submitClaim({ idempotencyKey: key, payerRef: claim.payerId, memberId: claim.memberId, claimRef: id, currency: "EGP", serviceDate, items }), { idempotencyKey: key });
       const real = a.provenance !== "SIMULATED"; let applied = false; let cur = claim;
       // a simulated payer is recorded but never moves the claim; only a sandbox or live adapter's payer answer does, and a claim is approved only when the payer said so
       if (real && a.value.status !== "ERROR") {
