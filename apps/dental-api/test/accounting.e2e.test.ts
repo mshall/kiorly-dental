@@ -18,10 +18,10 @@ const pay = async (S: Site, id: string, amountMinor: number) => ok(await w.call(
 const view = async (S: Site, q = "") => ok(await w.call(ask(S), "GET", `/v1/accounting/accrual${q}`));
 const net = (v: any, account: string) => { const t = v.totals.EGP?.[account]; return t ? t.debitMinor - t.creditMinor : 0; };
 
-test("the accrual view is off until a cut-over date is set, and names the unconfirmed delivery rule", async () => {
+test("the accrual view is off until a cut-over date is set, and names the approved delivery rule", async () => {
   const S = await buildSite(w);
   const off = await view(S);
-  assert.deepEqual([off.enabled, off.deliveryRule, off.deliveryRuleConfirmed, off.cutOverDate], [false, "PROCEDURE_MARKED_COMPLETED", false, null]);
+  assert.deepEqual([off.enabled, off.deliveryRule, off.deliveryRuleConfirmed, off.cutOverDate], [false, "PROCEDURE_MARKED_COMPLETED", true, null]);
   assert.equal((await configure(S, { accrualCutOverDate: "2027-02-31" })).status, 422);
 });
 
@@ -35,6 +35,7 @@ test("revenue follows delivery, collection never creates it, money before delive
   // the other rule: delivered when invoiced. Nothing stored changes, only the mapping
   ok(await configure(S, { accrualCutOverDate: "2027-01-01", revenueDeliveryRule: "INVOICE_ISSUED" }));
   v = await view(S);
+  assert.equal(v.deliveryRuleConfirmed, false, "the alternative rule is not the approved one");
   assert.equal(net(v, "REVENUE"), -100000); assert.equal(net(v, "RECEIVABLE"), 70000); assert.equal(net(v, "CASH"), 30000); assert.equal(net(v, "CUSTOMER_DEPOSITS"), 0);
   assert.equal(v.entries.reduce((a: number, e: any) => a + (e.debit === "REVENUE" || e.credit === "REVENUE" ? 1 : 0), 0), 1);
   // before the cut-over nothing is shown

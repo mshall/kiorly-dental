@@ -64,7 +64,7 @@ export function mapInvoice(inv: Invoice, doneAt: ReadonlyMap<string, { done: boo
 export function accountingApi(op: Op) {
   const accrual = op({ name: "accrual-view", perm: ["dental.billing.view"], snapshot: true }, async (x, i: { from?: string; to?: string; offset?: string; limit?: string }) => {
     const cfg = await x.cfg(); const rule = cfg.revenueDeliveryRule;
-    const head = { basis: "accrual" as const, deliveryRule: rule, deliveryRuleConfirmed: false as const, cutOverDate: cfg.accrualCutOverDate ?? null };
+    const head = { basis: "accrual" as const, deliveryRule: rule, deliveryRuleConfirmed: rule === "PROCEDURE_MARKED_COMPLETED", cutOverDate: cfg.accrualCutOverDate ?? null };
     if (!cfg.accrualCutOverDate) return { ...head, enabled: false as const };
     const day = (v: string | undefined, d: string) => { if (v === undefined) return d; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw bad("dates are YYYY-MM-DD"); return v; };
     const asked = day(i.from, cfg.accrualCutOverDate); const from = asked > cfg.accrualCutOverDate ? asked : cfg.accrualCutOverDate; const to = day(i.to, localDate(x.now, cfg.timezone));

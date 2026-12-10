@@ -26,7 +26,7 @@ export interface DentalConfig {
   restrictChartReads?: boolean;
   /** When the practice's own records count as a problem (action center and Financial Intelligence). Missing values use the defaults. */
   detection?: { arOverdueDays?: number; unscheduledDays?: number; expiryWindowDays?: number; quoteWindowDays?: number; supplierRiseBps?: number; underusedBelowBps?: number };
-  /** ADR-113 accrual view: when a service counts as delivered (revenue). PROCEDURE_MARKED_COMPLETED is a working default awaiting the founder's confirmation. */
+  /** ADR-113 accrual view: when a service counts as delivered (revenue). The approved rule, and the default, is PROCEDURE_MARKED_COMPLETED. */
   revenueDeliveryRule: RevenueDeliveryRule;
   /** First business day (YYYY-MM-DD) shown in the accrual view. Unset: the view is off. Earlier periods keep their old definition. */
   accrualCutOverDate?: string;
