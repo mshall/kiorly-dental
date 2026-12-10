@@ -2,7 +2,8 @@ import { businessMetrics } from "@kiorex/engines";
 import { PROCEDURES, balance, invoiceTotal, lineTotal } from "@kiorly/dental-domain";
 import type { Claim, Invoice, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
-import { bad } from "./core.ts";
+import { bad, clinicDay } from "./core.ts";
+import { addDays, localDate, openDayCount, periodBounds } from "./clinic-time.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 
 /**
@@ -21,30 +22,36 @@ export const OPEN_WEEKDAYS = [6, 0, 1, 2, 3, 4]; // Saturday to Thursday; the pr
 const sum = (rows: MetricRow[]) => rows.reduce((a, r) => a + (r.amountMinor ?? 0), 0);
 const pct = (num: number, den: number): number | null => (den > 0 ? Math.round((num / den) * 1000) / 10 : null);
 
-export function parsePeriod(now: string, from?: string, to?: string): { from: string; to: string } {
-  const f = from ?? new Date(Date.parse(now) - 30 * 86_400_000).toISOString().slice(0, 10); const t = to ?? now.slice(0, 10);
+/** `today` is the practice's own calendar day; from and to are clinic days, both inclusive. */
+export function parsePeriod(today: string, from?: string, to?: string): { from: string; to: string } {
+  const f = from ?? addDays(today, -30); const t = to ?? today;
   for (const d of [f, t]) if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) throw bad("from and to are YYYY-MM-DD");
   if (f > t) throw bad("from is after to");
   if (Date.parse(t) - Date.parse(f) > 366 * 86_400_000) throw bad("a period is at most one year");
   return { from: f, to: t };
 }
 
+/** A procedure that needs outside laboratory work is not costed until that lab price is recorded. */
+export const needsLabCost = (code: string): boolean => !!PROCEDURES.find((p) => p.code === code)?.labWork;
+
 async function load(x: Ctx, period: { from: string; to: string }) {
-  const cur = (await x.cfg()).currency;
+  const { currency: cur, timezone: tz } = await x.cfg();
   const invoices = (await x.c.query("select id, number, patient_ref, plan_id, invoice from invoices where org_id=$1 and status='ISSUED' order by number", [x.orgId])).rows as (Rec & { invoice: Invoice })[];
   const same = invoices.filter((r) => r.invoice.currency === cur);
-  const otherCurrencies = [...new Set(invoices.filter((r) => r.invoice.currency !== cur).map((r) => r.invoice.currency))];
-  const inPeriod = (iso?: string) => !!iso && iso.slice(0, 10) >= period.from && iso.slice(0, 10) <= period.to;
-  return { cur, invoices: same, otherCurrencies, inPeriod };
+  const others = invoices.filter((r) => r.invoice.currency !== cur);
+  const otherCurrencies = [...new Set(others.map((r) => r.invoice.currency))];
+  const inPeriod = (iso?: string) => { if (!iso) return false; const d = localDate(iso, tz); return d >= period.from && d <= period.to; };
+  return { cur, tz, invoices: same, others, otherCurrencies, inPeriod };
 }
 
 async function metrics(x: Ctx, period: { from: string; to: string }): Promise<{ currency: string; metrics: Metric[]; otherCurrencies: string[]; profitability: Rec[] }> {
-  const { cur, invoices, otherCurrencies, inPeriod } = await load(x, period); const today = x.now.slice(0, 10);
+  const { cur, tz, invoices, others, otherCurrencies, inPeriod } = await load(x, period); const today = localDate(x.now, tz); const range = periodBounds(period.from, period.to, tz);
+  const daysSince = (iso: string) => Math.max(0, Math.round((Date.parse(today) - Date.parse(localDate(iso, tz))) / 86_400_000));
 
   const booked: MetricRow[] = invoices.filter((r) => inPeriod(r.invoice.issuedAt)).map((r) => ({ ref: r.id, label: r.number, patientRef: r.patient_ref, at: r.invoice.issuedAt!, amountMinor: invoiceTotal(r.invoice) }));
   const cash: MetricRow[] = invoices.flatMap((r) => r.invoice.receipts.filter((p) => inPeriod(p.at)).map((p) => ({ ref: p.id, label: `${r.number} · ${p.method}`, patientRef: r.patient_ref, at: p.at, amountMinor: p.kind === "PAYMENT" ? p.amountMinor : -p.amountMinor, detail: { invoiceId: r.id, kind: p.kind } })));
-  const open: MetricRow[] = invoices.filter((r) => balance(r.invoice) > 0).map((r) => ({ ref: r.id, label: r.number, patientRef: r.patient_ref, at: r.invoice.issuedAt!, amountMinor: balance(r.invoice), detail: { ageDays: Math.floor((Date.parse(x.now) - Date.parse(r.invoice.issuedAt!)) / 86_400_000) } }));
-  const ageing = businessMetrics.ageReceivables(open.map((r) => ({ balanceMinor: r.amountMinor!, currency: cur, dueDate: r.at!.slice(0, 10) })), today, cur);
+  const open: MetricRow[] = invoices.filter((r) => balance(r.invoice) > 0).map((r) => ({ ref: r.id, label: r.number, patientRef: r.patient_ref, at: r.invoice.issuedAt!, amountMinor: balance(r.invoice), detail: { ageDays: daysSince(r.invoice.issuedAt!) } }));
+  const ageing = businessMetrics.ageReceivables(open.map((r) => ({ balanceMinor: r.amountMinor!, currency: cur, dueDate: localDate(r.at!, tz) })), today, cur);
 
   // accepted treatment not yet invoiced: priced from the accepted quotation when there is one, otherwise from the current fee schedule; unpriced items are counted, not guessed
   const billed = new Set<string>(invoices.flatMap((r) => (r.plan_id ? r.invoice.lines.filter((l) => l.itemId).map((l) => `${r.plan_id}:${l.itemId}`) : [])));
@@ -60,29 +67,29 @@ async function metrics(x: Ctx, period: { from: string; to: string }): Promise<{ 
     pipeline.push({ ref: `${p.id}:${it.id}`, label: it.procedureCode, patientRef: p.patientRef, amountMinor: price ?? null, detail: { priceFrom: line ? "ACCEPTED_QUOTATION" : price === undefined ? "UNKNOWN" : "FEE_SCHEDULE", status: it.status } });
   }
 
-  const issued = (await x.c.query("select id, version, patient_ref, plan_id, total_minor, currency, status, issued_at from quotations where org_id=$1 and issued_at >= $2::date and issued_at < $3::date + 1 order by issued_at", [x.orgId, period.from, period.to])).rows;
+  const issued = (await x.c.query("select id, version, patient_ref, plan_id, total_minor, currency, status, issued_at from quotations where org_id=$1 and issued_at >= $2 and issued_at < $3 order by issued_at", [x.orgId, range.start, range.end])).rows;
   const decided = issued.filter((q) => q.status === "ACCEPTED" || q.status === "DECLINED");
   const quoteRows: MetricRow[] = decided.map((q) => ({ ref: q.id, label: `${q.plan_id} v${q.version}`, patientRef: q.patient_ref, at: (q.issued_at as Date).toISOString(), amountMinor: Number(q.total_minor), value: q.status === "ACCEPTED" ? 1 : 0, detail: { status: q.status } }));
 
   // chair utilisation: booked chair minutes over open chair minutes in the period (scheduled time, not measured chair time, so an estimate)
   const cfg = await x.cfg(); const chairs = (await x.c.query("select id, label from chairs where org_id=$1 and status='ACTIVE' order by label", [x.orgId])).rows;
-  let openDays = 0; for (let d = Date.parse(period.from); d <= Date.parse(period.to); d += 86_400_000) if (OPEN_WEEKDAYS.includes(new Date(d).getUTCDay())) openDays++;
+  const openDays = openDayCount(period.from, period.to, OPEN_WEEKDAYS);
   const perChair = openDays * Math.max(0, cfg.dayEndHour - cfg.dayStartHour) * 60;
-  const used = new Map<string, number>((await x.c.query("select chair_id, coalesce(sum(extract(epoch from (ends_at-starts_at))/60),0)::float m from chair_bookings where org_id=$1 and active and starts_at >= $2::date and starts_at < $3::date + 1 group by chair_id", [x.orgId, period.from, period.to])).rows.map((r) => [r.chair_id as string, r.m as number]));
+  const used = new Map<string, number>((await x.c.query("select chair_id, coalesce(sum(extract(epoch from (ends_at-starts_at))/60),0)::float m from chair_bookings where org_id=$1 and active and starts_at >= $2 and starts_at < $3 group by chair_id", [x.orgId, range.start, range.end])).rows.map((r) => [r.chair_id as string, r.m as number]));
   const chairRows: MetricRow[] = chairs.map((c) => ({ ref: c.id, label: c.label, value: pct(used.get(c.id) ?? 0, perChair), detail: { bookedMinutes: Math.round(used.get(c.id) ?? 0), openMinutes: perChair } }));
   const bookedMin = chairs.reduce((a, c) => a + (used.get(c.id) ?? 0), 0);
 
   // procedure profitability: invoiced revenue of a plan item against what was recorded as its cost (materials used, outside lab price)
   const mats = (await x.c.query("select plan_id, item_id, qty, unit_cost_minor, currency from material_usages where org_id=$1 and plan_id is not null", [x.orgId])).rows;
   const labs = (await x.c.query("select plan_id, item_id, cost_minor, currency from case_costs where org_id=$1", [x.orgId])).rows;
-  const cost = new Map<string, { sum: number; unknown: boolean }>();
+  const cost = new Map<string, { sum: number; unknown: boolean }>(); const labPriced = new Set<string>(labs.map((l) => `${l.plan_id}:${l.item_id}`));
   const bump = (k: string, v: number | null) => { const c = cost.get(k) ?? { sum: 0, unknown: false }; if (v === null) c.unknown = true; else c.sum += v; cost.set(k, c); };
   for (const m of mats) bump(`${m.plan_id}:${m.item_id}`, m.unit_cost_minor === null || m.currency !== cur ? null : Number(m.unit_cost_minor) * m.qty);
   for (const l of labs) bump(`${l.plan_id}:${l.item_id}`, l.currency !== cur ? null : Number(l.cost_minor));
   const lines: { code: string; ref: string; patientRef: string; revenue: number; cost: number | null; at: string }[] = [];
   for (const r of invoices) if (inPeriod(r.invoice.issuedAt)) for (const l of r.invoice.lines) {
     const c = l.itemId && r.plan_id ? cost.get(`${r.plan_id}:${l.itemId}`) : undefined;
-    lines.push({ code: l.code, ref: `${r.id}:${l.id}`, patientRef: r.patient_ref, revenue: lineTotal(l), cost: c && !c.unknown ? c.sum : null, at: r.invoice.issuedAt! });
+    lines.push({ code: l.code, ref: `${r.id}:${l.id}`, patientRef: r.patient_ref, revenue: lineTotal(l), cost: c && !c.unknown && (!needsLabCost(l.code) || labPriced.has(`${l.itemId && r.plan_id ? `${r.plan_id}:${l.itemId}` : ""}`)) ? c.sum : null, at: r.invoice.issuedAt! });
   }
   const revenue = lines.reduce((a, l) => a + l.revenue, 0); const known = lines.filter((l) => l.cost !== null);
   const knownRevenue = known.reduce((a, l) => a + l.revenue, 0); const knownCost = known.reduce((a, l) => a + l.cost!, 0);
@@ -118,18 +125,32 @@ async function metrics(x: Ctx, period: { from: string; to: string }): Promise<{ 
     { id: "claims.outstanding", label: { en: "Insurance claims not yet paid", ar: "مطالبات التأمين غير المسددة" }, unit: "MONEY", basis: "open_items", estimated: true, source: "insurance claims (manual tracking)", value: sum(claimRows), rows: claimRows,
       formula: { en: "Approved amount of approved claims, claimed amount of submitted ones. A claim is not money until it is received.", ar: "المبلغ المعتمد للمطالبات المعتمدة، والمبلغ المطالَب به للمرسلة. المطالبة ليست مالاً قبل استلامه." } },
   ];
+  // records in another currency are never converted or added: every figure that leaves one out says so and is not complete
+  const otherClaims = claims.length - claimRows.length;
+  const excluded: Record<string, [number, number]> = {
+    "revenue.booked": [others.filter((r) => inPeriod(r.invoice.issuedAt)).length, booked.length],
+    "cash.collected": [others.reduce((a, r) => a + r.invoice.receipts.filter((p) => inPeriod(p.at)).length, 0), cash.length],
+    "ar.outstanding": [others.filter((r) => balance(r.invoice) > 0).length, open.length],
+    "margin.gross": [others.filter((r) => inPeriod(r.invoice.issuedAt)).reduce((a, r) => a + r.invoice.lines.length, 0), lines.length],
+    "claims.outstanding": [otherClaims, claimRows.length],
+  };
+  for (const metric of m) {
+    const [out, kept] = excluded[metric.id] ?? [0, 0]; if (!out) continue;
+    metric.completenessBps = Math.min(metric.completenessBps ?? 10_000, Math.floor((kept * 10_000) / (kept + out)));
+    metric.notes = [...(metric.notes ?? []), `${out} record(s) in another currency are not included and not converted`];
+  }
   return { currency: cur, metrics: m, otherCurrencies, profitability };
 }
 
 export function commandCenterApi(op: Op) {
   const PERM = ["dental.billing.view", "dental.admin"];
-  const summary = op({ name: "command-center", perm: PERM }, async (x, i: { from?: string; to?: string }) => {
-    const period = parsePeriod(x.now, i.from, i.to); const d = await metrics(x, period);
+  const summary = op({ name: "command-center", perm: PERM, snapshot: true }, async (x, i: { from?: string; to?: string }) => {
+    const period = parsePeriod(await clinicDay(x), i.from, i.to); const d = await metrics(x, period);
     return { asOf: x.now, freshness: "LIVE_QUERY", period, currency: d.currency, excludedCurrencies: d.otherCurrencies,
       metrics: d.metrics.map(({ rows, ...rest }) => ({ ...rest, rowCount: rows.length, drillDown: `/v1/command-center/metrics/${rest.id}` })), profitability: d.profitability };
   });
-  const drill = op({ name: "command-center-drilldown", perm: PERM, audit: true, entity: "command-center" }, async (x, i: { metricId: string; from?: string; to?: string }) => {
-    const period = parsePeriod(x.now, i.from, i.to); const d = await metrics(x, period); const m = d.metrics.find((q) => q.id === i.metricId);
+  const drill = op({ name: "command-center-drilldown", perm: PERM, audit: true, snapshot: true, entity: "command-center" }, async (x, i: { metricId: string; from?: string; to?: string }) => {
+    const period = parsePeriod(await clinicDay(x), i.from, i.to); const d = await metrics(x, period); const m = d.metrics.find((q) => q.id === i.metricId);
     if (!m) throw new DomainError("NOT_FOUND", "metric");
     const { rows, ...rest } = m; return { asOf: x.now, period, currency: d.currency, metric: rest, rows: rows.slice(0, 2000), truncated: rows.length > 2000, rowCount: rows.length };
   });

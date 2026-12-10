@@ -15,7 +15,8 @@ const known = (v: unknown, name: string): string[] => {
 
 export function layoutApi(op: Op) {
   const mine = (x: Ctx) => vr.find(x.c, x.orgId, "ui_layout", x.p.userId);
-  const get = op({ name: "get-layout", perm: ["dental.view"] }, async (x) => { const r = await mine(x); return { order: (r?.data as Rec)?.order ?? [], hidden: (r?.data as Rec)?.hidden ?? [] }; });
+  const get = op({ name: "get-layout", perm: ["dental.view"] }, async (x) => { const r = await mine(x); const kept = (v: unknown) => (Array.isArray(v) ? v.filter((n): n is string => (LAYOUT_CARDS as readonly string[]).includes(n as string)) : []);
+    return { order: kept((r?.data as Rec)?.order), hidden: kept((r?.data as Rec)?.hidden) }; });
   const set = op({ name: "set-layout", perm: ["dental.view"], write: true, entity: "ui-layout" }, async (x, i: Rec) => {
     const data = { order: known(i.order, "order"), hidden: known(i.hidden, "hidden") };
     if (await mine(x)) await vr.update(x, "ui_layout", x.p.userId, data); else await vr.put(x, "ui_layout", x.p.userId, data);

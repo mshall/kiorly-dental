@@ -4,10 +4,11 @@ import { PAYMENT_METHODS, PROCEDURES, balance, claimEvent, draftClaim, draftInvo
   workOrderOverview, planStatus } from "@kiorly/dental-domain";
 import type { Claim, ClaimEvent, FeeSchedule, Invoice, InvoiceLine, PaymentEvent, TreatmentPlan } from "@kiorly/dental-domain";
 import { emit } from "./outbox.ts";
-import { arr, bad, checkRev, dateOnly, ident, nextCounter, notFound, num, obj, oneOf, row, str } from "./core.ts";
+import { arr, bad, clinicDay, checkRev, dateOnly, ident, nextCounter, notFound, num, obj, oneOf, row, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { postLedger, postMirror } from "@kiorly/vertical-framework";
-import { dayBounds, localDate } from "./clinic-time.ts";
+import { addDays, bound, dayBounds, localDate, openDayCount } from "./clinic-time.ts";
+import { OPEN_WEEKDAYS } from "./command-center.ts";
 
 const BILL = ["dental.billing.manage"];
 const ok = (x: Ctx, suffix = "") => ({ key: `${x.key}${suffix}`, actor: x.p.userId, at: x.now });
@@ -43,8 +44,8 @@ export async function applyReceipt(x: Ctx, id: string, r: { kind: "PAYMENT" | "R
 
 const INVOICE_CSV_HEAD = ["number", "date", "patient_ref", "status", "currency", "total_minor", "paid_minor", "balance_minor"] as const;
 /** Invoice rows to the accountant CSV through the shared @kiorex/engines writer (no local quoting): UTF-8 BOM, CRLF, RFC 4180 quoting, formula-neutralised text. Money stays integer minor units. */
-export function invoicesCsv(rows: ReadonlyArray<{ number: string; created_at: Date; patient_ref: string; invoice: unknown }>): string {
-  const body = rows.map((r) => { const v = r.invoice as Invoice; return [r.number, r.created_at.toISOString().slice(0, 10), r.patient_ref, invoiceState(v), v.currency, invoiceTotal(v), paidNet(v), balance(v)]; });
+export function invoicesCsv(rows: ReadonlyArray<{ number: string; created_at: Date; patient_ref: string; invoice: unknown }>, tz = "UTC"): string {
+  const body = rows.map((r) => { const v = r.invoice as Invoice; return [r.number, localDate(v.issuedAt ?? r.created_at.toISOString(), tz), r.patient_ref, invoiceState(v), v.currency, invoiceTotal(v), paidNet(v), balance(v)]; });
   return csvWriter.csvDocument(INVOICE_CSV_HEAD, body);
 }
 
@@ -133,7 +134,7 @@ export function moneyApi(op: Op) {
     const id = ident(i.claimId, "claimId"); const inv = (await row(x.c, "invoices", x.orgId, ident(i.invoiceId, "invoiceId"))).invoice as Invoice;
     const cov = (await x.c.query("select * from coverage where org_id=$1 and patient_ref=$2 and payer_id=$3", [x.orgId, inv.patientRef, ident(i.payerId, "payerId")])).rows[0] as Rec | undefined;
     if (!cov) throw new DomainError("COVERAGE_REQUIRED", "record the patient's coverage with this payer first");
-    if (cov.valid_to && dateOnly(cov.valid_to as Date) < x.now.slice(0, 10)) throw new DomainError("COVERAGE_EXPIRED", "the recorded coverage has expired");
+    if (cov.valid_to && dateOnly(cov.valid_to as Date) < await clinicDay(x)) throw new DomainError("COVERAGE_EXPIRED", "the recorded coverage has expired");
     const c = draftClaim(inv, { id, payerId: cov.payer_id, memberId: cov.member_id, ...(cov.policy_no ? { policyNo: cov.policy_no } : {}), ...(i.amountMinor !== undefined ? { amountMinor: num(i.amountMinor, "amountMinor") } : {}), at: x.now });
     await x.c.query("insert into claims(org_id,id,invoice_id,patient_ref,state,claim) values($1,$2,$3,$4,$5,$6)", [x.orgId, id, inv.id, inv.patientRef, c.state.state, JSON.stringify(c)]);
     return clView(await row(x.c, "claims", x.orgId, id));
@@ -155,9 +156,9 @@ export function moneyApi(op: Op) {
   const clList = op({ name: "list-claims", perm: ["dental.billing.view"] }, async (x, i: { patientRef?: string; state?: string }) => ({ claims: (await x.c.query("select * from claims where org_id=$1 and ($2::text is null or patient_ref=$2) and ($3::text is null or state=$3) order by created_at desc limit 300", [x.orgId, i.patientRef ?? null, i.state ?? null])).rows.map((r) => clView(r as Rec)) }));
 
   // ---------------------------------------------------------------------------- dashboard and reports
-  const dashboard = op({ name: "dashboard", perm: ["dental.view"] }, async (x) => {
+  const dashboard = op({ name: "dashboard", perm: ["dental.view"], snapshot: true }, async (x) => {
     const q = async (sql: string, args: unknown[] = []) => (await x.c.query(sql, [x.orgId, ...args])).rows as Rec[];
-    const tz = (await x.cfg()).timezone; const today = localDate(x.now, tz); const day = dayBounds(today, tz, 0, 24);
+    const { timezone: tz, currency } = await x.cfg(); const today = localDate(x.now, tz); const day = dayBounds(today, tz, 0, 24);
     const [a] = await q("select count(*)::int total, count(*) filter (where state='CHECKED_IN')::int waiting, count(*) filter (where state='IN_CHAIR')::int in_chair, count(*) filter (where state='COMPLETED')::int done, count(*) filter (where state='NO_SHOW')::int no_show from appointments where org_id=$1 and starts_at >= $2 and starts_at < $3", [day.start, day.end]);
     const [rc] = await q("select count(*) filter (where due_on < $2 and state in ('DUE','CONTACTED'))::int overdue, count(*) filter (where state in ('DUE','CONTACTED'))::int open from recalls where org_id=$1", [today]);
     const waiting = await q("select count(*)::int n from plans where org_id=$1 and clinical_state='ACCEPTED'");
@@ -165,32 +166,38 @@ export function moneyApi(op: Op) {
     const recalled = await q("select count(*)::int n from sterilizer_cycles where org_id=$1 and recalled");
     const wo = (await q("select work_order from work_orders where org_id=$1 and state not in ('FITTED','CANCELLED','CLOSED')")).map((r) => workOrderOverview(r.work_order, x.now));
     const [inv] = await q("select count(*) filter (where status='ISSUED')::int issued from invoices where org_id=$1");
-    const [out] = await q("select coalesce(sum((select coalesce(sum((l->>'qty')::int*(l->>'unitMinor')::int-(l->>'discountMinor')::int),0) from jsonb_array_elements(invoice->'lines') l) - (select coalesce(sum(case when r->>'kind'='PAYMENT' then (r->>'amountMinor')::int else -(r->>'amountMinor')::int end),0) from jsonb_array_elements(invoice->'receipts') r)),0)::bigint due from invoices where org_id=$1 and status='ISSUED'");
+    const [out] = await q("select coalesce(sum((select coalesce(sum((l->>'qty')::int*(l->>'unitMinor')::int-(l->>'discountMinor')::int),0) from jsonb_array_elements(invoice->'lines') l) - (select coalesce(sum(case when r->>'kind'='PAYMENT' then (r->>'amountMinor')::int else -(r->>'amountMinor')::int end),0) from jsonb_array_elements(invoice->'receipts') r)) filter (where invoice->>'currency'=$2),0)::bigint due, count(*) filter (where invoice->>'currency'<>$2)::int other from invoices where org_id=$1 and status='ISSUED'", [currency]);
     const [rm] = await q("select count(*) filter (where state='PENDING')::int pending, count(*) filter (where state='FAILED')::int failed from reminders where org_id=$1");
     return { date: today, appointments: a, recalls: rc, plansWaiting: waiting[0]?.n ?? 0, sterilization: { quarantined: quarantine[0]?.n ?? 0, recalled: recalled[0]?.n ?? 0 }, lab: { open: wo.length, overdue: wo.filter((w) => w.overdue).length },
-      billing: { issuedInvoices: inv?.issued ?? 0, outstandingMinor: Number(out?.due ?? 0) }, reminders: rm };
+      billing: { issuedInvoices: inv?.issued ?? 0, currency, outstandingMinor: Number(out?.due ?? 0), otherCurrencyInvoices: out?.other ?? 0 }, reminders: rm };
   });
-  /** Operational reports for a date range (UTC). Rates are shown with their denominators; a rate with a zero denominator is null, never 0 percent. */
-  const reports = op({ name: "reports", perm: ["dental.admin", "dental.billing.view"] }, async (x, i: { from?: string; to?: string }) => {
-    const from = i.from ?? new Date(Date.parse(x.now) - 30 * 86_400_000).toISOString(), to = i.to ?? x.now;
+  /** Operational reports for a range of clinic days (or instants). Rates are shown with their denominators; a rate with a zero denominator is null, never 0 percent. */
+  const reports = op({ name: "reports", perm: ["dental.admin", "dental.billing.view"], snapshot: true }, async (x, i: { from?: string; to?: string }) => {
+    const cfg = await x.cfg(); const tz = cfg.timezone;
+    const from = bound(i.from ?? addDays(localDate(x.now, tz), -30), tz, "start"), to = bound(i.to ?? localDate(x.now, tz), tz, "end");
     const q = async (sql: string, args: unknown[] = []) => (await x.c.query(sql, [x.orgId, from, to, ...args])).rows as Rec[];
     const rate = (n: number, d: number) => ({ numerator: n, denominator: d, rate: d ? Math.round((n / d) * 1000) / 10 : null });
     const plans = await q("select clinical_state s, plan from plans where org_id=$1 and created_at >= $2 and created_at < $3");
     const presented = plans.filter((p) => !["DRAFT", "CANCELLED", "SUPERSEDED"].includes(p.s)).length; const accepted = plans.filter((p) => ["ACCEPTED", "IN_PROGRESS", "COMPLETED"].includes(p.s)).length; const completed = plans.filter((p) => p.s === "COMPLETED").length;
     const [ap = {} as Rec] = await q("select count(*)::int total, count(*) filter (where state='COMPLETED')::int done, count(*) filter (where state='NO_SHOW')::int no_show, count(*) filter (where state='CANCELLED')::int cancelled from appointments where org_id=$1 and starts_at >= $2 and starts_at < $3");
     const [util = {} as Rec] = await q("select coalesce(sum(extract(epoch from (ends_at - starts_at))/60),0)::int booked from chair_bookings where org_id=$1 and starts_at >= $2 and starts_at < $3 and active");
-    const chairs = (await x.c.query("select count(*)::int n from chairs where org_id=$1 and status='ACTIVE'", [x.orgId])).rows[0].n as number; const cfg = await x.cfg();
-    const days = Math.max(1, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000)); const capacity = chairs * days * (cfg.dayEndHour - cfg.dayStartHour) * 60;
+    const chairs = (await x.c.query("select count(*)::int n from chairs where org_id=$1 and status='ACTIVE'", [x.orgId])).rows[0].n as number;
+    const days = openDayCount(localDate(from, tz), localDate(new Date(Date.parse(to) - 1).toISOString(), tz), OPEN_WEEKDAYS); const capacity = chairs * days * (cfg.dayEndHour - cfg.dayStartHour) * 60;
     const wo = (await q("select work_order from work_orders where org_id=$1 and created_at >= $2 and created_at < $3")).map((r) => workOrderOverview(r.work_order, x.now));
     const [ster = {} as Rec] = await q("select count(*)::int total, count(*) filter (where decision='RELEASED')::int released from sterilizer_cycles where org_id=$1 and created_at >= $2 and created_at < $3");
-    const [money] = await q("select coalesce(sum((select coalesce(sum((l->>'qty')::int*(l->>'unitMinor')::int-(l->>'discountMinor')::int),0) from jsonb_array_elements(invoice->'lines') l)),0)::bigint invoiced, coalesce(sum((select coalesce(sum(case when r->>'kind'='PAYMENT' then (r->>'amountMinor')::int else -(r->>'amountMinor')::int end),0) from jsonb_array_elements(invoice->'receipts') r)),0)::bigint collected from invoices where org_id=$1 and created_at >= $2 and created_at < $3 and status='ISSUED'");
+    // invoiced by the day of issue and collected by the day of each receipt, one currency only (nothing is converted or added across currencies)
+    const issued = (await x.c.query("select invoice from invoices where org_id=$1 and status='ISSUED'", [x.orgId])).rows.map((r) => r.invoice as Invoice);
+    const within = (at?: string) => !!at && Date.parse(at) >= Date.parse(from) && Date.parse(at) < Date.parse(to); const same = issued.filter((v) => v.currency === cfg.currency);
+    const money = { invoiced: same.filter((v) => within(v.issuedAt)).reduce((a, v) => a + invoiceTotal(v), 0), collected: same.flatMap((v) => v.receipts).filter((r) => within(r.at)).reduce((a, r) => a + (r.kind === "PAYMENT" ? r.amountMinor : -r.amountMinor), 0) };
+    const otherCurrencies = [...new Set(issued.filter((v) => v.currency !== cfg.currency && (within(v.issuedAt) || v.receipts.some((r) => within(r.at)))).map((v) => v.currency))];
     return { from, to, planAcceptance: rate(accepted, presented), planCompletion: rate(completed, accepted), noShow: rate(ap.no_show, ap.total), appointments: ap, chairUtilisation: rate(Math.min(util.booked, capacity), capacity),
-      labRemakeRate: rate(wo.filter((w) => w.remakes > 0).length, wo.length), labOverdue: wo.filter((w) => w.overdue).length, sterilizationReleaseRate: rate(ster.released, ster.total), revenue: { currency: cfg.currency, invoicedMinor: Number(money?.invoiced ?? 0), collectedMinor: Number(money?.collected ?? 0) } };
+      labRemakeRate: rate(wo.filter((w) => w.remakes > 0).length, wo.length), labOverdue: wo.filter((w) => w.overdue).length, sterilizationReleaseRate: rate(ster.released, ster.total), revenue: { currency: cfg.currency, invoicedMinor: money.invoiced, collectedMinor: money.collected, excludedCurrencies: otherCurrencies } };
   });
   /** CSV for the organisation's accountant (never submitted anywhere). Shared @kiorex/engines csvWriter: UTF-8 BOM, CRLF, formula-safe cells. */
   const csv = op({ name: "export-invoices-csv", perm: ["dental.billing.manage", "dental.admin"], audit: true, entity: "export" }, async (x, i: { from?: string; to?: string }) => {
-    const rows = (await x.c.query("select number, patient_ref, status, invoice, created_at from invoices where org_id=$1 and created_at >= $2 and created_at < $3 order by number", [x.orgId, i.from ?? "1970-01-01", i.to ?? "2999-01-01"])).rows;
-    return { filename: "dental-invoices.csv", csv: invoicesCsv(rows) };
+    const tz = (await x.cfg()).timezone;
+    const rows = (await x.c.query("select number, patient_ref, status, invoice, created_at from invoices where org_id=$1 and coalesce((invoice->>'issuedAt')::timestamptz, created_at) >= $2 and coalesce((invoice->>'issuedAt')::timestamptz, created_at) < $3 order by number", [x.orgId, bound(i.from ?? "1970-01-01", tz, "start"), bound(i.to ?? "2999-01-01", tz, "end")])).rows;
+    return { filename: "dental-invoices.csv", csv: invoicesCsv(rows, tz) };
   });
   void planStatus; void patientPlanView;
   return { feeSet, catalogue, invDraft, invIssue, invPay: receipt("record-payment", "PAYMENT"), invRefund: receipt("record-refund", "REFUND"), invVoid, invGet, invList, payerSet, payerList, coverageSet, coverageList, clDraft, clDo, clList, dashboard, reports, csv, currentFees };

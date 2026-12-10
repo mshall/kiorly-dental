@@ -4,6 +4,7 @@ import type { DentalConfig, ImagingPort, PrescriptionPort } from "@kiorly/dental
 import { DomainError, canonicalJson, resolveOperatingMode } from "@kiorly/vertical-framework";
 import type { ResolvedMode } from "@kiorly/vertical-framework";
 import { audit } from "./db.ts";
+import { localDate } from "./clinic-time.ts";
 import type { Db, Tx } from "./db.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { flagGate } from "@kiorex/engines";
@@ -32,6 +33,8 @@ export interface OpSpec<I> {
   entitlement?: string;
   /** Record a read of sensitive data in the audit chain (ids only). */
   audit?: boolean;
+  /** A read made of several queries that must agree with each other: runs in one repeatable-read transaction. */
+  snapshot?: boolean;
   /** Admin plane (flags, entitlements, configuration): not blocked by the vertical being off, otherwise it could never be switched on. */
   admin?: boolean;
   entity?: string;
@@ -68,6 +71,8 @@ export async function nextCounter(c: Tx, orgId: string, name: string): Promise<n
   const r = await c.query("insert into org_counters(org_id,name,value) values($1,$2,1) on conflict (org_id,name) do update set value=org_counters.value+1 returning value", [orgId, name]);
   return r.rows[0].value as number;
 }
+/** The calendar day in the practice's own time zone (the business day), for "today" and for dating a stored instant. */
+export const clinicDay = async (x: Ctx, iso: string = x.now): Promise<string> => localDate(iso, (await x.cfg()).timezone);
 /** A Postgres `date` arrives as local midnight; read the calendar day back in local time so it never shifts with the server's time zone. */
 export const dateOnly = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export async function patientDob(c: Tx, orgId: string, ref: string): Promise<string> {
@@ -124,7 +129,9 @@ export function makeOp(d: Deps) {
     return async (p, i, key = "") => {
       const orgId = spec.org ? spec.org(i) : p.orgId;
       if (orgId !== p.orgId && p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "another organisation");
-      return d.db.tenant(orgId, async (c) => {
+      const snapshot = !!spec.snapshot && !spec.write;
+      let readAudit: ((c: Tx) => Promise<void>) | undefined;
+      const result = await d.db.tenant(orgId, async (c) => {
         if (spec.write) {
           if (!key) throw new DomainError("IDEMPOTENCY_KEY_REQUIRED", "writes need an Idempotency-Key");
           await c.query("select pg_advisory_xact_lock(hashtext($1))", [`cmd:${orgId}:${key}`]);
@@ -161,13 +168,19 @@ export function makeOp(d: Deps) {
         let cfg: Promise<DentalConfig> | undefined;
         const x: Ctx = { c, p, orgId, now: d.now(), key, org: o, flags, ents: entSet, mode, cfg: () => (cfg ??= loadConfig(c, orgId)) };
         const r = await fn(x, i);
-        if (!spec.write && spec.audit) await audit(c, orgId, p.userId, `read:${spec.name}`, spec.entity ?? spec.name, String((i as Rec | undefined)?.patientRef ?? (i as Rec | undefined)?.id ?? "-"), {});
+        if (!spec.write && spec.audit) {
+          // the audit chain reads the newest hash, so it never runs inside an older snapshot: a snapshot read is recorded right after, before anything is answered
+          readAudit = (ac) => audit(ac, orgId, p.userId, `read:${spec.name}`, spec.entity ?? spec.name, String((i as Rec | undefined)?.patientRef ?? (i as Rec | undefined)?.id ?? "-"), {});
+          if (!snapshot) await readAudit(c);
+        }
         if (spec.write) {
           await c.query("insert into commands(org_id,key,req_hash,result) values($1,$2,$3,$4)", [orgId, key, hash, JSON.stringify(r ?? null)]);
           await audit(c, orgId, p.userId, spec.name, spec.entity ?? spec.name, String((r as Rec | undefined)?.id ?? "-"), { key });
         }
         return r;
-      });
+      }, snapshot ? "snapshot" : "default");
+      if (snapshot && readAudit) await d.db.tenant(orgId, readAudit);
+      return result;
     };
   };
 }

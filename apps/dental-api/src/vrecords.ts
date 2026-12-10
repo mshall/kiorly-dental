@@ -19,6 +19,8 @@ export const vr = {
     if (o.expectedRev !== undefined && o.expectedRev !== cur.rv) throw new DomainError("VERSION_CONFLICT", `expected revision ${String(o.expectedRev)}, record is at ${String(cur.rv)}`);
     return (await x.c.query("update vertical_records set data=$4, state=coalesce($5,state), rv=rv+1, updated_at=now() where org_id=$1 and kind=$2 and id=$3 returning *", [x.orgId, kind, id, JSON.stringify(data), o.state ?? null])).rows[0] as Rec;
   },
+  /** Every record of a kind: for totals and matching, where a page would be a silently partial answer. */
+  async all(c: Tx, orgId: string, kind: string): Promise<Rec[]> { return (await c.query("select * from vertical_records where org_id=$1 and kind=$2 order by created_at, id", [orgId, kind])).rows as Rec[]; },
   async list(c: Tx, orgId: string, kind: string, f: { patientRef?: string; state?: string; limit?: number } = {}): Promise<Rec[]> {
     return (await c.query("select * from vertical_records where org_id=$1 and kind=$2 and ($3::text is null or patient_ref=$3) and ($4::text is null or state=$4) order by created_at limit $5", [orgId, kind, f.patientRef ?? null, f.state ?? null, Math.min(f.limit ?? 500, 2000)])).rows as Rec[];
   },

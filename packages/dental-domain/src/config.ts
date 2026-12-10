@@ -24,6 +24,8 @@ export interface DentalConfig {
   followUpCooldownDays: number;
   /** When true, tooth and gum charts are readable only with a clinical permission (chart, treat, sign or assist), not with plain view. Default off. */
   restrictChartReads?: boolean;
+  /** When the practice's own records count as a problem (action center and Financial Intelligence). Missing values use the defaults. */
+  detection?: { arOverdueDays?: number; unscheduledDays?: number; expiryWindowDays?: number; quoteWindowDays?: number; supplierRiseBps?: number; underusedBelowBps?: number };
   timezone: string;
   dayStartHour: number;
   dayEndHour: number;
@@ -62,6 +64,10 @@ export function validateDentalConfig(c: Partial<DentalConfig>): string[] {
   if (c.restrictChartReads !== undefined && typeof c.restrictChartReads !== "boolean") o.push("restrictChartReads true or false");
   if (c.commsHubMode !== undefined && !["shadow", "primary"].includes(c.commsHubMode)) o.push("commsHubMode shadow or primary");
   if (c.controlledIngredients !== undefined && !(Array.isArray(c.controlledIngredients) && c.controlledIngredients.length <= 500 && c.controlledIngredients.every((w) => typeof w === "string" && w.trim().length >= 3 && w.length <= 80))) o.push("controlledIngredients: up to 500 names of 3 to 80 characters");
+  if (c.detection !== undefined) {
+    const max: Record<string, number> = { arOverdueDays: 365, unscheduledDays: 365, expiryWindowDays: 365, quoteWindowDays: 90, supplierRiseBps: 10000, underusedBelowBps: 10000 };
+    for (const [k, v] of Object.entries(c.detection ?? {})) if (!max[k] || !(Number.isInteger(v) && (v as number) >= 1 && (v as number) <= max[k]!)) o.push(`detection.${k}`);
+  }
   if (c.sterilization) {
     const s = c.sterilization;
     if (!s.approvedBy?.trim()) o.push("sterilization policy needs the approving officer");

@@ -34,11 +34,11 @@ export class Db {
     } catch { return { ready: false, pending: -1 }; }
   }
 
-  async tenant<T>(orgId: string, fn: (c: Tx) => Promise<T>): Promise<T> {
+  async tenant<T>(orgId: string, fn: (c: Tx) => Promise<T>, isolation: "default" | "snapshot" = "default"): Promise<T> {
     if (!orgId) throw new DomainError("TENANT_REQUIRED", "no tenant context");
     const c = await this.pool.connect();
     try {
-      await c.query("begin"); await c.query("set local role kd_app"); await c.query("select set_config('app.org_id', $1, true)", [orgId]);
+      await c.query(isolation === "snapshot" ? "begin isolation level repeatable read" : "begin"); await c.query("set local role kd_app"); await c.query("select set_config('app.org_id', $1, true)", [orgId]);
       const r = await fn(c); await c.query("commit"); return r;
     } catch (e) { await c.query("rollback").catch(() => undefined); throw mapPgError(e); } finally { c.release(); }
   }

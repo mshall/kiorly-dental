@@ -6,7 +6,7 @@ import { arr, bad, checkRev, dateOnly, ident, isoDate, notFound, num, oneOf, pat
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { commsModeOf, dentalComms } from "./comms.ts";
 import { vr } from "./vrecords.ts";
-import { dayBounds, localDate } from "./clinic-time.ts";
+import { dayBounds, localDate, localTime } from "./clinic-time.ts";
 
 const SCHED = ["dental.front_desk", "dental.plan", "dental.assist", "dental.admin"];
 const apView = (r: Rec) => ({ id: r.id, rev: r.rv, appointment: r.appointment as Appointment });
@@ -205,7 +205,7 @@ export function scheduleApi(d: Deps, op: Op) {
         if (hub === "shadow") { const { req } = await comms.reminderRequest(c, orgId, r, true); if (req) await comms.enqueue(c, req); }
         if (d.notifier?.mode === "real" && !flagOn) { await c.query("update reminders set state='SKIPPED', reason='MESSAGING_FLAG_OFF' where org_id=$1 and id=$2", [orgId, r.id]); res.skipped++; continue; }
         const tpl = REMINDER_TEXT[r.kind as keyof typeof REMINDER_TEXT]; const loc = r.locale === "en" ? "en" : "ar";
-        let time = ""; if (r.appointment_id) { const a = (await c.query("select starts_at from appointments where org_id=$1 and id=$2", [orgId, r.appointment_id])).rows[0]; if (a) time = new Date(a.starts_at).toISOString().slice(11, 16) + " UTC"; }
+        let time = ""; if (r.appointment_id) { const a = (await c.query("select starts_at from appointments where org_id=$1 and id=$2", [orgId, r.appointment_id])).rows[0]; if (a) time = localTime(new Date(a.starts_at).toISOString(), cfg.timezone); }
         try {
           const out = await (d.notifier ?? { send: async () => ({ providerRef: "none" }) }).send({ idempotencyKey: `${orgId}:${r.id}`, patientRef: r.patient_ref, channel: r.channel, locale: loc, templateKey: r.kind, text: tpl[loc].replace("{time}", time) });
           await c.query("update reminders set state='SENT', provider_ref=$3, sent_at=$4, attempts=attempts+1 where org_id=$1 and id=$2", [orgId, r.id, out.providerRef, now]); res.sent++;

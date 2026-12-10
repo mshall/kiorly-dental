@@ -18,7 +18,7 @@ const cleanProfile = (v: unknown): PatientProfile => {
 };
 export const patientView = (r: Rec, now: string) => {
   const dob = dateOnly(r.dob as Date); const profile = (r.profile ?? undefined) as PatientProfile | undefined;
-  return { id: r.patient_ref, patientRef: r.patient_ref, dob, age: ageYearsAt(dob, now), ...(profile ? { profile } : {}), alerts: alertsOf(profile), rev: r.profile_rv };
+  return { id: r.patient_ref, patientRef: r.patient_ref, dob, age: ageYearsAt(dob, now), ...(profile ? { profile } : {}), alerts: alertsOf(profile), rev: r.profile_rv, ...(r.registration ? { registration: r.registration as Rec } : {}) };
 };
 
 export function patientsApi(op: Op, d: Deps) {
@@ -26,6 +26,8 @@ export function patientsApi(op: Op, d: Deps) {
   const registerPatient = op({ name: "register-patient", perm: FD, write: true, entity: "patient" }, async (x, i: Rec) => {
     const ref = ident(i.patientRef, "patientRef"); const dob = isoDate(i.dob, "dob").slice(0, 10);
     if (Date.parse(dob) > Date.parse(x.now)) throw bad("date of birth is in the future");
+    // two desks registering the same person at once must see each other's record, so the duplicate warning is not lost to timing
+    await x.c.query("select pg_advisory_xact_lock(hashtext($1))", [`register:${x.orgId}`]);
     const idn = ident_.prepare(i); const profile = i.profile ? { ...cleanProfile(i.profile), ...(idn.masked ? { nationalIdMasked: idn.masked } : {}) } : (idn.masked ? { nationalIdMasked: idn.masked } : null);
     // Registration completeness on the shared policy (@kiorex/patient-identity, dental). An integrated department keeps only the reference: the host system of record
     // owns registration. No mobile or national id is required by default, and nothing is filled in with a placeholder.
@@ -41,7 +43,8 @@ export function patientsApi(op: Op, d: Deps) {
       completeness = { workflow, level: a.level, provisional: a.provisional, missing: a.missingRequired };
     }
     const possibleDuplicates = await ident_.duplicates(x.c, x.orgId, { ref, ...(i.profile?.fullName ? { name: String(i.profile.fullName) } : {}), dob, phone: idn.phone, toks: idn.toks }); // E10: warn, never merge
-    await x.c.query("insert into patients(org_id,patient_ref,dob,profile) values($1,$2,$3,$4)", [x.orgId, ref, dob, profile ? JSON.stringify(profile) : null]);
+    const registration = completeness ? { ...completeness, policy: "dental", at: x.now, source: "STAFF_DESK" } : null;
+    await x.c.query("insert into patients(org_id,patient_ref,dob,profile,registration) values($1,$2,$3,$4,$5)", [x.orgId, ref, dob, profile ? JSON.stringify(profile) : null, registration ? JSON.stringify(registration) : null]);
     await ident_.saveTokens(x.c, x.orgId, ref, idn.toks);
     // ADR-110 evaluate-only after local registration (canonical flag_state + flagGate; launch-locked OFF by default → no-op; never sends).
     try {
@@ -66,7 +69,15 @@ export function patientsApi(op: Op, d: Deps) {
     const ref = ident(i.patientRef, "patientRef"); const r = await row(x.c, "patients", x.orgId, ref, true);
     if (i.expectedRev !== undefined && i.expectedRev !== r.profile_rv) throw new DomainError("VERSION_CONFLICT", `expected revision ${String(i.expectedRev)}, record is at ${String(r.profile_rv)}`);
     const next = { ...cleanProfile(i.profile), ...(r.profile?.nationalIdMasked ? { nationalIdMasked: r.profile.nationalIdMasked } : {}) }; // the masked id is kept (the raw one was never stored)
-    await x.c.query("update patients set profile=$3, profile_rv=profile_rv+1 where org_id=$1 and patient_ref=$2", [x.orgId, ref, JSON.stringify(next)]);
+    // an update is held to the same policy as the registration it changes: it cannot take away what that registration required
+    let registration = r.registration as Rec | null;
+    if (registration && x.org.structure === "INDEPENDENT_ORGANIZATION") {
+      const name = next.fullName.trim(); const phone = next.phone ?? null;
+      const a = assessCompleteness({ id: ref, dob: dateOnly(r.dob as Date), ...(hasArabicLetters(name) ? { nameAr: name } : { nameEn: name }), ...(phone ? { mobileE164: phone } : {}),
+        ...(next.sex ? { sex: next.sex === "F" ? "female" : next.sex === "M" ? "male" : "other" } : {}) } as never, DEFAULT_ONBOARDING_POLICIES.dental, registration.workflow);
+      registration = { ...registration, level: a.level, provisional: a.provisional, missing: a.missingRequired, updatedAt: x.now };
+    }
+    await x.c.query("update patients set profile=$3, registration=$4, profile_rv=profile_rv+1 where org_id=$1 and patient_ref=$2", [x.orgId, ref, JSON.stringify(next), registration ? JSON.stringify(registration) : null]);
     const toks = ident_.tokens({ phone: next.phone ?? null }); await x.c.query("delete from patient_identity_tokens where org_id=$1 and patient_ref=$2 and purpose='mobile'", [x.orgId, ref]); await ident_.saveTokens(x.c, x.orgId, ref, toks); // E10: phone token follows the profile
     return { ...patientView(await row(x.c, "patients", x.orgId, ref), x.now) };
   });
@@ -87,10 +98,11 @@ export function patientsApi(op: Op, d: Deps) {
     const plans = await q("select id, clinical_state from plans where org_id=$1 and patient_ref=$2 order by created_at desc limit 10");
     const appts = await q("select id, state, starts_at, chair_id from appointments where org_id=$1 and patient_ref=$2 and state in ('BOOKED','CONFIRMED','CHECKED_IN','IN_CHAIR') order by starts_at limit 5");
     const recalls = await q("select id, kind, due_on, state from recalls where org_id=$1 and patient_ref=$2 and state in ('DUE','CONTACTED','BOOKED') order by due_on limit 5");
-    const [bal] = await q("select coalesce(sum((select coalesce(sum((l->>'qty')::int*(l->>'unitMinor')::int-(l->>'discountMinor')::int),0) from jsonb_array_elements(invoice->'lines') l) - (select coalesce(sum(case when r->>'kind'='PAYMENT' then (r->>'amountMinor')::int else -(r->>'amountMinor')::int end),0) from jsonb_array_elements(invoice->'receipts') r)),0)::int as due from invoices where org_id=$1 and patient_ref=$2 and status='ISSUED'");
+    const { currency } = await x.cfg();
+    const [bal] = (await x.c.query("select coalesce(sum((select coalesce(sum((l->>'qty')::int*(l->>'unitMinor')::int-(l->>'discountMinor')::int),0) from jsonb_array_elements(invoice->'lines') l) - (select coalesce(sum(case when r->>'kind'='PAYMENT' then (r->>'amountMinor')::int else -(r->>'amountMinor')::int end),0) from jsonb_array_elements(invoice->'receipts') r)) filter (where invoice->>'currency'=$3),0)::int as due, array_remove(array_agg(distinct nullif(invoice->>'currency',$3)),null) as other from invoices where org_id=$1 and patient_ref=$2 and status='ISSUED'", [x.orgId, ref, currency])).rows as Rec[];
     const [counts] = await q("select (select count(*) from attachments where org_id=$1 and patient_ref=$2 and archived_at is null)::int attachments, (select count(*) from consents where org_id=$1 and patient_ref=$2 and not withdrawn)::int consents, (select count(*) from notes where org_id=$1 and patient_ref=$2)::int notes");
     return { patient: p, latestExam: exam ?? null, latestPerio: perio ?? null, plans: plans.map((r) => ({ id: r.id, state: r.clinical_state })), upcoming: appts.map((r) => ({ id: r.id, state: r.state, start: (r.starts_at as Date).toISOString(), chairId: r.chair_id })),
-      recalls: recalls.map((r) => ({ id: r.id, kind: r.kind, dueOn: dateOnly(r.due_on as Date), state: r.state })), balanceDueMinor: bal?.due ?? 0, counts };
+      recalls: recalls.map((r) => ({ id: r.id, kind: r.kind, dueOn: dateOnly(r.due_on as Date), state: r.state })), balanceDueMinor: bal?.due ?? 0, balanceCurrency: currency, ...(bal?.other?.length ? { excludedCurrencies: bal.other } : {}), counts };
   });
 
   // ---- patient app link: staff issue a one-time code, the patient enters it in the Kiorex app, the platform redeems it with its service token

@@ -173,6 +173,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   r("/v1/actions/history", ({ p, query }) => app.actionHistory(p, { actionId: query.get("actionId") ?? "" }));
   // shared Financial Intelligence + Business Action Center (flag dental.financial_intelligence; OFF answers 404)
   const period = (query: URLSearchParams) => ({ ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) });
+  r("/v1/fi/briefing", ({ p, query }) => app.fiBriefing(p, { cadence: query.get("cadence") ?? "daily", locale: query.get("locale") ?? "en" }));
   r("/v1/fi/command-center", ({ p, query }) => app.fiCommandCenter(p, { ...period(query), locale: query.get("locale") ?? "en" }));
   w("/v1/fi/detect", ({ p, body, key }) => app.fiDetect(p, body, key));
   r("/v1/fi/actions", ({ p }) => app.fiActions(p, {}));

@@ -18,8 +18,9 @@ export function validateProfile(p: PatientProfile): string[] {
 /** Short alert strings for the chart banner (allergy first; they are a prompt, never a substitute for taking a history). */
 export function alertsOf(p: PatientProfile | undefined): { kind: "ALLERGY" | "CONDITION" | "MEDICATION" | "PREGNANCY" | "ANTICOAGULANT"; text: string }[] {
   if (!p) return [];
-  return [...p.allergies.map((text) => ({ kind: "ALLERGY" as const, text })), ...(p.anticoagulant ? [{ kind: "ANTICOAGULANT" as const, text: "anticoagulant" }] : []), ...(p.pregnant ? [{ kind: "PREGNANCY" as const, text: "pregnant" }] : []),
-    ...p.conditions.map((text) => ({ kind: "CONDITION" as const, text })), ...p.medications.map((text) => ({ kind: "MEDICATION" as const, text }))];
+  // a record holding only a masked identifier has no lists yet
+  return [...(p.allergies ?? []).map((text) => ({ kind: "ALLERGY" as const, text })), ...(p.anticoagulant ? [{ kind: "ANTICOAGULANT" as const, text: "anticoagulant" }] : []), ...(p.pregnant ? [{ kind: "PREGNANCY" as const, text: "pregnant" }] : []),
+    ...(p.conditions ?? []).map((text) => ({ kind: "CONDITION" as const, text })), ...(p.medications ?? []).map((text) => ({ kind: "MEDICATION" as const, text }))];
 }
 export function ageYearsAt(dob: string, now: string): number {
   const d = new Date(dob), n = new Date(now); let a = n.getUTCFullYear() - d.getUTCFullYear();

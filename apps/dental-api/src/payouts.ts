@@ -38,8 +38,8 @@ export function payoutsApi(op: Op) {
     return { id: x.key, added, skipped: lines.length - added };
   });
   async function state(x: Ctx) {
-    const payouts = (await vr.list(x.c, x.orgId, "kp_payout")).map((r) => r.data); const lines = (await vr.list(x.c, x.orgId, "bank_line")).map((r) => r.data);
-    const manual = (await vr.list(x.c, x.orgId, "recon_match")).map((r) => r.data as { payoutId: string; lineId: string });
+    const payouts = (await vr.all(x.c, x.orgId, "kp_payout")).map((r) => r.data); const lines = (await vr.all(x.c, x.orgId, "bank_line")).map((r) => r.data);
+    const manual = (await vr.all(x.c, x.orgId, "recon_match")).map((r) => r.data as { payoutId: string; lineId: string });
     return { payouts, lines, manual };
   }
   const run = op({ name: "reconciliation-run", perm: PERM, write: true, entity: "reconciliation" }, async (x) => {

@@ -2,7 +2,7 @@ import { checkTeeth } from "@kiorly/dental-domain";
 import type { TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
 import { audit } from "./db.ts";
-import { bad, checkRev, dateOnly, ident, notFound, num, oneOf, patientDob, row, str } from "./core.ts";
+import { bad, clinicDay, checkRev, dateOnly, ident, notFound, num, oneOf, patientDob, row, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 
 const KINDS = ["RESTORATIVE", "IMPLANT", "GRAFT", "ANAESTHETIC", "CEMENT", "PROSTHETIC", "OTHER"] as const;
@@ -28,15 +28,15 @@ export function materialsApi(op: Op) {
   const receive = op({ name: "material-lot-receive", perm: ["dental.admin", "dental.assist"], write: true, entity: "material-lot" }, async (x, i: Rec) => {
     const id = ident(i.lotId, "lotId"); const expiry = i.expiry ? str(i.expiry, "expiry", 10) : null;
     if (expiry && !/^\d{4}-\d{2}-\d{2}$/.test(expiry)) throw bad("expiry is YYYY-MM-DD");
-    if (expiry && expiry < x.now.slice(0, 10)) throw new DomainError("LOT_EXPIRED", "an expired lot is not received into stock");
+    if (expiry && expiry < await clinicDay(x)) throw new DomainError("LOT_EXPIRED", "an expired lot is not received into stock");
     await x.c.query("insert into material_lots(org_id,id,kind,name,manufacturer,reference,lot,expiry,unit_cost_minor,currency,qty_received,created_by,created_at) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
       [x.orgId, id, oneOf(i.kind, "kind", KINDS), str(i.name, "name", 120), str(i.manufacturer, "manufacturer", 80), str(i.reference, "reference", 80), str(i.lot, "lot", 80), expiry, optMinor(i.unitCostMinor, "unitCostMinor"), (await x.cfg()).currency, posInt(i.qty, "qty"), x.p.userId, x.now]);
-    return lotView(await getLot(x, id), 0, x.now.slice(0, 10));
+    return lotView(await getLot(x, id), 0, await clinicDay(x));
   });
 
   const list = op({ name: "material-lot-list", perm: ["dental.view"] }, async (x) => {
     const rows = (await x.c.query("select l.*, coalesce((select sum(qty) from material_usages u where u.org_id=l.org_id and u.lot_id=l.id),0)::int used from material_lots l where l.org_id=$1 order by l.status desc, l.expiry nulls last, l.name limit 500", [x.orgId])).rows;
-    const lots = rows.map((r) => lotView(r as Rec, r.used as number, x.now.slice(0, 10)));
+    const on = await clinicDay(x); const lots = rows.map((r) => lotView(r as Rec, r.used as number, on));
     // cost is a money figure: only people who may see billing see it
     return { lots: x.p.permissions.includes("dental.billing.view") || x.p.permissions.includes("dental.admin") ? lots : lots.map((l) => ({ ...l, unitCostMinor: undefined })) };
   });
@@ -57,7 +57,7 @@ export function materialsApi(op: Op) {
     }
     const lot = await getLot(x, lotId, true); // the row lock serialises two chairs using the last unit
     if (lot.status === "RECALLED") throw new DomainError("LOT_RECALLED", "this lot is recalled and must not be used");
-    if (lot.expiry && dateOnly(lot.expiry as Date) < x.now.slice(0, 10)) throw new DomainError("LOT_EXPIRED", "this lot is expired");
+    if (lot.expiry && dateOnly(lot.expiry as Date) < await clinicDay(x)) throw new DomainError("LOT_EXPIRED", "this lot is expired");
     const remaining = lot.qty_received - (await used(x, lotId));
     if (qty > remaining) throw new DomainError("LOT_EXHAUSTED", `only ${remaining} left in this lot`);
     await x.c.query("insert into material_usages(org_id,id,lot_id,patient_ref,plan_id,item_id,work_order_id,tooth,qty,unit_cost_minor,currency,used_by,used_at) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
@@ -69,7 +69,7 @@ export function materialsApi(op: Op) {
     const lot = await getLot(x, ident(i.lotId, "lotId"), true); checkRev(lot, i.expectedRev);
     if (lot.status === "RECALLED") throw new DomainError("INVALID_TRANSITION", "already recalled");
     await x.c.query("update material_lots set status='RECALLED', recall_reason=$3, recalled_at=$4, rv=rv+1 where org_id=$1 and id=$2", [x.orgId, lot.id, str(i.reason, "reason", 300), x.now]);
-    return lotView(await getLot(x, lot.id), await used(x, lot.id), x.now.slice(0, 10));
+    return lotView(await getLot(x, lot.id), await used(x, lot.id), await clinicDay(x));
   });
 
   /** Recall trace: every patient the lot was used on (audited read: the answer names patients). */
@@ -77,7 +77,7 @@ export function materialsApi(op: Op) {
     const lot = await getLot(x, ident(i.lotId, "lotId"));
     const uses = (await x.c.query("select u.*, p.profile->>'fullName' n, p.profile->>'phone' ph from material_usages u join patients p on p.org_id=u.org_id and p.patient_ref=u.patient_ref where u.org_id=$1 and u.lot_id=$2 order by u.used_at", [x.orgId, lot.id])).rows;
     await audit(x.c, x.orgId, x.p.userId, "read:material-lot-trace", "material-lot", lot.id, { patients: new Set(uses.map((u) => u.patient_ref)).size });
-    return { lot: lotView(lot, uses.reduce((a, u) => a + u.qty, 0), x.now.slice(0, 10)), uses: uses.map((u) => ({ usageId: u.id, patientRef: u.patient_ref, patientName: u.n ?? u.patient_ref, phone: u.ph ?? null, tooth: u.tooth, qty: u.qty, usedAt: (u.used_at as Date).toISOString(), planId: u.plan_id, itemId: u.item_id })) };
+    return { lot: lotView(lot, uses.reduce((a, u) => a + u.qty, 0), await clinicDay(x)), uses: uses.map((u) => ({ usageId: u.id, patientRef: u.patient_ref, patientName: u.n ?? u.patient_ref, phone: u.ph ?? null, tooth: u.tooth, qty: u.qty, usedAt: (u.used_at as Date).toISOString(), planId: u.plan_id, itemId: u.item_id })) };
   });
 
   const forPatient = op({ name: "material-patient-list", perm: ["dental.view"], audit: true, entity: "patient" }, async (x, i: { patientRef: string }) => ({

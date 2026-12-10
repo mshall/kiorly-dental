@@ -100,15 +100,16 @@ export function clinicalWcApi(op: Op) {
     return view(ex ? await vr.update(x, "split_rule", id, rule) : await vr.put(x, "split_rule", id, rule));
   });
   const splitStatementOp = op({ name: "provider-split-statement", perm: ["dental.admin"], audit: true, entity: "provider-split" }, async (x, i: { month: string }) => {
-    if (!/^\d{4}-\d{2}$/.test(i.month ?? "")) throw bad("month is YYYY-MM"); const from = `${i.month}-01T00:00:00.000Z`; const to = new Date(Date.UTC(Number(i.month.slice(0, 4)), Number(i.month.slice(5, 7)), 1)).toISOString();
+    if (!/^\d{4}-\d{2}$/.test(i.month ?? "")) throw bad("month is YYYY-MM"); const { timezone: tz, currency } = await x.cfg(); const first = `${i.month}-01`; const next = new Date(Date.UTC(Number(i.month.slice(0, 4)), Number(i.month.slice(5, 7)), 1)).toISOString().slice(0, 10);
+    const within = (at: string) => { const d = localDate(at, tz); return d >= first && d < next; }; const excluded = new Set<string>();
     const invs = (await x.c.query("select provider_ref, invoice from invoices where org_id=$1 and status='ISSUED' and provider_ref is not null", [x.orgId])).rows;
     const by = new Map<string, { producedMinor: number; collectedMinor: number }>();
-    for (const r of invs) { const v = r.invoice; const cur = by.get(r.provider_ref) ?? { producedMinor: 0, collectedMinor: 0 };
-      if (v.issuedAt >= from && v.issuedAt < to) cur.producedMinor += v.lines.reduce((a: number, l: Rec) => a + l.qty * l.unitMinor - l.discountMinor, 0);
-      for (const rc of v.receipts) if (rc.at >= from && rc.at < to) cur.collectedMinor += rc.kind === "PAYMENT" ? rc.amountMinor : -rc.amountMinor;
+    for (const r of invs) { const v = r.invoice; if (v.currency !== currency) { if (within(v.issuedAt) || v.receipts.some((q: Rec) => within(q.at))) excluded.add(v.currency); continue; } const cur = by.get(r.provider_ref) ?? { producedMinor: 0, collectedMinor: 0 };
+      if (within(v.issuedAt)) cur.producedMinor += v.lines.reduce((a: number, l: Rec) => a + l.qty * l.unitMinor - l.discountMinor, 0);
+      for (const rc of v.receipts) if (within(rc.at)) cur.collectedMinor += rc.kind === "PAYMENT" ? rc.amountMinor : -rc.amountMinor;
       by.set(r.provider_ref, cur); }
     const rules = (await vr.list(x.c, x.orgId, "split_rule")).map((r) => r.data);
-    return { month: i.month, note: "Statement only: Kiorly Dental never pays anyone out.", lines: splitStatement([...by].map(([providerRef, v]) => ({ providerRef, ...v })), rules, to.slice(0, 10)) };
+    return { month: i.month, currency, excludedCurrencies: [...excluded], note: "Statement only: Kiorly Dental never pays anyone out.", lines: splitStatement([...by].map(([providerRef, v]) => ({ providerRef, ...v })), rules, next) };
   });
 
   // ------------------------------------------------------------------ D05 image annotations, photo compare, viewer link

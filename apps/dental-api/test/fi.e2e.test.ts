@@ -78,7 +78,9 @@ test("closed loop: maker and checker differ, the assignee executes, the executor
   ok(await run(admin(), { type: "assign", assigneeId: "fin-1" }));
   assert.equal((await run(admin("admin-2"), { type: "start" })).status, 403, "only the assignee starts");
   ok(await run(finance(), { type: "start" })); ok(await run(finance(), { type: "complete" }));
-  ok(await run(admin(), { type: "measure", method: "invoice raised", baselineMinor: 0, observedMinor: 30000 }));
+  assert.equal((await run(admin(), { type: "measure", method: "invoice raised", baselineMinor: 0, observedMinor: 30000 })).status, 400, "no invoice yet: a typed figure is not a result");
+  ok(await w.call(finance(), "POST", "/v1/invoices", { invoiceId: "fi-inv2", patientRef: "pt1", planId: "fi-plan", itemIds: ["i2"] })); ok(await w.call(finance(), "POST", "/v1/invoices/fi-inv2/issue", {}));
+  ok(await run(admin(), { type: "measure", method: "invoice raised", baselineMinor: 0, observedMinor: 1 }));
   assert.equal((await run(finance(), { type: "verify" })).status, 403);
   const done = ok(await run(admin("admin-2"), { type: "verify" })); assert.equal(done.status, "VERIFIED"); assert.equal(done.realisedMinor, 30000);
   const after_ = ok(await cc()); assert.equal(after_.sections.valueDelivered.verifiedRealisedMinor, 30000, "verified value is reported apart from estimates");

@@ -10,6 +10,7 @@ import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { vr, view } from "./vrecords.ts";
 import { dentalComms } from "./comms.ts";
 import { emitVertical } from "./vevents.ts";
+import { addDays, bound, localDate } from "./clinic-time.ts";
 
 /** Wave 2 practice rows built on KVF 1.4.0 and @kiorex/engines 0.12.0 (no shared logic is re-implemented here; this file gates, persists and maps). */
 const FD = ["dental.front_desk", "dental.admin"]; const BILL = ["dental.billing.manage", "dental.admin"];
@@ -141,9 +142,9 @@ export function practiceWcApi(d: Deps, op: Op) {
 
   // ------------------------------------------------------------------ S07 recall due list and reminder plan (engines followupReminders); sending is the hub's job
   async function recallPlan(x: Ctx) {
-    const today = x.now.slice(0, 10); const rule: followupReminders.FollowupRule = { id: "dental-checkup", vertical: "DENTAL", kind: "PERIODIC", label: "Check-up", intervalMonths: 6, leadDays: 14, graceDays: 14, lapseDays: 90, maxAttempts: 3, attemptSpacingDays: 7, purpose: "RECALL_REMINDER", templateKey: templateKeyFor("kiorly-dental", "RECALL_REMINDER") ?? "RECALL_REMINDER", channels: ["WHATSAPP", "SMS"] };
+    const tz = (await x.cfg()).timezone; const today = localDate(x.now, tz); const rule: followupReminders.FollowupRule = { id: "dental-checkup", vertical: "DENTAL", kind: "PERIODIC", label: "Check-up", intervalMonths: 6, leadDays: 14, graceDays: 14, lapseDays: 90, maxAttempts: 3, attemptSpacingDays: 7, purpose: "RECALL_REMINDER", templateKey: templateKeyFor("kiorly-dental", "RECALL_REMINDER") ?? "RECALL_REMINDER", channels: ["WHATSAPP", "SMS"] };
     const subs = (await x.c.query("select p.patient_ref, p.profile, (select max(starts_at) from appointments a where a.org_id=p.org_id and a.patient_ref=p.patient_ref and a.state='COMPLETED') last, (select min(starts_at) from appointments a where a.org_id=p.org_id and a.patient_ref=p.patient_ref and a.state in ('BOOKED','CONFIRMED') and a.starts_at > now()) nxt from patients p where p.org_id=$1", [x.orgId])).rows
-      .filter((r) => r.last).map((r) => ({ subjectRef: r.patient_ref, orgRef: x.orgId, locale: r.profile?.locale ?? "ar", anchors: { lastVisitOn: (r.last as Date).toISOString().slice(0, 10), ...(r.nxt ? { nextBookingOn: (r.nxt as Date).toISOString().slice(0, 10) } : {}) }, channels: { SMS: { consent: r.profile?.messagingOptIn === true, optedOut: false }, WHATSAPP: { consent: r.profile?.messagingOptIn === true, optedOut: false } } }));
+      .filter((r) => r.last).map((r) => ({ subjectRef: r.patient_ref, orgRef: x.orgId, locale: r.profile?.locale ?? "ar", anchors: { lastVisitOn: localDate((r.last as Date).toISOString(), tz), ...(r.nxt ? { nextBookingOn: localDate((r.nxt as Date).toISOString(), tz) } : {}) }, channels: { SMS: { consent: r.profile?.messagingOptIn === true, optedOut: false }, WHATSAPP: { consent: r.profile?.messagingOptIn === true, optedOut: false } } }));
     const due = followupReminders.dueList([rule], subs, x.orgId, today); const plan = followupReminders.planReminders([rule], subs, due, [], today);
     return { today, due, plan };
   }
@@ -200,14 +201,15 @@ export function practiceWcApi(d: Deps, op: Op) {
     if (low) await vr.put(x, "complaint", `c-${r.responseId}`, { ticketId: `c-${r.responseId}`, visitRef: r.visitRef, source: "LOW_SCORE", openedAt: x.now, ackDueAt: new Date(Date.parse(x.now) + 24 * 3_600_000).toISOString(), resolveDueAt: new Date(Date.parse(x.now) + 72 * 3_600_000).toISOString() }, { patientRef: r.subjectRef, state: "OPEN" });
     return low;
   }
-  const fbSummary = op({ name: "feedback-summary", perm: ["dental.admin"] }, async (x) => { const rs = await vr.list(x.c, x.orgId, "feedback"); const scores = rs.map((r) => r.data.answers.nps).filter((n) => Number.isInteger(n)); return { kiorexRatings: (await vr.list(x.c, x.orgId, "provider_rating")).map((r) => ({ ratingId: r.id, providerRef: r.data.providerRef, average: r.data.average, count: r.data.count, distribution: r.data.distribution, dimensions: r.data.dimensions, updatedAt: r.data.updatedAt })), responses: rs.length, nps: scores.length ? feedback.nps(scores) : null, complaints: (await vr.list(x.c, x.orgId, "complaint")).map(view) }; });
+  const fbSummary = op({ name: "feedback-summary", perm: ["dental.admin"] }, async (x) => { const rs = await vr.all(x.c, x.orgId, "feedback"); const scores = rs.map((r) => r.data.answers.nps).filter((n) => Number.isInteger(n)); return { kiorexRatings: (await vr.list(x.c, x.orgId, "provider_rating")).map((r) => ({ ratingId: r.id, providerRef: r.data.providerRef, average: r.data.average, count: r.data.count, distribution: r.data.distribution, dimensions: r.data.dimensions, updatedAt: r.data.updatedAt })), responses: rs.length, nps: scores.length ? feedback.nps(scores) : null, complaints: (await vr.list(x.c, x.orgId, "complaint")).map(view) }; });
   const complaintMove = op({ name: "complaint-move", perm: ["dental.admin"], write: true, flag: "dental.feedback", entity: "complaint" }, async (x, i: Rec) => { const r = await vr.get(x.c, x.orgId, "complaint", ident(i.ticketId, "ticketId"), true); const to = oneOf(i.to, "to", ["ACKNOWLEDGED", "RESOLVED", "OPEN"]); return view(await vr.update(x, "complaint", r.id, { ...r.data, history: [...(r.data.history ?? []), { to, at: x.now, by: x.p.userId, note: i.note ? str(i.note, "note", 300) : undefined }] }, { state: to })); });
 
   // ------------------------------------------------------------------ S09 KPIs (KVF reporting) by branch, dentist or chair, with denominators; CSV
   const kpis = op({ name: "analytics-kpis", perm: ["dental.admin", "dental.billing.view"] }, async (x, i: { from?: string; to?: string; by?: string; csv?: boolean }) => {
-    const from = i.from ?? new Date(Date.parse(x.now) - 30 * 86_400_000).toISOString(), to = i.to ?? x.now; const cfg = await x.cfg();
+    const cfg = await x.cfg(); const tz = cfg.timezone;
+    const from = bound(i.from ?? addDays(localDate(x.now, tz), -30), tz, "start"), to = bound(i.to ?? localDate(x.now, tz), tz, "end");
     const appts = (await x.c.query("select a.*, c.branch_id from appointments a join chairs c on c.org_id=a.org_id and c.id=a.chair_id where a.org_id=$1 and a.starts_at >= $2 and a.starts_at < $3", [x.orgId, from, to])).rows;
-    const facts: VisitFact[] = appts.filter((a) => ["BOOKED", "CONFIRMED", "CHECKED_IN", "IN_CHAIR", "COMPLETED", "NO_SHOW", "CANCELLED"].includes(a.state)).map((a) => ({ branchRef: a.branch_id, providerRef: a.dentist_id, resourceRef: a.chair_id, day: (a.starts_at as Date).toISOString().slice(0, 10), state: a.state === "COMPLETED" ? "COMPLETED" : a.state === "NO_SHOW" ? "NO_SHOW" : a.state === "CANCELLED" ? "CANCELLED" : "BOOKED", bookedMinutes: Math.round(((a.ends_at as Date).getTime() - (a.starts_at as Date).getTime()) / 60_000) }));
+    const facts: VisitFact[] = appts.filter((a) => ["BOOKED", "CONFIRMED", "CHECKED_IN", "IN_CHAIR", "COMPLETED", "NO_SHOW", "CANCELLED"].includes(a.state)).map((a) => ({ branchRef: a.branch_id, providerRef: a.dentist_id, resourceRef: a.chair_id, day: localDate((a.starts_at as Date).toISOString(), tz), state: a.state === "COMPLETED" ? "COMPLETED" : a.state === "NO_SHOW" ? "NO_SHOW" : a.state === "CANCELLED" ? "CANCELLED" : "BOOKED", bookedMinutes: Math.round(((a.ends_at as Date).getTime() - (a.starts_at as Date).getTime()) / 60_000) }));
     const chairs = (await x.c.query("select id, branch_id from chairs where org_id=$1 and status='ACTIVE'", [x.orgId])).rows; const days = [...new Set(facts.map((f) => f.day))];
     const capacity = days.flatMap((day) => chairs.map((c) => ({ branchRef: c.branch_id, resourceRef: c.id, day, openMinutes: (cfg.dayEndHour - cfg.dayStartHour) * 60 }))) as Capacity[];
     const by = oneOf(i.by ?? "all", "by", ["all", "branchRef", "providerRef", "resourceRef", "day"]); const values = computeKpis(facts, capacity, by);
@@ -297,8 +299,9 @@ export function practiceWcApi(d: Deps, op: Op) {
   const ledger = op({ name: "ledger-export", perm: BILL, audit: true, entity: "export" }, async (x, i: { month: string }) => {
     if (!/^\d{4}-\d{2}$/.test(i.month ?? "")) throw bad("month is YYYY-MM");
     const vat = (await x.c.query("select value from config where org_id=$1 and key='vat' order by version desc limit 1", [x.orgId])).rows[0]?.value ?? { categories: [{ code: "EXEMPT", rateBps: 0, label: "Medical service (exempt)" }], pricesIncludeVat: true, rounding: "LINE" };
-    const invs = (await x.c.query("select invoice from invoices where org_id=$1 and status='ISSUED'", [x.orgId])).rows.map((r) => r.invoice as Invoice).filter((v) => (v.issuedAt ?? "").startsWith(i.month));
-    const docs = invs.map((v) => ({ product: "DENTAL" as const, orgRef: x.orgId, branchRef: "main", docType: "INVOICE" as const, docNo: v.number, docDate: v.issuedAt!.slice(0, 10), customerRef: v.patientRef, currency: v.currency, exponent: 2, lines: v.lines.map((l, n) => ({ lineNo: n + 1, itemCode: l.code, description: l.code, quantity: l.qty, amountMinor: l.qty * l.unitMinor - l.discountMinor, vatCategory: (vat.categories[0]?.code ?? "EXEMPT") as string })) }));
+    const tz = (await x.cfg()).timezone;
+    const invs = (await x.c.query("select invoice from invoices where org_id=$1 and status='ISSUED'", [x.orgId])).rows.map((r) => r.invoice as Invoice).filter((v) => !!v.issuedAt && localDate(v.issuedAt, tz).startsWith(i.month));
+    const docs = invs.map((v) => ({ product: "DENTAL" as const, orgRef: x.orgId, branchRef: "main", docType: "INVOICE" as const, docNo: v.number, docDate: localDate(v.issuedAt!, tz), customerRef: v.patientRef, currency: v.currency, exponent: 2, lines: v.lines.map((l, n) => ({ lineNo: n + 1, itemCode: l.code, description: l.code, quantity: l.qty, amountMinor: l.qty * l.unitMinor - l.discountMinor, vatCategory: (vat.categories[0]?.code ?? "EXEMPT") as string })) }));
     const out = ledgerExport.buildExport(docs, { orgRef: x.orgId, branchRef: "main", month: i.month }, vat); return { filename: `dental-ledger-${i.month}.csv`, csv: out.csv, rows: out.rows, totals: out.totals, problems: out.problems };
   });
 

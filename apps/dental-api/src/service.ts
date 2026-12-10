@@ -1,7 +1,7 @@
 import { DomainError } from "@kiorly/vertical-framework";
 import { patientPlanView, openRecall } from "@kiorly/dental-domain";
 import type { PriceList, TreatmentPlan, Appointment } from "@kiorly/dental-domain";
-import { GateError, ident, str } from "./core.ts";
+import { GateError, clinicDay, ident, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 
 /**
@@ -30,7 +30,7 @@ export function serviceApi(op: Op) {
   const request = op({ name: "patient-request-appointment", perm: PERM, write: true, entity: "recall" }, async (x, i: Rec) => {
     const ref = await link(x, i); const id = `req:${ref}:${x.key}`.slice(0, 80);
     if ((await x.c.query("select 1 from recalls where org_id=$1 and patient_ref=$2 and kind='PATIENT_REQUEST' and state in ('DUE','CONTACTED')", [x.orgId, ref])).rowCount) return { id, duplicate: true };
-    const r = openRecall({ id, patientRef: ref, kind: "PATIENT_REQUEST", dueOn: x.now.slice(0, 10), note: i.note ? str(i.note, "note", 200) : "Requested in the patient app" });
+    const r = openRecall({ id, patientRef: ref, kind: "PATIENT_REQUEST", dueOn: await clinicDay(x), note: i.note ? str(i.note, "note", 200) : "Requested in the patient app" });
     await x.c.query("insert into recalls(org_id,id,patient_ref,kind,due_on,state,recall) values($1,$2,$3,$4,$5,$6,$7)", [x.orgId, id, ref, r.kind, r.dueOn, r.state.state, JSON.stringify(r)]);
     return { id, duplicate: false };
   });

@@ -1,11 +1,11 @@
 import { ageYearsAt, buildQuotation, quotedPlanDigest } from "@kiorly/dental-domain";
 import type { PriceList, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
-import { bad, checkRev, dateOnly, ident, notFound, obj, oneOf, row, str } from "./core.ts";
+import { bad, clinicDay, checkRev, dateOnly, ident, notFound, obj, oneOf, row, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
+import { addDays } from "./clinic-time.ts";
 
 const DEFAULT_VALID_DAYS = 30;
-const addDays = (iso: string, n: number) => new Date(Date.parse(iso) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Financial quotations (the money offer), separate from clinical acceptance and consent. Versions are immutable (also enforced by the database). */
 export function quotationsApi(op: Op) {
@@ -14,7 +14,7 @@ export function quotationsApi(op: Op) {
     validUntil: dateOnly(r.valid_until as Date), expired: r.status === "ISSUED" && dateOnly(r.valid_until as Date) < today, issuedAt: (r.issued_at as Date).toISOString(), issuedBy: r.issued_by,
     priceListVersion: r.price_list_version, digest: r.digest, decision: r.decision, ...(plan ? { planChanged: quotedPlanDigest(plan) !== r.plan_digest } : {}),
   });
-  const today = (x: Ctx) => x.now.slice(0, 10);
+  const today = (x: Ctx) => clinicDay(x);
 
   const issue = op({ name: "quotation-issue", perm: ["dental.plan", "dental.billing.manage"], write: true, entity: "quotation" }, async (x, i: Rec) => {
     const id = ident(i.quotationId, "quotationId"); const planId = ident(i.planId, "planId");
@@ -31,8 +31,8 @@ export function quotationsApi(op: Op) {
     await x.c.query("update quotations set status='SUPERSEDED', rv=rv+1 where org_id=$1 and plan_id=$2 and status in ('ISSUED','ACCEPTED')", [x.orgId, planId]);
     await x.c.query(
       "insert into quotations(org_id,id,plan_id,patient_ref,version,currency,lines,total_minor,price_list_version,plan_digest,digest,valid_until,issued_by,issued_at) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
-      [x.orgId, id, planId, plan.patientRef, version, q.currency, JSON.stringify(q.lines), q.totalMinor, fees?.version ?? 0, q.planDigest, q.digest, addDays(x.now, days), x.p.userId, x.now]);
-    return view((await x.c.query("select * from quotations where org_id=$1 and id=$2", [x.orgId, id])).rows[0] as Rec, today(x), plan);
+      [x.orgId, id, planId, plan.patientRef, version, q.currency, JSON.stringify(q.lines), q.totalMinor, fees?.version ?? 0, q.planDigest, q.digest, addDays(await today(x), days), x.p.userId, x.now]);
+    return view((await x.c.query("select * from quotations where org_id=$1 and id=$2", [x.orgId, id])).rows[0] as Rec, await today(x), plan);
   });
 
   /** The patient's (or guardian's) money decision, recorded by staff. It changes nothing clinical: no acceptance of the plan and no consent. */
@@ -43,7 +43,7 @@ export function quotationsApi(op: Op) {
     if (r.status !== "ISSUED") throw new DomainError("INVALID_TRANSITION", `the quotation is ${r.status}`);
     let record: Rec = { by: x.p.userId, at: x.now };
     if (decision === "ACCEPT") {
-      if (dateOnly(r.valid_until as Date) < today(x)) throw new DomainError("QUOTE_EXPIRED", "the quotation has expired; issue a new one");
+      if (dateOnly(r.valid_until as Date) < await today(x)) throw new DomainError("QUOTE_EXPIRED", "the quotation has expired; issue a new one");
       const plan = (await row(x.c, "plans", x.orgId, r.plan_id)).plan as TreatmentPlan;
       if (quotedPlanDigest(plan) !== r.plan_digest) throw new DomainError("QUOTE_STALE", "the plan changed after this quotation; issue a new one");
       if (["CANCELLED", "SUPERSEDED", "DECLINED"].includes(plan.clinical.state)) throw new DomainError("QUOTE_PLAN_CLOSED", `the plan is ${plan.clinical.state}`);
@@ -56,12 +56,12 @@ export function quotationsApi(op: Op) {
       record = { ...record, signerName: str(i.signerName, "signerName", 120), signedBy: by };
     }
     await x.c.query("update quotations set status=$3, decision=$4, decided_at=$5, rv=rv+1 where org_id=$1 and id=$2", [x.orgId, r.id, { ACCEPT: "ACCEPTED", DECLINE: "DECLINED", WITHDRAW: "WITHDRAWN" }[decision], JSON.stringify(record), x.now]);
-    return view((await x.c.query("select * from quotations where org_id=$1 and id=$2", [x.orgId, r.id])).rows[0] as Rec, today(x));
+    return view((await x.c.query("select * from quotations where org_id=$1 and id=$2", [x.orgId, r.id])).rows[0] as Rec, await today(x));
   });
 
   const list = op({ name: "quotation-list", perm: ["dental.view"] }, async (x, i: { planId: string }) => {
-    const plan = (await row(x.c, "plans", x.orgId, ident(i.planId, "planId"))).plan as TreatmentPlan;
-    return { quotations: (await x.c.query("select * from quotations where org_id=$1 and plan_id=$2 order by version desc", [x.orgId, i.planId])).rows.map((r) => view(r as Rec, today(x), plan)) };
+    const plan = (await row(x.c, "plans", x.orgId, ident(i.planId, "planId"))).plan as TreatmentPlan; const on = await today(x);
+    return { quotations: (await x.c.query("select * from quotations where org_id=$1 and plan_id=$2 order by version desc", [x.orgId, i.planId])).rows.map((r) => view(r as Rec, on, plan)) };
   });
 
   return { quotationIssue: issue, quotationDecide: decide, quotationList: list };
