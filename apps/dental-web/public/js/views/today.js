@@ -7,6 +7,7 @@ import { PatientCard } from "../widgets/patient-card.js";
 import { PlansCard } from "../widgets/plans-card.js";
 import { SterilCard } from "../widgets/steril-card.js";
 import { RecallCard } from "../widgets/recall-card.js";
+import { loadPremium } from "../premium.js";
 
 /**
  * The Dental Clinical Command Center: chair schedule and the selected patient, then treatment plans, sterilization and recall.
@@ -24,6 +25,8 @@ route("today", async (main) => {
   const root = h("div", { class: "cc" }); const strip = h("div"); const asOf = h("p", { class: "muted small", role: "status" });
   const tools = h("div", { class: "row noprint" }, may("dental.front_desk") ? h("a", { class: "btn ghost", href: "#/practice/waitlist" }, t("cc2.waitlist")) : null, may("dental.front_desk") ? h("a", { class: "btn ghost", href: "#/patients/new" }, t("patients.new")) : null, may("dental.front_desk") ? h("a", { class: "btn", href: "#/schedule" }, t("schedule.book")) : null);
   main.append(h("div", { class: "page-head" }, h("div", {}, h("h1", {}, t("cc2.title")), asOf), tools), root);
+  // optional private skin; without it the cards keep the shared look
+  loadPremium("ivory", "/app/premium/").then((m) => m?.mount(root));
 
   let selected = null, data = null;
   const chairName = (a) => data?.chairs.find((c) => c.id === a.chairId)?.label ?? a.chairId;
