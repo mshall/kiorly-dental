@@ -230,6 +230,14 @@ test("command center: chair timeline, selection without cross-patient leakage, s
   assert.deepEqual(await axe(page, "today en light"), []);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "no page overflow at 1440");
   if (shots) await page.screenshot({ path: `${shots}/cc-en-light-1440.png`, fullPage: true });
+  // Layout rules: a readable tooth chart, even figure rows, and repeated messages shown once
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(200);
+    const m = await page.evaluate(() => ({ chart: document.querySelector(".pt-chart .odo-svg")!.getBoundingClientRect().width, rows: [...new Set([...document.querySelectorAll(".cc-strip .stat")].map((e) => Math.round(e.getBoundingClientRect().top)))].length, over: document.documentElement.scrollWidth - innerWidth }));
+    assert.ok(m.chart >= 540, `tooth chart is ${m.chart}px wide at ${width}`); assert.equal(m.rows, width >= 1440 ? 1 : 2, `figure rows at ${width}`); assert.ok(m.over <= 0, `page overflows by ${m.over}px at ${width}`);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert.equal(await page.evaluate(async () => { const { toast } = await import(new URL("js/ui.js", location.origin + "/app/").href); toast("Saved", "ok"); toast("Saved", "ok"); toast("Other", "ok"); toast("Third", "ok"); return document.querySelectorAll("#toasts .toast").length; }), 2);
   console.log(`command center: ${firstLoad} API requests, ${loadMs} ms to first timeline (test server)`);
   assert.deepEqual(problems, []); await bc.close();
   for (const [lang, scheme, width, height] of [["en", "dark", 1280, 900], ["ar", "light", 1440, 900], ["ar", "dark", 1280, 900], ["en", "light", 1024, 768], ["ar", "light", 375, 812], ["en", "dark", 375, 812], ["en", "light", 1920, 1080], ["ar", "dark", 768, 1024], ["ar", "light", 320, 700]] as const) {
