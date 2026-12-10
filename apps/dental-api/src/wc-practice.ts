@@ -3,7 +3,7 @@ import { DomainError, answerOffer, candidatesFor, checkAnswers, checkinToken, cl
 import type { BookingHold, Downtime, Equipment, FormSubmission, FormTemplate, Interval, Referral, ReferrerLink, SlotOffer, VisitFact, Capacity, WaitlistEntry } from "@kiorly/vertical-framework";
 import { dataProtection, feedback, followupReminders, insuranceCore, inventoryCore, ledgerExport, makerChecker, procurement, telehealthSession } from "@kiorex/engines";
 import { signSurveyToken, templateKeyFor } from "@kiorex/contracts";
-import { bookAppointment, ageYearsAt } from "@kiorly/dental-domain";
+import { bookAppointment, ageYearsAt, paidNet, writtenOff } from "@kiorly/dental-domain";
 import type { Invoice } from "@kiorly/dental-domain";
 import { clinicDay, arr, bad, ident, isoDate, num, obj, oneOf, patientDob, str } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
@@ -114,7 +114,8 @@ export function practiceWcApi(d: Deps, op: Op) {
   });
   const instalStatus = op({ name: "instalment-status", perm: ["dental.billing.view"] }, async (x, i: { invoiceId: string }) => {
     const p = await vr.get(x.c, x.orgId, "instalment_plan", i.invoiceId); const inv = (await x.c.query("select invoice from invoices where org_id=$1 and id=$2", [x.orgId, i.invoiceId])).rows[0].invoice as Invoice;
-    const paid = inv.receipts.reduce((a, r) => a + (r.kind === "PAYMENT" ? r.amountMinor : -r.amountMinor), 0); return { invoiceId: i.invoiceId, ...instalmentStatus(p.data, paid, await clinicDay(x)), note: "A schedule only: nothing is charged automatically." };
+    const paid = paidNet(inv) + writtenOff(inv); // a written-off amount is no longer owed on the schedule
+    return { invoiceId: i.invoiceId, ...instalmentStatus(p.data, paid, await clinicDay(x)), note: "A schedule only: nothing is charged automatically." };
   });
 
   // ------------------------------------------------------------------ S06 insurance (engines insuranceCore): eligibility MANUAL or MOCK, pre-authorisation, patient share

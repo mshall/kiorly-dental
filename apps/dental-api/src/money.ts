@@ -10,6 +10,8 @@ import { postLedger, postMirror } from "@kiorly/vertical-framework";
 import { addDays, bound, dayBounds, localDate, openDayCount } from "./clinic-time.ts";
 import { OPEN_WEEKDAYS } from "./command-center.ts";
 
+import { claimApproval } from "./approvals.ts";
+
 const BILL = ["dental.billing.manage"];
 const ok = (x: Ctx, suffix = "") => ({ key: `${x.key}${suffix}`, actor: x.p.userId, at: x.now });
 const invView = (r: Rec) => { const i = r.invoice as Invoice; return { id: r.id, rev: r.rv, invoice: i, totalMinor: invoiceTotal(i), paidMinor: paidNet(i), balanceMinor: balance(i), state: invoiceState(i) }; };
@@ -102,7 +104,11 @@ export function moneyApi(op: Op) {
     const method = oneOf(i.method, "method", PAYMENT_METHODS);
     // WS5: with Kiorly Pay on, online money is recorded only from the gateway's signed callback (never typed in at the desk)
     if (method === "KIORLY_PAY" && x.flags.has("dental.kiorly_pay")) throw new DomainError("USE_KIORLY_PAY", "online payments and their refunds go through Kiorly Pay");
-    return applyReceipt(x, ident(i.invoiceId, "invoiceId"), { kind, amountMinor: num(i.amountMinor, "amountMinor"), method, ...(i.reference ? { reference: str(i.reference, "reference", 80) } : {}), ledgerAccount: `CASH:${String(i.method)}`, expectedRev: i.expectedRev });
+    const invoiceId = ident(i.invoiceId, "invoiceId"); const amountMinor = num(i.amountMinor, "amountMinor");
+    const out = await applyReceipt(x, invoiceId, { kind, amountMinor, method, ...(i.reference ? { reference: str(i.reference, "reference", 80) } : {}), ledgerAccount: `CASH:${String(i.method)}`, expectedRev: i.expectedRev });
+    // ADR-113: a refund needs a second person's approval of exactly this refund. Checked after the receipt rules, in the same transaction.
+    if (kind === "REFUND") await claimApproval(x, i.approvalId, { kind: "REFUND", invoiceId, amountMinor, method }, x.key);
+    return out;
   });
   const invVoid = op({ name: "void-invoice", perm: BILL, write: true, entity: "invoice" }, async (x, i: Rec) => {
     const id = ident(i.invoiceId, "invoiceId"); const r = await row(x.c, "invoices", x.orgId, id, true); checkRev(r, i.expectedRev);
@@ -166,7 +172,7 @@ export function moneyApi(op: Op) {
     const recalled = await q("select count(*)::int n from sterilizer_cycles where org_id=$1 and recalled");
     const wo = (await q("select work_order from work_orders where org_id=$1 and state not in ('FITTED','CANCELLED','CLOSED')")).map((r) => workOrderOverview(r.work_order, x.now));
     const [inv] = await q("select count(*) filter (where status='ISSUED')::int issued from invoices where org_id=$1");
-    const [out] = await q("select coalesce(sum((select coalesce(sum((l->>'qty')::int*(l->>'unitMinor')::int-(l->>'discountMinor')::int),0) from jsonb_array_elements(invoice->'lines') l) - (select coalesce(sum(case when r->>'kind'='PAYMENT' then (r->>'amountMinor')::int else -(r->>'amountMinor')::int end),0) from jsonb_array_elements(invoice->'receipts') r)) filter (where invoice->>'currency'=$2),0)::bigint due, count(*) filter (where invoice->>'currency'<>$2)::int other from invoices where org_id=$1 and status='ISSUED'", [currency]);
+    const [out] = await q("select coalesce(sum((select coalesce(sum((l->>'qty')::int*(l->>'unitMinor')::int-(l->>'discountMinor')::int),0) from jsonb_array_elements(invoice->'lines') l) - (select coalesce(sum(case when r->>'kind'='PAYMENT' then (r->>'amountMinor')::int else -(r->>'amountMinor')::int end),0) from jsonb_array_elements(invoice->'receipts') r) - (select coalesce(sum((w->>'amountMinor')::int),0) from jsonb_array_elements(coalesce(invoice->'writeOffs','[]'::jsonb)) w)) filter (where invoice->>'currency'=$2),0)::bigint due, count(*) filter (where invoice->>'currency'<>$2)::int other from invoices where org_id=$1 and status='ISSUED'", [currency]);
     const [rm] = await q("select count(*) filter (where state='PENDING')::int pending, count(*) filter (where state='FAILED')::int failed from reminders where org_id=$1");
     return { date: today, appointments: a, recalls: rc, plansWaiting: waiting[0]?.n ?? 0, sterilization: { quarantined: quarantine[0]?.n ?? 0, recalled: recalled[0]?.n ?? 0 }, lab: { open: wo.length, overdue: wo.filter((w) => w.overdue).length },
       billing: { issuedInvoices: inv?.issued ?? 0, currency, outstandingMinor: Number(out?.due ?? 0), otherCurrencyInvoices: out?.other ?? 0 }, reminders: rm };

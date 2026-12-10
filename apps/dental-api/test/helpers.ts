@@ -98,3 +98,20 @@ export async function giveConsent(w: World, orgId: string, patientRef: string, i
   ok(await w.call(who.dentist(orgId), "POST", "/v1/consents", { consentId: id, patientRef, templateId: t.id, by: o.guardian ? "GUARDIAN" : "PATIENT", signerName: "Test Signer", ...(o.guardian ? { guardianRef: "guardian-9" } : {}), method: "TYPED", signature: "Test Signer", locale: "en", ...(o.planId ? { planId: o.planId } : {}), ...(o.itemId ? { itemId: o.itemId } : {}) }));
   return id;
 }
+
+/** ADR-113: a refund needs two people. Asks as one billing user, approves as another, then returns the refunds call (or the first refusal). */
+export const moneyUser = (orgId: string, userId: string): Principal => P(orgId, userId, ["dental.view", "dental.billing.view", "dental.billing.manage"]);
+export async function refund(w: World, orgId: string, invoiceId: string, body: { amountMinor: number; method: string; expectedRev?: number }, key: string = randomUUID()): Promise<Resp> {
+  const approvalId = `ap-${key}`.slice(0, 80);
+  const asked = await w.call(moneyUser(orgId, "ask-1"), "POST", "/v1/money-approvals", { approvalId, kind: "REFUND", invoiceId, amountMinor: body.amountMinor, method: body.method, reason: "test refund" }, { key: `ask-${key}` });
+  if (asked.status !== 200) return asked;
+  ok(await w.call(moneyUser(orgId, "ok-2"), "POST", `/v1/money-approvals/${approvalId}/decision`, { approve: true }, { key: `ok-${key}` }));
+  return w.call(moneyUser(orgId, "ask-1"), "POST", `/v1/invoices/${invoiceId}/refunds`, { ...body, approvalId }, { key });
+}
+/** The approval alone, for a refund that goes out through Kiorly Pay. */
+export async function approvedRefund(w: World, orgId: string, invoiceId: string, amountMinor: number): Promise<string> {
+  const approvalId = `ap-${randomUUID()}`;
+  ok(await w.call(moneyUser(orgId, "ask-1"), "POST", "/v1/money-approvals", { approvalId, kind: "REFUND", invoiceId, amountMinor, method: "KIORLY_PAY", reason: "test refund" }));
+  ok(await w.call(moneyUser(orgId, "ok-2"), "POST", `/v1/money-approvals/${approvalId}/decision`, { approve: true }));
+  return approvalId;
+}

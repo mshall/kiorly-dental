@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
 import { signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
 import { createPayClient } from "@kiorex/pay-contract/client";
-import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who } from "./helpers.ts";
+import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who, approvedRefund } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 
 const PRODUCT_KEY = "kiorly-dental", PRODUCT_SECRET = "synthetic-dental-product-secret-0123", CB = "synthetic-dental-callback-secret-0123456789";
@@ -106,7 +106,7 @@ test("partial and instalment payments: each instalment is its own intent; the ba
 test("refunds: requested here, posted only on the refund's own SUCCEEDED event as a KIORLY_PAY refund that mirrors the capture; desk receipts cannot fake or take gateway money", async () => {
   const i = await invoice(); const b = bill(S.orgId);
   const r = ok(await w.call(b, "POST", `/v1/invoices/${i.id}/online-payments`, {})); await capture(r.intentId); const before = await psp("STANDALONE");
-  const q = ok(await w.call(b, "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { amountMinor: 30000, reason: "exam not done" }));
+  const q = ok(await w.call(b, "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { approvalId: await approvedRefund(w, S.orgId, i.id, 30000), amountMinor: 30000, reason: "exam not done" }));
   assert.equal((await invState(i.id)).paidMinor, i.total, "a requested refund moves nothing");
   assert.equal((await w.call(b, "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { amountMinor: i.total, reason: "too much" })).body.code, "REFUND_TOO_LARGE");
   const it = intents.get(r.intentId)!; const ev = { refundId: q.refundId, intentId: r.intentId, amountMinor: 30000, ...ref(it) };
@@ -118,7 +118,7 @@ test("refunds: requested here, posted only on the refund's own SUCCEEDED event a
   const rev = (await invState(i.id)).rev;
   assert.equal((await w.call(b, "POST", `/v1/invoices/${i.id}/payments`, { amountMinor: 100, method: "KIORLY_PAY", expectedRev: rev })).body.code, "USE_KIORLY_PAY", "online money is never typed in at the desk");
   assert.equal((await w.call(b, "POST", `/v1/invoices/${i.id}/refunds`, { amountMinor: 100, method: "CASH", expectedRev: rev })).body.code, "REFUND_TOO_LARGE", "a cash refund cannot take what the gateway took");
-  const f = ok(await w.call(b, "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { amountMinor: 1000, reason: "second" }));
+  const f = ok(await w.call(b, "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { approvalId: await approvedRefund(w, S.orgId, i.id, 1000), amountMinor: 1000, reason: "second" }));
   await callback("PaymentRefundStatusChanged", { ...ev, refundId: f.refundId, amountMinor: 1000, status: "FAILED" }); assert.equal(await psp("STANDALONE") - before, -30000, "a failed refund posts nothing");
 });
 

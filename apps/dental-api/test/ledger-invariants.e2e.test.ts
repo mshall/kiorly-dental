@@ -2,7 +2,7 @@
 // seeded random sequence of issue, payment, refund and void calls, plus replay and concurrency cases.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { buildSite, createWorld, ok, who } from "./helpers.ts";
+import { buildSite, createWorld, ok, who, refund } from "./helpers.ts";
 import type { World, Site } from "./helpers.ts";
 
 let w: World; let S: Site;
@@ -46,7 +46,7 @@ test("seeded random operation sequence keeps every ledger invariant after every 
     let res;
     if (pick < 0.15) res = await w.call(b, "POST", `/v1/invoices/${id}/issue`, {}, { key });
     else if (pick < 0.55) res = await w.call(b, "POST", `/v1/invoices/${id}/payments`, { amountMinor: 1 + Math.floor(rand() * (total - net + 3000)), method: "CASH" }, { key });
-    else if (pick < 0.85) res = await w.call(b, "POST", `/v1/invoices/${id}/refunds`, { amountMinor: 1 + Math.floor(rand() * (net + 2000)), method: "CASH" }, { key });
+    else if (pick < 0.85) res = await refund(w, S.orgId, id, { amountMinor: 1 + Math.floor(rand() * (net + 2000)), method: "CASH" }, key);
     else res = await w.call(b, "POST", `/v1/invoices/${id}/void`, { reason: "random" }, { key });
     assert.ok(res.status < 500, `step ${n}: ${JSON.stringify(res.body)}`);
     if (res.status === 200) accepted++;
@@ -58,7 +58,7 @@ test("seeded random operation sequence keeps every ledger invariant after every 
 test("replaying a payment or a refund with the same key records it once", async () => {
   const b = biller(S.orgId); ok(await w.call(b, "POST", "/v1/invoices", { invoiceId: "led-replay", patientRef: S.patient, extraLines: [{ code: "KD-EXAM", unitMinor: 50000 }] })); ok(await w.call(b, "POST", "/v1/invoices/led-replay/issue", {}));
   for (let i = 0; i < 3; i++) ok(await w.call(b, "POST", "/v1/invoices/led-replay/payments", { amountMinor: 20000, method: "CARD" }, { key: "same-pay-key" }));
-  for (let i = 0; i < 3; i++) ok(await w.call(b, "POST", "/v1/invoices/led-replay/refunds", { amountMinor: 20000, method: "CARD" }, { key: "same-refund-key" }));
+  for (let i = 0; i < 3; i++) ok(await refund(w, S.orgId, "led-replay", { amountMinor: 20000, method: "CARD" }, "same-refund-key"));
   const inv = (await rows("select invoice from invoices where org_id=$1 and id='led-replay'", [S.orgId]))[0].invoice;
   assert.equal(inv.receipts.length, 2); assert.deepEqual(await violations(), []);
 });
@@ -67,7 +67,7 @@ test("concurrency: two payments of the whole balance racing leave one receipt; r
   const b = biller(S.orgId); ok(await w.call(b, "POST", "/v1/invoices", { invoiceId: "led-race", patientRef: S.patient, extraLines: [{ code: "KD-EXAM", unitMinor: 40000 }] })); ok(await w.call(b, "POST", "/v1/invoices/led-race/issue", {}));
   const pays = await Promise.all([w.call(b, "POST", "/v1/invoices/led-race/payments", { amountMinor: 40000, method: "CASH" }, { key: "race-pay-1" }), w.call(b, "POST", "/v1/invoices/led-race/payments", { amountMinor: 40000, method: "CASH" }, { key: "race-pay-2" })]);
   assert.equal(pays.filter((r) => r.status === 200).length, 1, JSON.stringify(pays.map((r) => r.body.code)));
-  const refunds = await Promise.all([w.call(b, "POST", "/v1/invoices/led-race/refunds", { amountMinor: 30000, method: "CASH" }, { key: "race-rf-1" }), w.call(b, "POST", "/v1/invoices/led-race/refunds", { amountMinor: 30000, method: "CASH" }, { key: "race-rf-2" })]);
+  const refunds = await Promise.all(["race-rf-1", "race-rf-2"].map((k) => refund(w, S.orgId, "led-race", { amountMinor: 30000, method: "CASH" }, k)));
   assert.equal(refunds.filter((r) => r.status === 200).length, 1);
   assert.deepEqual(await violations(), []);
 });

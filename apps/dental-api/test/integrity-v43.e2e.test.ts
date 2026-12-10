@@ -4,7 +4,7 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { alertsOf } from "@kiorly/dental-domain";
 import { atHour, localDate, periodBounds } from "../src/clinic-time.ts";
-import { ALL_FLAGS, buildSite, createWorld, giveConsent, ok, who } from "./helpers.ts";
+import { ALL_FLAGS, buildSite, createWorld, giveConsent, ok, who, refund } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 
 let w: World; let S: Site;
@@ -143,7 +143,7 @@ test("action center: a voided invoice is not money recovered; a dismissal stands
   await move("v2", "DISMISSED", { note: "small, leave it" });
   await call(adm(T), "POST", "/v1/actions/scan", {});
   assert.equal((await one("v1")).status, "DISMISSED"); assert.equal((await one("v2")).status, "DISMISSED");
-  await call(adm(T), "POST", "/v1/invoices/v2/refunds", { amountMinor: 20000, method: "CASH", reason: "returned" });
+  ok(await refund(w, T.orgId, "v2", { amountMinor: 20000, method: "CASH" }));
   await call(adm(T), "POST", "/v1/actions/scan", {});
   assert.equal((await one("v2")).status, "REOPENED");
   await call(adm(T), "POST", "/v1/invoices/v3/payments", { amountMinor: 30000, method: "CASH" });

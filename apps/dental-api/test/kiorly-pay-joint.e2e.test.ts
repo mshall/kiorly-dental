@@ -8,7 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { signControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
 import { createPayClient } from "@kiorex/pay-contract/client";
 import type { World, Site } from "./helpers.ts";
-import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who } from "./helpers.ts";
+import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who, approvedRefund } from "./helpers.ts";
 
 const DIR = process.env.JOINT_DIR;
 const CB = "kp_joint_dental_cb_secret_0123456789ab";
@@ -54,7 +54,7 @@ test.describe("Kiorly Pay WS5 joint run: Dental against the real product API", {
     const st = await invState(i.id); assert.equal(st.invoice.receipts.at(-1).method, "KIORLY_PAY"); assert.equal(await psp("STANDALONE") - before, i.total); assert.equal(await psp("MARKETPLACE"), 0);
     report.full = { invoice: i.id, total: i.total, intent: r.intentId };
     // refund part of it: requested here, booked only on the refund's own signed callback, as a KIORLY_PAY refund mirroring the capture
-    const q = ok(await w.call(b, "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { amountMinor: 30000, reason: "joint run: exam not done" }));
+    const q = ok(await w.call(b, "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { approvalId: await approvedRefund(w, S.orgId, i.id, 30000), amountMinor: 30000, reason: "joint run: exam not done" }));
     await until(() => invState(i.id), (s: any) => s.paidMinor === i.total - 30000, "refund booked by callback");
     assert.equal(await psp("STANDALONE") - before, i.total - 30000);
     const rr = (await rows("select mirrors_key, credit_account from ledger_entries where org_id=$1 and source_id=$2 and kind='REFUND' order by id desc limit 1", [S.orgId, i.id]))[0];

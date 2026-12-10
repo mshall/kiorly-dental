@@ -1,5 +1,6 @@
 import { DomainError, FINAL_INTENT, merchantFor, payClientOf, payError, payKey, paymentView, paymentsWithRefunds, receivePayCallback, recordIntent, recordRefundRequest, refundCheck as kvfRefundCheck, requestRefund, payRedirectAllowed, startPaymentLink } from "@kiorly/vertical-framework";
 import type { OnlinePayOrgConfig, OperatingModel, PayClientPort } from "@kiorly/vertical-framework";
+import { claimApproval } from "./approvals.ts";
 import { balance, invoiceTotal, paidNet } from "@kiorly/dental-domain";
 import { validateCheckoutAction } from "@kiorex/pay-contract/client";
 import { createHash } from "node:crypto";
@@ -85,8 +86,14 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
     return { intentId: ck.intentId, amount: ck.amountMinor, n: ck.n, reason: ck.reason };
   });
   const refundRecord = op({ name: "kiorly-pay-refund-record", perm: BILL, write: true, entity: "invoice" }, async (x, i: Rec) => recordRefundRequest(x.c, { orgId: x.orgId, refundId: String(i.refundId), intentId: String(i.intentId), amountMinor: Number(i.amount), reason: String(i.reason), now: x.now }));
+  /** ADR-113: the money leaves only with a second person's approval; it is claimed for this request before the provider is called. */
+  const refundClaim = op({ name: "kiorly-pay-refund-claim", perm: BILL, write: true, entity: "invoice" }, async (x, i: Rec) => {
+    await claimApproval(x, i.approvalId, { kind: "REFUND", invoiceId: String(i.invoiceId), amountMinor: Number(i.amount), method: "KIORLY_PAY" }, String(i.requestKey));
+    return { claimed: true };
+  });
   async function refund(p: Parameters<typeof plan>[0], i: Rec, key: string) {
     const ck = await refundCheck(p, i);
+    await refundClaim(p, { approvalId: i.approvalId, invoiceId: i.invoiceId, amount: ck.amount, requestKey: key }, `${key}:ac`);
     const rf = await requestRefund(client(), { orgId: p.orgId, intentId: ck.intentId, amountMinor: ck.amount, label: "invoice refund", idempotencyKey: payKey("den.refund", ck.intentId, ck.n) });
     return refundRecord(p, { ...ck, refundId: rf.refundId }, `${key}:rf`);
   }

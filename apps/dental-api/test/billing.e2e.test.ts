@@ -1,6 +1,6 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
-import { giveConsent, buildSite, createWorld, ok, who } from "./helpers.ts";
+import { giveConsent, buildSite, createWorld, ok, who, refund } from "./helpers.ts";
 import type { World } from "./helpers.ts";
 
 let w: World;
@@ -33,7 +33,7 @@ test("plan to treatment to billing: fee schedule, priced estimate, invoice, part
   assert.ok(ok(await w.call(dr, "GET", "/v1/plans/pl")).plan.items.every((i: any) => i.payment.state === "PAID"));
   assert.equal((await w.call(b, "POST", "/v1/invoices/inv1/void", { reason: "x" })).body.code, "HAS_RECEIPTS");
   assert.equal((await w.call(b, "POST", "/v1/invoices/inv1/refunds", { amountMinor: 200000, method: "CASH" })).body.code, "REFUND_TOO_LARGE");
-  assert.equal(ok(await w.call(b, "POST", "/v1/invoices/inv1/refunds", { amountMinor: 30000, method: "CASH" })).state, "PARTIALLY_PAID");
+  assert.equal(ok(await refund(w, s.orgId, "inv1", { amountMinor: 30000, method: "CASH" })).state, "PARTIALLY_PAID");
   assert.equal((await w.call(who.assistant(s.orgId), "GET", "/v1/invoices/inv1")).status, 403, "an assistant without billing.view cannot read invoices");
   const inv2 = ok(await w.call(b, "POST", "/v1/invoices", { invoiceId: "inv2", patientRef: s.patient, extraLines: [{ code: "KD-EXAM" }] })); assert.equal(inv2.invoice.number, "INV-000002", "numbers are sequential per organisation");
   assert.equal(ok(await w.call(b, "POST", "/v1/invoices/inv2/void", { reason: "created by mistake" })).state, "VOID");

@@ -26,6 +26,10 @@ export interface DentalConfig {
   restrictChartReads?: boolean;
   /** When the practice's own records count as a problem (action center and Financial Intelligence). Missing values use the defaults. */
   detection?: { arOverdueDays?: number; unscheduledDays?: number; expiryWindowDays?: number; quoteWindowDays?: number; supplierRiseBps?: number; underusedBelowBps?: number };
+  /** ADR-113 accrual view: when a service counts as delivered (revenue). PROCEDURE_MARKED_COMPLETED is a working default awaiting the founder's confirmation. */
+  revenueDeliveryRule: RevenueDeliveryRule;
+  /** First business day (YYYY-MM-DD) shown in the accrual view. Unset: the view is off. Earlier periods keep their old definition. */
+  accrualCutOverDate?: string;
   timezone: string;
   dayStartHour: number;
   dayEndHour: number;
@@ -39,11 +43,13 @@ export interface DentalConfig {
   /** ADR-101: with dental.comms_via_hub on, shadow (the existing notifier sends, the hub gets dryRun requests) or primary (the hub sends). Default shadow. */
   commsHubMode?: "shadow" | "primary";
 }
+export const REVENUE_DELIVERY_RULES = ["PROCEDURE_MARKED_COMPLETED", "INVOICE_ISSUED"] as const;
+export type RevenueDeliveryRule = (typeof REVENUE_DELIVERY_RULES)[number];
 export const DENTAL_CONFIG_DEFAULTS: DentalConfig = {
   numbering: "FDI", arabicDigits: false, currency: "EGP",
   perio: { pocketFlagMm: 4, deepPocketMm: 6, changeFlagMm: 2 },
   minorAgeYears: 21, imagingMaxAgeDays: 180, chairTurnoverMinutes: 15, defaultLabTurnaroundDays: 7,
-  recallDays: {}, remindersEnabled: true, followUpCooldownDays: 7, timezone: "Africa/Cairo", dayStartHour: 9, dayEndHour: 21, controlledIngredients: [],
+  recallDays: {}, remindersEnabled: true, followUpCooldownDays: 7, revenueDeliveryRule: "PROCEDURE_MARKED_COMPLETED", timezone: "Africa/Cairo", dayStartHour: 9, dayEndHour: 21, controlledIngredients: [],
 };
 export const NEEDS_HUMAN_CONFIG = ["minorAgeYears", "imagingMaxAgeDays", "perio", "sterilization", "controlledIngredients"] as const;
 
@@ -56,6 +62,8 @@ export function validateDentalConfig(c: Partial<DentalConfig>): string[] {
   if (c.imagingMaxAgeDays !== undefined && !(c.imagingMaxAgeDays >= 1 && c.imagingMaxAgeDays <= 730)) o.push("imagingMaxAgeDays 1 to 730");
   if (c.chairTurnoverMinutes !== undefined && !(c.chairTurnoverMinutes >= 0 && c.chairTurnoverMinutes <= 120)) o.push("chairTurnoverMinutes 0 to 120");
   if (c.defaultLabTurnaroundDays !== undefined && !(c.defaultLabTurnaroundDays >= 1 && c.defaultLabTurnaroundDays <= 90)) o.push("defaultLabTurnaroundDays 1 to 90");
+  if (c.revenueDeliveryRule !== undefined && !(REVENUE_DELIVERY_RULES as readonly string[]).includes(c.revenueDeliveryRule)) o.push("revenueDeliveryRule");
+  if (c.accrualCutOverDate !== undefined && !(typeof c.accrualCutOverDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.accrualCutOverDate) && new Date(`${c.accrualCutOverDate}T00:00:00Z`).toISOString().startsWith(c.accrualCutOverDate))) o.push("accrualCutOverDate YYYY-MM-DD");
   if (c.timezone !== undefined) { try { new Intl.DateTimeFormat("en", { timeZone: c.timezone }); } catch { o.push("timezone"); } }
   if (c.dayStartHour !== undefined && !(Number.isInteger(c.dayStartHour) && c.dayStartHour >= 0 && c.dayStartHour <= 23)) o.push("dayStartHour 0 to 23");
   if (c.dayEndHour !== undefined && !(Number.isInteger(c.dayEndHour) && c.dayEndHour >= 1 && c.dayEndHour <= 24 && c.dayEndHour > (c.dayStartHour ?? 0))) o.push("dayEndHour after dayStartHour");

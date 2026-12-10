@@ -10,7 +10,7 @@ import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
 import { signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
 import { createPayClient } from "@kiorex/pay-contract/client";
-import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who } from "./helpers.ts";
+import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who, approvedRefund } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 import type { Principal } from "../src/auth.ts";
 
@@ -149,7 +149,7 @@ test("refund status: a refund the practice requests shows as REQUESTED, then SUC
   const i = await invoice("p-a");
   const r = ok(await w.call(A, "POST", `/v1/me/invoices/${i.id}/payments`, { method: "card" })); await capture(r.intentId);
   assert.equal((await w.call(A, "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { amountMinor: 1000, reason: "x" })).status, 403, "a patient cannot refund themselves");
-  const q = ok(await w.call(bill(S.orgId), "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { amountMinor: 30000, reason: "exam not done" }));
+  const q = ok(await w.call(bill(S.orgId), "POST", `/v1/invoices/${i.id}/online-payments/${r.intentId}/refunds`, { approvalId: await approvedRefund(w, S.orgId, i.id, 30000), amountMinor: 30000, reason: "exam not done" }));
   const mine = () => w.call(A, "GET", "/v1/me/refunds").then((x) => (ok(x).refunds as any[]).find((f) => f.refundId === q.refundId));
   assert.deepEqual({ ...(await mine()), createdAt: "-" }, { refundId: q.refundId, amountMinor: 30000, status: "REQUESTED", createdAt: "-", intentId: r.intentId, invoiceId: i.id, currency: "EGP" });
   await callback("PaymentRefundStatusChanged", { refundId: q.refundId, intentId: r.intentId, amountMinor: 30000, status: "SUCCEEDED", ...ref(intents.get(r.intentId)!) });

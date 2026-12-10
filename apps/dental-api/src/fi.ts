@@ -67,7 +67,7 @@ export function dentalFiAdapter(x: Ctx): fiCommandCenter.FiAdapter {
         if (inside(issued)) { add("REVENUE_BOOKED", inv.lines.reduce((a, l) => a + l.qty * l.unitMinor, 0), inv.currency, issued, "invoice", r.id); add("DISCOUNT", inv.lines.reduce((a, l) => a + l.discountMinor, 0), inv.currency, issued, "invoice", r.id); }
         for (const p of inv.receipts) if (inside(day(p.at))) add(p.kind === "PAYMENT" ? "PAYMENT_COLLECTED" : "REFUND", p.amountMinor, inv.currency, day(p.at), "receipt", `${r.id}:${p.id}`);
         // balance snapshot as of the end of the period: only receipts known by then
-        if (issued <= scope.to) add("RECEIVABLE_OPEN", invoiceTotal(inv) - inv.receipts.filter((p) => day(p.at) <= scope.to).reduce((a, p) => a + (p.kind === "PAYMENT" ? p.amountMinor : -p.amountMinor), 0), inv.currency, scope.to, "invoice", r.id);
+        if (issued <= scope.to) add("RECEIVABLE_OPEN", invoiceTotal(inv) - (inv.writeOffs ?? []).filter((w) => day(w.at) <= scope.to).reduce((a, w) => a + w.amountMinor, 0) - inv.receipts.filter((p) => day(p.at) <= scope.to).reduce((a, p) => a + (p.kind === "PAYMENT" ? p.amountMinor : -p.amountMinor), 0), inv.currency, scope.to, "invoice", r.id);
       }
       const costs = s.costLines.filter((c) => inside(c.on)); const known = costs.filter((c) => c.minor !== null);
       for (const c of known) add("DIRECT_COST", c.minor!, c.currency, c.on, "cost", c.id);

@@ -3,7 +3,7 @@
 // D4 exact decimals, D5 append-only at the database, D6 three seeded runs of ~30 mixed operations, D7 positive control (the checker catches corruption).
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { buildSite, createWorld, ok, who } from "./helpers.ts";
+import { buildSite, createWorld, ok, who, refund } from "./helpers.ts";
 import type { World, Site } from "./helpers.ts";
 
 let w: World; let S: Site; let T: Site;
@@ -82,7 +82,7 @@ test("D3: a void mirrors its invoice and a full refund mirrors its payment (acco
   assert.deepEqual([vd.debit_account, vd.credit_account, Number(vd.amount_minor), vd.mirrors_key], [iv.credit_account, iv.debit_account, Number(iv.amount_minor), iv.posting_key]);
   await invoice(S.orgId, "d3-p", 18000); ok(await w.call(b, "POST", "/v1/invoices/d3-p/payments", { amountMinor: 18000, method: "CARD" }));
   assert.equal((await w.call(b, "POST", "/v1/invoices/d3-p/refunds", { amountMinor: 18001, method: "CARD" })).body.code, "REFUND_TOO_LARGE");
-  ok(await w.call(b, "POST", "/v1/invoices/d3-p/refunds", { amountMinor: 18000, method: "CARD" }));
+  ok(await refund(w, S.orgId, "d3-p", { amountMinor: 18000, method: "CARD" }));
   const [, pay, rf] = await rows("select * from ledger_entries where org_id=$1 and source_id='d3-p' order by id", [S.orgId]);
   assert.deepEqual([rf.debit_account, rf.credit_account, Number(rf.amount_minor), rf.mirrors_key], [pay.credit_account, pay.debit_account, Number(pay.amount_minor), pay.posting_key]);
   assert.deepEqual(await gateD(S.orgId), []);
@@ -116,7 +116,7 @@ test("D6: three seeded runs of ~30 mixed operations (issue, payments, refunds, v
       if (pick < 0.1) res = await w.call(b, "POST", `/v1/invoices/${id}/issue`, {}, { key });
       else if (pick < 0.45) res = await w.call(b, "POST", `/v1/invoices/${id}/payments`, { amountMinor: 1 + Math.floor(rand() * (room + 500)), method: rand() < 0.5 ? "CASH" : "CARD" }, { key });
       else if (pick < 0.65) { const amount = 1 + Math.floor(rand() * room); res = (await Promise.all([1, 2, 3].map(() => w.call(b, "POST", `/v1/invoices/${id}/payments`, { amountMinor: amount, method: "CASH" }, { key: `dup-${key}-${n}` }))))[0]!; }
-      else if (pick < 0.9) res = await w.call(b, "POST", `/v1/invoices/${id}/refunds`, { amountMinor: 1 + Math.floor(rand() * (paid + 300)), method: "CASH" }, { key });
+      else if (pick < 0.9) res = await refund(w, org, id, { amountMinor: 1 + Math.floor(rand() * (paid + 300)), method: "CASH" }, key);
       else res = await w.call(b, "POST", `/v1/invoices/${id}/void`, { reason: "seeded" }, { key });
       assert.ok(res.status < 500, `seed ${seed} step ${n}: ${JSON.stringify(res.body)}`);
       if (res.status === 200) accepted++;

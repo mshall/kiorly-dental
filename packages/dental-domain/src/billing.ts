@@ -11,18 +11,29 @@ export type PaymentMethod = "CASH" | "CARD" | "BANK_TRANSFER" | "KIORLY_PAY";
 export const PAYMENT_METHODS: readonly PaymentMethod[] = ["CASH", "CARD", "BANK_TRANSFER", "KIORLY_PAY"];
 export interface InvoiceLine { id: string; itemId?: string; code: string; qty: number; unitMinor: number; discountMinor: number }
 export interface Receipt { id: string; kind: "PAYMENT" | "REFUND"; amountMinor: number; method: PaymentMethod; reference?: string; at: string; by: string; key: string }
+export interface WriteOff { id: string; amountMinor: number; at: string; by: string; approvedBy: string; reason: string }
 export interface Invoice {
   id: string; number: string; patientRef: string; planId?: string; currency: string; lines: InvoiceLine[]; receipts: Receipt[];
-  status: "DRAFT" | "ISSUED" | "VOID"; issuedAt?: string; voidReason?: string; createdAt: string; createdBy: string; payerId?: string;
+  status: "DRAFT" | "ISSUED" | "VOID"; writeOffs?: WriteOff[]; issuedAt?: string; voidReason?: string; createdAt: string; createdBy: string; payerId?: string;
 }
 export const lineTotal = (l: InvoiceLine) => l.qty * l.unitMinor - l.discountMinor;
 export const invoiceTotal = (i: Invoice) => i.lines.reduce((a, l) => a + lineTotal(l), 0);
 export const paidNet = (i: Invoice) => i.receipts.reduce((a, r) => a + (r.kind === "PAYMENT" ? r.amountMinor : -r.amountMinor), 0);
-export const balance = (i: Invoice) => invoiceTotal(i) - paidNet(i);
-export type InvoiceBalanceState = "DRAFT" | "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERPAID" | "VOID";
+export const writtenOff = (i: Invoice) => (i.writeOffs ?? []).reduce((a, w) => a + w.amountMinor, 0);
+export const balance = (i: Invoice) => invoiceTotal(i) - paidNet(i) - writtenOff(i);
+/** A write-off needs a second person (maker-checker) and may not exceed what is still owed. It is not a payment. */
+export function writeOffInvoice(i: Invoice, w: WriteOff): Invoice {
+  if (i.status !== "ISSUED") throw new DomainError("INVALID_TRANSITION", "only an issued invoice is written off");
+  if (!Number.isInteger(w.amountMinor) || w.amountMinor <= 0) throw new DomainError("BAD_REQUEST", "amount must be a positive whole number of minor units");
+  if (w.amountMinor > balance(i)) throw new DomainError("WRITE_OFF_TOO_LARGE", "the write-off is more than the balance");
+  if (w.by === w.approvedBy) throw new DomainError("MAKER_CANNOT_CHECK", "the person who asked cannot approve");
+  return { ...i, writeOffs: [...(i.writeOffs ?? []), w] };
+}
+export type InvoiceBalanceState = "DRAFT" | "UNPAID" | "PARTIALLY_PAID" | "PAID" | "OVERPAID" | "WRITTEN_OFF" | "VOID";
 export function invoiceState(i: Invoice): InvoiceBalanceState {
   if (i.status === "VOID") return "VOID"; if (i.status === "DRAFT") return "DRAFT";
   const p = paidNet(i), t = invoiceTotal(i);
+  if (writtenOff(i) > 0 && balance(i) <= 0) return "WRITTEN_OFF";
   return p <= 0 ? "UNPAID" : p < t ? "PARTIALLY_PAID" : p === t ? "PAID" : "OVERPAID";
 }
 export function draftInvoice(i: { id: string; number: string; patientRef: string; currency: string; lines: InvoiceLine[]; planId?: string; payerId?: string; at: string; by: string }): Invoice {
@@ -38,6 +49,7 @@ export function issueInvoice(i: Invoice, at: string): Invoice { if (i.status !==
 export function voidInvoice(i: Invoice, reason: string): Invoice {
   if (i.status === "VOID") throw new DomainError("INVALID_TRANSITION", "already void");
   if (i.receipts.length) throw new DomainError("HAS_RECEIPTS", "refund every receipt before voiding");
+  if (writtenOff(i) > 0) throw new DomainError("INVALID_TRANSITION", "an invoice with a write-off cannot be voided");
   if (!reason?.trim()) throw new DomainError("REASON_REQUIRED", "a reason is required");
   return { ...i, status: "VOID", voidReason: reason.trim() };
 }

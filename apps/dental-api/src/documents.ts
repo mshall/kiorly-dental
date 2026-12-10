@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { pdfDocument } from "@kiorex/engines";
 import { DomainError } from "@kiorly/vertical-framework";
-import { balance, invoiceTotal, lineTotal, paidNet, procedure } from "@kiorly/dental-domain";
+import { balance, invoiceTotal, lineTotal, paidNet, procedure, writtenOff } from "@kiorly/dental-domain";
 import type { Invoice, PriceList, TreatmentPlan } from "@kiorly/dental-domain";
 import { ident, oneOf, row } from "./core.ts";
 import { localDate } from "./clinic-time.ts";
@@ -20,10 +20,10 @@ import { planView } from "./vertical.ts";
 type Lang = "ar" | "en";
 const L = {
   en: { invoice: "Invoice", estimate: "Treatment estimate", patient: "Patient", number: "Number", date: "Date", item: "Item", qty: "Qty", unit: "Unit price", total: "Total", discount: "Discount",
-    paid: "Paid", balance: "Balance due", grand: "Total", phase: "Phase", sessions: "Sessions", incomplete: "Some prices are not set yet: the total is not final.", code: "Verification code", verify: "Verify at", seal: "Document hash",
+    paid: "Paid", writtenOff: "Written off", balance: "Balance due", grand: "Total", phase: "Phase", sessions: "Sessions", incomplete: "Some prices are not set yet: the total is not final.", code: "Verification code", verify: "Verify at", seal: "Document hash",
     notice: "Issued by the practice through Kiorly Dental. Prices in the practice's currency.", estNotice: "An estimate, not a bill. Valid until the plan or the prices change." },
   ar: { invoice: "فاتورة", estimate: "تقدير تكلفة العلاج", patient: "المريض", number: "الرقم", date: "التاريخ", item: "البند", qty: "الكمية", unit: "سعر الوحدة", total: "الإجمالي", discount: "الخصم",
-    paid: "المدفوع", balance: "المتبقي", grand: "الإجمالي", phase: "المرحلة", sessions: "الجلسات", incomplete: "بعض الأسعار غير محددة بعد: الإجمالي غير نهائي.", code: "رمز التحقق", verify: "تحقق عبر", seal: "بصمة المستند",
+    paid: "المدفوع", writtenOff: "المشطوب", balance: "المتبقي", grand: "الإجمالي", phase: "المرحلة", sessions: "الجلسات", incomplete: "بعض الأسعار غير محددة بعد: الإجمالي غير نهائي.", code: "رمز التحقق", verify: "تحقق عبر", seal: "بصمة المستند",
     notice: "صادرة من العيادة عبر كيورلي لطب الأسنان. الأسعار بعملة العيادة.", estNotice: "هذا تقدير وليس فاتورة. صالح حتى تتغير الخطة أو الأسعار." },
 } as const;
 const money = (minor: number | null, cur: string) => (minor === null ? "—" : `${(minor / 100).toFixed(2)} ${cur}`);
@@ -40,7 +40,7 @@ function invoiceSpec(inv: Invoice, practice: string, patient: string, lang: Lang
     { kind: "fields", rows: [[t.number, inv.number], [t.date, localDate(inv.issuedAt ?? at, tz)], [t.patient, patient]] },
     { kind: "table", columns: [t.item, t.qty, t.unit, t.discount, t.total], align: ["start", "end", "end", "end", "end"],
       rows: inv.lines.map((l) => [label(l.code), String(l.qty), money(l.unitMinor, inv.currency), money(l.discountMinor, inv.currency), money(lineTotal(l), inv.currency)]) },
-    { kind: "fields", rows: [[t.grand, money(invoiceTotal(inv), inv.currency)], [t.paid, money(paidNet(inv), inv.currency)], [t.balance, money(balance(inv), inv.currency)]] },
+    { kind: "fields", rows: [[t.grand, money(invoiceTotal(inv), inv.currency)], [t.paid, money(paidNet(inv), inv.currency)], ...(writtenOff(inv) > 0 ? [[t.writtenOff, money(writtenOff(inv), inv.currency)] as [string, string]] : []), [t.balance, money(balance(inv), inv.currency)]] },
     { kind: "rule" }, { kind: "paragraph", text: t.notice, size: 8 },
   ] };
 }
