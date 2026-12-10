@@ -28,8 +28,12 @@ const ICONS = {
 export function icon(name) { return h("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }, h("path", { d: ICONS[name] ?? ICONS.empty })); }
 
 export function toast(msg, kind = "info") {
-  const el = h("div", { class: `toast ${kind}`, role: kind === "bad" ? "alert" : "status" }, msg); $("#toasts").append(el);
-  setTimeout(() => el.remove(), kind === "bad" ? 8000 : 4500);
+  // One message per text: repeated successes used to stack up over the buttons beside them.
+  const box = $("#toasts"), old = [...box.children].find((c) => c.textContent === String(msg) && c.classList.contains(kind));
+  if (old) { clearTimeout(old.timer); old.remove(); }
+  const el = h("div", { class: `toast ${kind}`, role: kind === "bad" ? "alert" : "status" }, msg); box.append(el);
+  for (const extra of [...box.querySelectorAll(".toast:not(.bad)")].slice(0, -2)) extra.remove(); // errors are never dropped
+  el.timer = setTimeout(() => el.remove(), kind === "bad" ? 8000 : 4500);
 }
 export const badge = (text, tone = "") => h("span", { class: `badge ${tone}` }, text);
 export function banner(text, tone = "info", extra) { return h("div", { class: `banner ${tone}`, role: tone === "bad" || tone === "warn" ? "alert" : "note" }, h("span", {}, text), extra); }

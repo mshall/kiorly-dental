@@ -3,7 +3,9 @@
 .cc { display: grid; gap: 1rem; container-type: inline-size; min-inline-size: 0; }
 .cc > *, .cc-top > *, .cc-cards > *, .wg, .wg-body { min-inline-size: 0; }
 .cc-top, .cc-cards { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
-@container (min-width: 1100px) { .cc-top { grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); } .cc-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 1100px) { .cc-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* The patient card sits beside the timeline only when its tooth chart stays readable there; narrower, it takes the full width below. */
+@container (min-width: 1500px) { .cc-top { grid-template-columns: minmax(0, 1.5fr) minmax(36rem, 1fr); } }
 @container (min-width: 700px) and (max-width: 1099px) { .cc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .wg { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
@@ -91,3 +93,8 @@
 .t3d-canvas { display: block; inline-size: 100%; max-inline-size: 40rem; block-size: auto; aspect-ratio: 32 / 21; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); touch-action: none; cursor: grab; }
 @media (max-width: 760px) { .pt-chart .odo-svg { min-inline-size: 34rem; } .wg { padding: .75rem; } .wg-search { inline-size: 100%; } .step { grid-template-columns: 1.25rem minmax(0, 1fr); } .step .muted { grid-column: 2; } }
 @media (prefers-reduced-motion: reduce) { .cc * { transition: none !important; animation: none !important; } }
+/* Four figures: four in a row or two by two, never three and an orphan. */
+.cc-strip.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (min-width: 60rem) { .cc-strip.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Messages never block a click on what is under them (they hold no controls). */
+.toasts { pointer-events: none; }
