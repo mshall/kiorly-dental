@@ -97,3 +97,6 @@
 .stat.alert span::before, .kpi.alert span::before { background: var(--bad); }
 @media (prefers-reduced-motion: no-preference) { .stat:not(.alert), .kpi:not(.alert) { animation: kc-in 650ms cubic-bezier(.65,0,.35,1) both; } :is(.stat, .kpi):nth-child(2) { animation-delay: 80ms; } :is(.stat, .kpi):nth-child(3) { animation-delay: 160ms; } :is(.stat, .kpi):nth-child(n+4) { animation-delay: 240ms; } }
 @keyframes kc-in { from { transform: translateY(22px) scale(.955); } } /* no opacity: text keeps full contrast while it moves */
+
+/* kiorly-ui (KVF 1.14.2) shows the English inverse lockup as well in Arabic dark: its dark rule outranks its language rule */
+:root[lang="ar"][data-theme="dark"] .kui-lockup .lk-en { display: none; }

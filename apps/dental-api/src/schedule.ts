@@ -5,6 +5,8 @@ import { emit } from "./outbox.ts";
 import { arr, bad, checkRev, dateOnly, ident, isoDate, notFound, num, oneOf, patientDob, row, str } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { commsModeOf, dentalComms } from "./comms.ts";
+import { vr } from "./vrecords.ts";
+import { dayBounds, localDate } from "./clinic-time.ts";
 
 const SCHED = ["dental.front_desk", "dental.plan", "dental.assist", "dental.admin"];
 const apView = (r: Rec) => ({ id: r.id, rev: r.rv, appointment: r.appointment as Appointment });
@@ -26,6 +28,8 @@ export function scheduleApi(d: Deps, op: Op) {
     const chair: Chair = { id: ch.id, branchId: ch.branch_id, label: ch.label, status: ch.status, capabilities: ch.capabilities };
     await x.c.query("select pg_advisory_xact_lock(hashtext($1))", [`chair:${x.orgId}:${ch.id}`]); // serialise one chair: overlapping inserts would otherwise deadlock inside the exclusion constraint
     assignChair(chair, await bookingsOf(x, ch.id), { chairId: ch.id, appointmentRef: id, start, end }, turnover);
+    const down = (await vr.list(x.c, x.orgId, "downtime", { state: "OPEN" })).some((r) => r.data.resourceRef === ch.id && Date.parse(r.data.startsAt as string) < Date.parse(end) && Date.parse((r.data.endsAt as string | undefined) ?? "2999-01-01T00:00:00Z") > Date.parse(start));
+    if (down) throw new DomainError("CHAIR_UNAVAILABLE", "the chair is closed for maintenance at that time");
     const tail = new Date(Date.parse(end) + turnover * 60_000).toISOString();
     await x.c.query("insert into chair_bookings(org_id,id,chair_id,starts_at,ends_at,turnover_minutes,during) values($1,$2,$3,$4,$5,$6,tstzrange($4::timestamptz,$7::timestamptz,'[)'))", [x.orgId, id, ch.id, start, end, turnover, tail]);
   }
@@ -37,6 +41,14 @@ export function scheduleApi(d: Deps, op: Op) {
       await x.c.query("insert into reminders(org_id,id,patient_ref,appointment_id,kind,channel,locale,scheduled_for,state,reason) values($1,$2,$3,$4,$5,'SMS',$6,$7,$8,$9) on conflict do nothing",
         [x.orgId, `rem:${a.id}:${r.kind}`, a.patientRef, a.id, r.kind, prof?.locale ?? "ar", r.at, optIn ? "PENDING" : "SKIPPED", optIn ? null : "NO_OPT_IN"]);
     }
+  }
+  /** A reminder still waiting to go out for a recall that no longer needs it is not sent. */
+  const suppressRecall = (x: Ctx, recallId: string, reason: string) => x.c.query("update reminders set state='SKIPPED', reason=$3 where org_id=$1 and recall_id=$2 and state='PENDING'", [x.orgId, recallId, reason]);
+  /** One follow-up message per subject until the cooldown has passed: repeated clicks, retries and two receptionists never send twice. */
+  async function recentReminder(x: Ctx, column: "recall_id" | "appointment_id" | "id", value: string) {
+    const days = (await x.cfg()).followUpCooldownDays; const since = new Date(Date.parse(x.now) - days * 86_400_000).toISOString();
+    const like = column === "id" ? "like" : "=";
+    return !!(await x.c.query(`select 1 from reminders where org_id=$1 and ${column} ${like} $2 and (state='PENDING' or (state='SENT' and sent_at > $3)) limit 1`, [x.orgId, value, since])).rowCount;
   }
   async function openFollowUpRecall(x: Ctx, a: Appointment) {
     const open = await x.c.query("select 1 from recalls where org_id=$1 and patient_ref=$2 and kind='CHECKUP' and state in ('DUE','CONTACTED','BOOKED')", [x.orgId, a.patientRef]);
@@ -57,7 +69,7 @@ export function scheduleApi(d: Deps, op: Op) {
     await x.c.query("insert into appointments(org_id,id,patient_ref,chair_id,dentist_id,starts_at,ends_at,state,appointment) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [x.orgId, id, patientRef, a.chairId, a.dentistId, a.start, a.end, a.state.state, JSON.stringify(a)]);
     await queueReminders(x, a);
     await emit(x.c, x.orgId, "DentalAppointmentStateChanged", { appointmentId: id, chairId: a.chairId, state: a.state.state, start: a.start, at: x.now }, `DentalAppointmentStateChanged:${id}:BOOKED`, x.now);
-    if (i.recallId) { const rr = await row(x.c, "recalls", x.orgId, ident(i.recallId, "recallId"), true); const nr = recallEvent(rr.recall as Recall, "book", ok(x, ":recall"), id); await x.c.query("update recalls set recall=$3,state=$4,rv=rv+1 where org_id=$1 and id=$2", [x.orgId, rr.id, JSON.stringify(nr), nr.state.state]); }
+    if (i.recallId) { const rr = await row(x.c, "recalls", x.orgId, ident(i.recallId, "recallId"), true); const nr = recallEvent(rr.recall as Recall, "book", ok(x, ":recall"), id); await x.c.query("update recalls set recall=$3,state=$4,rv=rv+1 where org_id=$1 and id=$2", [x.orgId, rr.id, JSON.stringify(nr), nr.state.state]); await suppressRecall(x, rr.id, "BOOKED"); }
     return apView(await row(x.c, "appointments", x.orgId, id));
   });
   const transition = op({ name: "appointment-event", perm: SCHED, write: true, entity: "appointment" }, async (x, i: Rec) => {
@@ -106,11 +118,12 @@ export function scheduleApi(d: Deps, op: Op) {
   const slots = op({ name: "free-slots", perm: ["dental.view"] }, async (x, i: { chairId: string; date: string; minutes?: number }) => {
     const cfg = await x.cfg(); const day = /^\d{4}-\d{2}-\d{2}$/.test(i.date) ? i.date : bad("date must be YYYY-MM-DD") as never;
     const minutes = Math.min(Math.max(Number(i.minutes) || 30, 5), 480);
-    // Working hours are local clock hours of the organisation's time zone; the offset is derived for that date.
-    const off = (h: number) => { const probe = new Date(`${day}T${String(h % 24).padStart(2, "0")}:00:00Z`); const loc = new Date(probe.toLocaleString("en-US", { timeZone: cfg.timezone })); return new Date(probe.getTime() - (loc.getTime() - probe.getTime())).toISOString(); };
     await row(x.c, "chairs" as never, x.orgId, i.chairId);
-    const start = off(cfg.dayStartHour), end = cfg.dayEndHour === 24 ? new Date(Date.parse(off(0)) + 86_400_000).toISOString() : off(cfg.dayEndHour);
-    return { chairId: i.chairId, date: day, timezone: cfg.timezone, minutes, slots: freeSlots(await bookingsOf(x, i.chairId), start, end, minutes, cfg.chairTurnoverMinutes) };
+    // opening hours are the clinic's wall clock; downtime is not offered as free time
+    const { start, end } = dayBounds(day, cfg.timezone, cfg.dayStartHour, cfg.dayEndHour);
+    const down = (await vr.list(x.c, x.orgId, "downtime", { state: "OPEN" })).filter((r) => r.data.resourceRef === i.chairId).map((r) => ({ start: Date.parse(r.data.startsAt as string), end: Date.parse((r.data.endsAt as string | undefined) ?? "2999-01-01T00:00:00Z") }));
+    const free = freeSlots(await bookingsOf(x, i.chairId), start, end, minutes, cfg.chairTurnoverMinutes).filter((s) => !down.some((d) => d.start < Date.parse(s.end) && d.end > Date.parse(s.start)));
+    return { chairId: i.chairId, date: day, timezone: cfg.timezone, minutes, slots: free };
   });
 
   // ---- recalls and reminders
@@ -126,21 +139,42 @@ export function scheduleApi(d: Deps, op: Op) {
     const e = oneOf(i.event, "event", ["contact", "book", "complete", "cancel", "unbook"] as readonly RecallEvent[]);
     const n = recallEvent(r.recall as Recall, e, ok(x), i.appointmentId ? ident(i.appointmentId, "appointmentId") : undefined);
     await x.c.query("update recalls set recall=$3,state=$4,rv=rv+1 where org_id=$1 and id=$2", [x.orgId, id, JSON.stringify(n), n.state.state]);
+    if (e === "cancel" || e === "book" || e === "complete") await suppressRecall(x, id, e.toUpperCase());
     return rcView(await row(x.c, "recalls", x.orgId, id));
   });
   const recallList = op({ name: "list-recalls", perm: ["dental.view"] }, async (x, i: { status?: string; patientRef?: string; dueBefore?: string }) => {
-    const rows = (await x.c.query("select r.*, p.profile->>'fullName' name, p.profile->>'phone' phone, (p.profile->>'messagingOptIn')::boolean opt from recalls r left join patients p on p.org_id=r.org_id and p.patient_ref=r.patient_ref where r.org_id=$1 and ($2::text is null or r.patient_ref=$2) and ($3::date is null or r.due_on <= $3) and ($4::text='all' or r.state in ('DUE','CONTACTED','BOOKED')) order by r.due_on limit 300", [x.orgId, i.patientRef ?? null, i.dueBefore ?? null, i.status ?? "open"])).rows;
-    const today = x.now.slice(0, 10);
-    return { recalls: rows.map((r) => ({ ...rcView(r as Rec), patientRef: r.patient_ref, patientName: r.name ?? r.patient_ref, hasPhone: !!r.phone, optedIn: r.opt === true, overdue: (r.state === "DUE" || r.state === "CONTACTED") && dateOnly(r.due_on as Date) < today })) };
+    const rows = (await x.c.query("select r.*, p.profile->>'fullName' name, p.profile->>'phone' phone, (p.profile->>'messagingOptIn')::boolean opt, m.state last_state, m.reason last_reason, m.scheduled_for last_at, (select max(starts_at) from appointments a where a.org_id=r.org_id and a.patient_ref=r.patient_ref and a.state='COMPLETED') last_visit from recalls r left join patients p on p.org_id=r.org_id and p.patient_ref=r.patient_ref left join lateral (select state, reason, scheduled_for from reminders where org_id=r.org_id and recall_id=r.id order by scheduled_for desc limit 1) m on true where r.org_id=$1 and ($2::text is null or r.patient_ref=$2) and ($3::date is null or r.due_on <= $3) and ($4::text='all' or r.state in ('DUE','CONTACTED','BOOKED')) order by r.due_on limit 300", [x.orgId, i.patientRef ?? null, i.dueBefore ?? null, i.status ?? "open"])).rows;
+    const today = localDate(x.now, (await x.cfg()).timezone);
+    return { today, messageText: REMINDER_TEXT.RECALL_DUE, recalls: rows.map((r) => ({ ...rcView(r as Rec), patientRef: r.patient_ref, patientName: r.name ?? r.patient_ref, hasPhone: !!r.phone, optedIn: r.opt === true, overdue: (r.state === "DUE" || r.state === "CONTACTED") && dateOnly(r.due_on as Date) < today,
+      dueOn: dateOnly(r.due_on as Date), lastVisitAt: r.last_visit ? (r.last_visit as Date).toISOString() : null, lastReminder: r.last_state ? { state: r.last_state as string, reason: r.last_reason as string | null, at: (r.last_at as Date).toISOString() } : null })) };
   });
-  /** Queue a recall reminder for the patient (never sent without an opt-in). The worker below delivers whatever is due. */
-  const recallRemind = op({ name: "remind-recall", perm: SCHED, write: true, entity: "reminder" }, async (x, i: Rec) => {
-    const rid = ident(i.recallId, "recallId"); const r = await row(x.c, "recalls", x.orgId, rid, true); const rec = r.recall as Recall;
+  /** Queue a recall reminder for the patient (never sent without an opt-in, never twice inside the cooldown). The worker below delivers whatever is due. */
+  async function remindOne(x: Ctx, rid: string, channel: unknown) {
+    const r = await row(x.c, "recalls", x.orgId, rid, true); const rec = r.recall as Recall;
+    if (!["DUE", "CONTACTED"].includes(rec.state.state)) return { recallId: rid, queued: false, reason: "NOT_DUE" };
+    if (await recentReminder(x, "recall_id", rid)) return { recallId: rid, queued: false, reason: "RECENTLY_REMINDED" };
     const prof = ((await x.c.query("select profile from patients where org_id=$1 and patient_ref=$2", [x.orgId, rec.patientRef])).rows[0]?.profile ?? undefined) as PatientProfile | undefined; const opt = mayMessage(prof);
     const id = `rem:${rid}:${rec.contactAttempts + 1}`;
-    await x.c.query("insert into reminders(org_id,id,patient_ref,recall_id,kind,channel,locale,scheduled_for,state,reason) values($1,$2,$3,$4,'RECALL_DUE',$5,$6,$7,$8,$9)", [x.orgId, id, rec.patientRef, rid, oneOf(i.channel ?? "SMS", "channel", ["SMS", "WHATSAPP", "EMAIL", "PUSH"]), prof?.locale ?? "ar", x.now, opt ? "PENDING" : "SKIPPED", opt ? null : "NO_OPT_IN"]);
-    const n = recallEvent(rec, "contact", ok(x)); await x.c.query("update recalls set recall=$3,state=$4,rv=rv+1 where org_id=$1 and id=$2", [x.orgId, rid, JSON.stringify(n), n.state.state]);
-    return { id, queued: opt, reason: opt ? null : "NO_OPT_IN" };
+    await x.c.query("insert into reminders(org_id,id,patient_ref,recall_id,kind,channel,locale,scheduled_for,state,reason) values($1,$2,$3,$4,'RECALL_DUE',$5,$6,$7,$8,$9)", [x.orgId, id, rec.patientRef, rid, oneOf(channel ?? "SMS", "channel", ["SMS", "WHATSAPP", "EMAIL", "PUSH"]), prof?.locale ?? "ar", x.now, opt ? "PENDING" : "SKIPPED", opt ? null : "NO_OPT_IN"]);
+    const n = recallEvent(rec, "contact", ok(x, `:${rid}`)); await x.c.query("update recalls set recall=$3,state=$4,rv=rv+1 where org_id=$1 and id=$2", [x.orgId, rid, JSON.stringify(n), n.state.state]);
+    return { recallId: rid, id, queued: opt, reason: opt ? null : "NO_OPT_IN" };
+  }
+  const recallRemind = op({ name: "remind-recall", perm: SCHED, write: true, entity: "reminder" }, async (x, i: Rec) => remindOne(x, ident(i.recallId, "recallId"), i.channel));
+  const recallRemindBatch = op({ name: "remind-recalls", perm: SCHED, write: true, entity: "reminder" }, async (x, i: Rec) => {
+    const ids = [...new Set(arr<string>(i.recallIds, "recallIds").map((n) => ident(n, "recallIds")))]; if (!ids.length || ids.length > 100) throw bad("1 to 100 recalls at a time");
+    const results = []; for (const id of ids) results.push(await remindOne(x, id, i.channel));
+    return { id: x.key, queued: results.filter((r) => r.queued).length, skipped: results.filter((r) => !r.queued).length, results };
+  });
+  /** Follow-up on a plan the patient has not decided on yet: the existing PLAN_FOLLOW_UP text, opt-in only, once per cooldown. It never says anything was delivered. */
+  const planFollowUp = op({ name: "plan-follow-up", perm: SCHED, write: true, entity: "reminder" }, async (x, i: Rec) => {
+    const planId = ident(i.planId, "planId"); const pl = await row(x.c, "plans", x.orgId, planId, true);
+    if (pl.clinical_state !== "PRESENTED") throw new DomainError("INVALID_TRANSITION", "only a presented plan waiting for a decision is followed up");
+    if ((await commsModeOf(x.c, x.orgId)) === "primary") throw new DomainError("FOLLOW_UP_NOT_APPROVED", "the messaging hub has no approved plan follow-up message yet; contact the patient directly");
+    const prof = ((await x.c.query("select profile from patients where org_id=$1 and patient_ref=$2", [x.orgId, pl.patient_ref])).rows[0]?.profile ?? undefined) as PatientProfile | undefined;
+    if (!mayMessage(prof)) return { planId, queued: false, reason: "NO_OPT_IN" };
+    const prefix = `rem:plan:${planId}:`; if (await recentReminder(x, "id", `${prefix}%`)) return { planId, queued: false, reason: "RECENTLY_REMINDED" };
+    await x.c.query("insert into reminders(org_id,id,patient_ref,kind,channel,locale,scheduled_for,state) values($1,$2,$3,'PLAN_FOLLOW_UP',$4,$5,$6,'PENDING')", [x.orgId, `${prefix}${x.now}`, pl.patient_ref, oneOf(i.channel ?? "SMS", "channel", ["SMS", "WHATSAPP", "EMAIL", "PUSH"]), prof?.locale ?? "ar", x.now]);
+    return { planId, queued: true, reason: null };
   });
   const reminderList = op({ name: "list-reminders", perm: ["dental.front_desk", "dental.admin"] }, async (x) => ({ reminders: (await x.c.query("select id, patient_ref, kind, channel, state, reason, attempts, scheduled_for, sent_at from reminders where org_id=$1 order by scheduled_for desc limit 200", [x.orgId])).rows }) );
 
@@ -183,5 +217,5 @@ export function scheduleApi(d: Deps, op: Op) {
     if (!r.rowCount) throw notFound("chair"); return { id: r.rows[0].id, status: i.status };
   });
   void num;
-  return { apptBook: book, apptEvent: transition, apptReschedule: reschedule, apptList: list, apptGet: getAppt, freeSlotsOp: slots, recallOpen, recallDo, recallList, recallRemind, reminderList, runReminders, chairList, chairStatus };
+  return { apptBook: book, apptEvent: transition, apptReschedule: reschedule, apptList: list, apptGet: getAppt, freeSlotsOp: slots, recallOpen, recallDo, recallList, recallRemind, recallRemindBatch, planFollowUp, reminderList, runReminders, chairList, chairStatus };
 }

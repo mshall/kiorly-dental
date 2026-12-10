@@ -7,6 +7,7 @@ import { emit } from "./outbox.ts";
 import { arr, bad, checkRev, dateOnly, ident, nextCounter, notFound, num, obj, oneOf, row, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { postLedger, postMirror } from "@kiorly/vertical-framework";
+import { dayBounds, localDate } from "./clinic-time.ts";
 
 const BILL = ["dental.billing.manage"];
 const ok = (x: Ctx, suffix = "") => ({ key: `${x.key}${suffix}`, actor: x.p.userId, at: x.now });
@@ -156,8 +157,8 @@ export function moneyApi(op: Op) {
   // ---------------------------------------------------------------------------- dashboard and reports
   const dashboard = op({ name: "dashboard", perm: ["dental.view"] }, async (x) => {
     const q = async (sql: string, args: unknown[] = []) => (await x.c.query(sql, [x.orgId, ...args])).rows as Rec[];
-    const today = x.now.slice(0, 10); const next = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
-    const [a] = await q("select count(*)::int total, count(*) filter (where state='CHECKED_IN')::int waiting, count(*) filter (where state='IN_CHAIR')::int in_chair, count(*) filter (where state='COMPLETED')::int done, count(*) filter (where state='NO_SHOW')::int no_show from appointments where org_id=$1 and starts_at >= $2 and starts_at < $3", [today, next]);
+    const tz = (await x.cfg()).timezone; const today = localDate(x.now, tz); const day = dayBounds(today, tz, 0, 24);
+    const [a] = await q("select count(*)::int total, count(*) filter (where state='CHECKED_IN')::int waiting, count(*) filter (where state='IN_CHAIR')::int in_chair, count(*) filter (where state='COMPLETED')::int done, count(*) filter (where state='NO_SHOW')::int no_show from appointments where org_id=$1 and starts_at >= $2 and starts_at < $3", [day.start, day.end]);
     const [rc] = await q("select count(*) filter (where due_on < $2 and state in ('DUE','CONTACTED'))::int overdue, count(*) filter (where state in ('DUE','CONTACTED'))::int open from recalls where org_id=$1", [today]);
     const waiting = await q("select count(*)::int n from plans where org_id=$1 and clinical_state='ACCEPTED'");
     const quarantine = await q("select count(*)::int n from sterilizer_cycles where org_id=$1 and decision<>'RELEASED' and not recalled");

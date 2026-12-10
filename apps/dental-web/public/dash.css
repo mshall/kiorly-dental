@@ -1,0 +1,81 @@
+/* Clinical command center: widgets and the resource timeline, on the shared Kiorly tokens. Logical properties only, so it mirrors in Arabic.
+   Widths come from the content column (container queries), not the window, so the side menu never causes overflow. */
+.cc { display: grid; gap: 1rem; container-type: inline-size; min-inline-size: 0; }
+.cc > *, .cc-top > *, .cc-cards > *, .wg, .wg-body { min-inline-size: 0; }
+.cc-top, .cc-cards { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container (min-width: 1100px) { .cc-top { grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); } .cc-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (min-width: 700px) and (max-width: 1099px) { .cc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.wg { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 1rem; display: flex; flex-direction: column; gap: .75rem; }
+.wg-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.wg-ic { display: inline-grid; place-items: center; inline-size: 2.4rem; block-size: 2.4rem; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-text); }
+.wg-ic svg { inline-size: 1.3rem; block-size: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.wg-title { flex: 1 1 10rem; min-inline-size: 0; } .wg-title h2 { margin: 0; font-size: 1.05rem; } .wg-sub { margin: 0; color: var(--muted); font-size: .8125rem; }
+.wg-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; } .wg-tools .datestep { flex: 0 1 15rem; } .wg-search { inline-size: 12rem; max-inline-size: 100%; }
+.wg-body { display: flex; flex-direction: column; gap: .75rem; }
+.wg-body .empty { padding-block: 1rem; }
+.wg-big { margin: 0; display: flex; flex-direction: column; } .wg-big b { font-size: 1.75rem; line-height: 1.2; }
+.row.between { justify-content: space-between; }
+
+.wg-legend { display: flex; flex-wrap: wrap; gap: .4rem; } .wg-legend .chip { display: inline-flex; align-items: center; gap: .35rem; } .wg-legend .chip[aria-pressed="false"] { opacity: .55; text-decoration: line-through; }
+.dot { inline-size: .65rem; block-size: .65rem; border-radius: 50%; background: var(--k, var(--muted)); }
+.k-DIAGNOSTIC { --k: #0369a1; } .k-PREVENTIVE { --k: #15803d; } .k-RESTORATIVE { --k: #3730a3; } .k-ENDODONTIC { --k: #b45309; } .k-PERIODONTAL { --k: #be185d; }
+.k-PROSTHETIC { --k: #7c3aed; } .k-IMPLANT { --k: #0e7490; } .k-SURGICAL { --k: #b91c1c; } .k-ORTHODONTIC { --k: #4d7c0f; } .k-OTHER { --k: #6b7280; }
+:root[data-theme="dark"] :is(.k-DIAGNOSTIC, .k-IMPLANT) { --k: #38bdf8; } :root[data-theme="dark"] :is(.k-PREVENTIVE, .k-ORTHODONTIC) { --k: #4ade80; } :root[data-theme="dark"] :is(.k-RESTORATIVE, .k-PROSTHETIC) { --k: #a5b4fc; }
+:root[data-theme="dark"] .k-ENDODONTIC { --k: #fbbf24; } :root[data-theme="dark"] :is(.k-PERIODONTAL, .k-SURGICAL) { --k: #fb7185; }
+
+/* resource timeline */
+.tl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); max-inline-size: 100%; }
+.tl { min-inline-size: calc(7rem + var(--tl-hours, 10) * 10rem); }
+.tl-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr); border-block-start: 1px solid var(--line); } .tl-top { border-block-start: 0; background: var(--surface-2); }
+.tl-head { position: sticky; inset-inline-start: 0; z-index: 3; background: var(--surface-2); border-inline-end: 1px solid var(--line); padding: .5rem; display: flex; flex-direction: column; gap: .25rem; align-items: flex-start; font-size: .8125rem; overflow-wrap: anywhere; }
+.tl-axis { position: relative; block-size: 2rem; font-size: .75rem; color: var(--muted); } .tl-axis span { position: absolute; inset-block-start: .5rem; padding-inline-start: .25rem; white-space: nowrap; }
+.tl-nowlabel { position: absolute; inset-block-end: 0; margin-inline-start: -1.4rem; padding: 0 .3rem; border-radius: 999px; background: var(--bad); color: var(--surface); font-size: .6875rem; z-index: 2; }
+.tl-track { position: relative; background-image: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / var(--tl-hours, 10))); }
+[dir="rtl"] .tl-track { background-image: repeating-linear-gradient(270deg, var(--line) 0 1px, transparent 1px calc(100% / var(--tl-hours, 10))); }
+.tl-item { position: absolute; block-size: 3.4rem; min-block-size: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; overflow: hidden; margin: 0; padding: .15rem .4rem; text-align: start; font: inherit; font-size: .75rem; line-height: 1.25; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--k, var(--muted)); border-radius: var(--r-sm); box-shadow: var(--shadow-xs); cursor: pointer; z-index: 1; }
+.tl-item > * { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tl-item .tl-state { color: var(--muted); }
+.tl-item:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.tl-item[aria-pressed="true"], .ag-item[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--accent-soft); }
+.s-IN_CHAIR { box-shadow: 0 0 0 2px var(--coral); } .s-NO_SHOW { border-style: dashed; } .dim { opacity: .3; }
+.tl-block { position: absolute; inset-block: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: .75rem; font-weight: 600; background: repeating-linear-gradient(45deg, var(--warn-bg), var(--warn-bg) 6px, transparent 6px, transparent 12px); }
+.tl-now { position: absolute; inset-block: 0; inline-size: 2px; background: var(--bad); z-index: 2; pointer-events: none; }
+
+/* the same schedule as a list */
+.agenda { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); } .agenda h3 { margin: 0 0 .35rem; font-size: .875rem; }
+.agenda ul, .queue, .steps, .st-list, .segkey { list-style: none; margin: 0; padding: 0; }
+.ag-item { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; inline-size: 100%; margin: 0 0 .4rem; padding: .5rem .65rem; text-align: start; white-space: normal; font: inherit; font-size: .8125rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--k, var(--muted)); border-radius: var(--r-sm); box-shadow: var(--shadow-xs); cursor: pointer; }
+.ag-item:hover:not(:disabled) { background: var(--surface-2); color: var(--text); } .ag-name { font-weight: 700; }
+.wg-figs { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); border-block-start: 1px solid var(--line); padding-block-start: .75rem; }
+.fig { display: flex; flex-direction: column; font-size: .8125rem; } .fig b { font-size: 1.25rem; }
+
+/* patient */
+.pt-who { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; } .pt-who h3 { margin: 0; font-size: 1.05rem; }
+.pt-initials { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-weight: 700; }
+.pt-next { margin-inline-start: auto; display: flex; flex-direction: column; text-align: end; font-size: .8125rem; }
+.pt-chart { min-inline-size: 0; } .odo-scroll { overflow-x: auto; } .pt-chart .odo-svg { box-shadow: none; display: block; max-inline-size: 44rem; margin-inline: auto; } .pt-chart .tooth .num { font-size: 24px; } .pt-tooth { min-block-size: 1.2rem; margin: .25rem 0; }
+.tooth.marked .shape { stroke: var(--coral); stroke-width: 5; } .tooth.marked .num { fill: var(--accent-text); text-decoration: underline; }
+.odo-side { font-size: 15px; fill: var(--muted); } .pt-chart .odo-side { font-size: 24px; }
+.odo-text { margin-block-start: .75rem; } .odo-text table { inline-size: 100%; margin-block-start: .5rem; }
+.step { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: .4rem; padding: .35rem 0; border-block-start: 1px solid var(--line); font-size: .875rem; }
+.st-DONE .step-mark { color: var(--ok); } .st-IN_PROGRESS { font-weight: 700; }
+
+/* plans, recall */
+.segbar { display: flex; gap: 2px; block-size: .7rem; border-radius: 999px; overflow: hidden; } .segbar i { flex-basis: 0; min-inline-size: 4px; }
+.segkey { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .8125rem; color: var(--muted); } .segkey i { display: inline-block; inline-size: .65rem; block-size: .65rem; border-radius: 3px; margin-inline-end: .35rem; }
+.sg-waiting { background: #b45309; } .sg-go { background: var(--accent); } .sg-done { background: var(--ok); } .sg-lost { background: var(--muted); }
+.queue li { display: flex; flex-wrap: wrap; gap: .35rem .75rem; align-items: center; justify-content: space-between; padding-block: .5rem; border-block-start: 1px solid var(--line); }
+.q-main { display: flex; flex-direction: column; flex: 1 1 11rem; min-inline-size: 0; }
+.ticks { display: flex; gap: 2px; align-items: center; direction: inherit; } .ticks i { inline-size: 4px; block-size: .9rem; border-radius: 2px; background: var(--line); } .ticks i.on { background: var(--coral); }
+.late { font-size: .8125rem; color: var(--bad); }
+.msg-preview { margin: 0; padding: .6rem .8rem; border-inline-start: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--r-sm); }
+
+/* sterilization */
+.st-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; }
+.st-fig { display: flex; flex-direction: column; align-items: center; text-align: center; padding: .5rem .25rem; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line); font-size: .75rem; overflow-wrap: anywhere; }
+.st-fig b { font-size: 1.35rem; } .f-ready b { color: var(--ok); } .f-held b, .f-expired b, .f-recalled b { color: var(--bad); }
+.st-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem; padding-block: .45rem; border-block-start: 1px solid var(--line); } .st-list div { display: flex; flex-direction: column; min-inline-size: 0; } .st-list small { color: var(--muted); }
+.st-note { margin: 0; color: var(--muted); }
+
+@media (max-width: 760px) { .pt-chart .odo-svg { min-inline-size: 34rem; } .wg { padding: .75rem; } .wg-search { inline-size: 100%; } .step { grid-template-columns: 1.25rem minmax(0, 1fr); } .step .muted { grid-column: 2; } }
+@media (prefers-reduced-motion: reduce) { .cc * { transition: none !important; animation: none !important; } }

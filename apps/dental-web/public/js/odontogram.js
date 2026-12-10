@@ -33,13 +33,19 @@ export function patterns() {
     stroke("p-wear", "var(--c-wear)", (c) => h("path", { d: "M0 0L6 6", stroke: c, "stroke-width": "1.4" })));
 }
 
+/** The same findings as a table, for anyone who does not read the drawing. Only teeth with a record are listed; the rest are "not recorded", not "healthy". */
+export function findingsTable(cat, findings, numbering) {
+  const rows = Object.entries(findings).filter(([, fs]) => fs.length).sort(([a], [b]) => Number(a) - Number(b));
+  return h("details", { class: "odo-text" }, h("summary", {}, t("chart.asText")), rows.length ? h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, t("chart.tooth")), h("th", { scope: "col" }, t("chart.condition")))), h("tbody", {}, rows.map(([fdi, fs]) => h("tr", {}, h("th", { scope: "row" }, `${toothLabel(cat, Number(fdi), numbering)} · ${toothName(cat, Number(fdi))}`), h("td", {}, summarise(cat, Number(fdi), fs)))))) : h("p", { class: "muted" }, t("chart.healthy")), h("p", { class: "muted small" }, t("chart.unlisted")));
+}
+
 export function legend(cat) {
   const sw = { CARIES: "sw-caries", RESTORATION: "sw-rest", SEALANT: "sw-seal", FRACTURE: "sw-frac", WEAR: "sw-wear" };
   return h("div", { class: "legend", "aria-label": t("chart.legend") }, cat.surfaceConditions.map((c) => h("span", {}, h("i", { class: sw[c] }), cat.conditions[c][lang()])), h("span", {}, "Cr/Vn/RCT/Imp/Pon/Un/Ip/RR/PA/Dc = ", t("chart.wholeTooth")), h("span", {}, "✕ = ", cat.conditions.MISSING[lang()]));
 }
 
 export function Odontogram(o) {
-  const { cat, dentition, onTooth, onSurface } = o; const st = { numbering: o.numbering ?? "FDI", findings: o.findings ?? {}, selected: o.selected ?? null, surfaces: new Set(o.surfaces ?? []), readOnly: !!o.readOnly };
+  const { cat, dentition, onTooth, onSurface } = o; const st = { numbering: o.numbering ?? "FDI", findings: o.findings ?? {}, selected: o.selected ?? null, marks: new Set(o.marks ?? []), surfaces: new Set(o.surfaces ?? []), readOnly: !!o.readOnly };
   const svg = h("svg", { class: "odo-svg", viewBox: `0 0 1000 ${dentition === "MIXED" ? 640 : 380}`, role: "group", "aria-label": t("chart.title") });
   const toothEls = new Map();
   function draw() {
@@ -51,14 +57,17 @@ export function Odontogram(o) {
       row.teeth.forEach((fdi, i) => svg.append(tooth(fdi, x0 + i * pitch + (i >= row.teeth.length / 2 ? 14 : 0) - 7, row.y, S, row.arch)));
     }
     svg.append(h("line", { x1: "500", y1: "10", x2: "500", y2: dentition === "MIXED" ? "630" : "370", stroke: "var(--line)", "stroke-dasharray": "4 6" }));
+    // the patient's right is on the viewer's left in every language: the chart itself is never mirrored
+    const side = (x, key, anchor) => h("text", { class: "odo-side", x: String(x), y: "24", "text-anchor": anchor, direction: lang() === "ar" ? "rtl" : "ltr" }, t(key));
+    svg.append(side(250, "chart.patientRight", "middle"), side(750, "chart.patientLeft", "middle"));
     const rovers = [...toothEls.values()]; const cur = st.selected && toothEls.get(st.selected) ? toothEls.get(st.selected) : rovers[0]; cur?.setAttribute("tabindex", "0");
   }
   function tooth(fdi, x, y, S, arch) {
     const info = cat.byFdi[fdi]; const fs = st.findings[String(fdi)] ?? []; const P = polygons(S);
     const left = info.quadrant === 1 || info.quadrant === 4 || info.quadrant === 5 || info.quadrant === 8; // viewer's left half
     const map = { top: arch === "UPPER" ? "B" : "L", bottom: arch === "UPPER" ? "P" : "B", left: left ? "D" : "M", right: left ? "M" : "D", center: info.surfaces.includes("I") ? "I" : "O" };
-    const conds = fs.map((f) => f.condition); const cls = ["tooth", st.selected === fdi ? "sel" : "", conds.includes("MISSING") ? "missing" : "", conds.includes("CROWN") ? "crown" : "", conds.includes("IMPLANT") ? "implant" : "", conds.includes("UNERUPTED") || conds.includes("IMPACTED") ? "unerupted" : ""].filter(Boolean).join(" ");
-    const label = `${t("chart.tooth")} ${toothLabel(cat, fdi, st.numbering)}, ${toothName(cat, fdi)}: ${summarise(cat, fdi, fs)}`;
+    const conds = fs.map((f) => f.condition); const cls = ["tooth", st.selected === fdi ? "sel" : "", conds.includes("MISSING") ? "missing" : "", conds.includes("CROWN") ? "crown" : "", conds.includes("IMPLANT") ? "implant" : "", conds.includes("UNERUPTED") || conds.includes("IMPACTED") ? "unerupted" : "", st.marks.has(fdi) ? "marked" : ""].filter(Boolean).join(" ");
+    const label = `${t("chart.tooth")} ${toothLabel(cat, fdi, st.numbering)}, ${toothName(cat, fdi)}: ${summarise(cat, fdi, fs)}${st.marks.has(fdi) ? `, ${t("chart.inVisit")}` : ""}`;
     const g = h("g", { class: cls, transform: `translate(${x},${y})`, role: "button", tabindex: "-1", "aria-pressed": String(st.selected === fdi), "aria-label": label, "data-fdi": String(fdi),
       onClick: () => onTooth?.(fdi), onKeydown: (e) => key(e, fdi, arch) });
     g.append(h("title", {}, label));

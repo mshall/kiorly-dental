@@ -176,3 +176,70 @@ test("screenshots for the docs (only when KD_SCREENSHOTS names a folder)", async
     await bc.close();
   }
 });
+
+test("command center: chair timeline, selection without cross-patient leakage, search, week and list views, plan and recall actions, EN/AR, light/dark, phone", async (ctx) => {
+  if (!ready) return ctx.skip("browser tooling not available");
+  const fd = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.front_desk"] };
+  ok(await w.call(fd, "POST", "/v1/patients", { patientRef: "p-ui2", dob: "2015-06-01", profile: { fullName: "طفل تجريبي", phone: "+201000000002", locale: "ar", messagingOptIn: true, allergies: [], conditions: [], medications: [] } }));
+  const day = new Date(); day.setUTCHours(11, 0, 0, 0);
+  ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-ui2", patientRef: "p-ui2", chairId: "chair1", dentistId: "dr-1", reason: "متابعة", start: day.toISOString(), end: new Date(day.getTime() + 1800000).toISOString() }));
+  // content for every card (synthetic): a released and a failed cycle with packs, an overdue recall, a plan waiting for a decision, a visit linked to a tooth, more chairs and one closed
+  const adm = who.admin(s.orgId), a = { ...who.assistant(s.orgId) }, dr = who.dentist(s.orgId);
+  const cyc = (id: string, n: number, temp: number) => ({ cycleId: id, sterilizerId: "AC-1", cycleNumber: n, program: "P134", startedAt: new Date().toISOString(), measured: { temperatureC: temp, holdMinutes: 5 }, chemicalIndicator: "PASS", biologicalIndicator: "PASS" });
+  ok(await w.call(a, "POST", "/v1/sterilizer-cycles", cyc("cc-c1", 1, 134))); ok(await w.call(a, "POST", "/v1/sterilizer-cycles", cyc("cc-c2", 2, 120)));
+  ok(await w.call(a, "POST", "/v1/packs", { packId: "cc-pk1", cycleId: "cc-c1", label: "Exam set" }));
+  ok(await w.call(fd, "POST", "/v1/recalls", { recallId: "cc-r1", patientRef: "p-ui2", kind: "HYGIENE", dueOn: new Date(Date.now() - 100 * 86_400_000).toISOString().slice(0, 10) }));
+  ok(await w.call(dr, "POST", "/v1/plans", { planId: "cc-pl2", patientRef: "p-ui2", items: [{ id: "cc-i1", procedureCode: "KD-FILL-COMP", phase: 1, tooth: 55, surfaces: ["O"] }] })); ok(await w.call(dr, "POST", "/v1/plans/cc-pl2/present", {}));
+  for (const [chairId, label] of [["chair2", "Chair 2"], ["chair3", "Chair 3"], ["chair4", "Chair 4"]]) ok(await w.call(adm, "POST", "/v1/chairs", { chairId, branchId: "b1", label }));
+  const at = (h: number, m = 0) => { const d = new Date(); d.setUTCHours(h, m, 0, 0); return d.toISOString(); };
+  ok(await w.call(adm, "POST", "/v1/downtime", { downtimeId: "cc-dt", resourceRef: "chair4", startsAt: at(7), reason: "compressor" }));
+  ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-ui3", patientRef: "p-ui", chairId: "chair2", dentistId: "dr-2", reason: "حشو", start: at(9), end: at(10), planId: "pl-ui", itemIds: ["i2"] }));
+  const shots = process.env.KX_UI_SHOTS;
+  const { page, problems, ctx: bc } = await open({ lang: "en", scheme: "light", w: 1440, h: 900 });
+  const requests: string[] = []; page.on("request", (r: any) => { if (r.url().includes("/v1/")) requests.push(new URL(r.url()).pathname); });
+  const started = Date.now();
+  await go(page, "/today", ".wg-schedule .tl-item");
+  const loadMs = Date.now() - started; const firstLoad = requests.length;
+  assert.equal(await page.locator('.wg-patient h3').count(), 0, "nothing is selected on its own when nobody is in a chair");
+  assert.equal(await page.locator(".tl-item").count(), 3); assert.equal(await page.locator(".tl-block").count(), 1, "the closed chair is marked");
+  await page.click('.tl-item[data-id="a-ui"]'); await page.waitForSelector(".wg-patient .pt-who h3:has-text('مريض تجريبي')");
+  assert.match(await page.locator(".wg-patient").innerText(), /بنسلين/, "the allergy is on the card");
+  assert.equal(await page.locator(".wg-patient g.tooth.marked").count(), 0, "no teeth are marked for a visit that is not linked to plan items");
+  // switching quickly: the earlier patient's slower answers must not appear under the later one
+  await page.route("**/v1/patients/p-ui/summary", async (r: any) => { await new Promise((res) => setTimeout(res, 900)); await r.continue(); });
+  await page.click('.tl-item[data-id="a-ui2"]'); await page.waitForSelector(".wg-patient h3:has-text('طفل تجريبي')");
+  await page.click('.tl-item[data-id="a-ui"]'); await page.click('.tl-item[data-id="a-ui2"]'); await page.waitForTimeout(1400);
+  assert.equal(await page.locator(".wg-patient h3").innerText(), "طفل تجريبي"); assert.doesNotMatch(await page.locator(".wg-patient").innerText(), /بنسلين/);
+  await page.unroute("**/v1/patients/p-ui/summary");
+  await page.fill(".wg-search", "طفل"); assert.equal(await page.locator(".tl-item.dim").count(), 2); await page.fill(".wg-search", "");
+  await page.click('.wg-tools button:has-text("List")'); assert.equal(await page.locator(".ag-item").count(), 3);
+  await page.click('.wg-tools button:has-text("Week")'); await page.waitForSelector(".agenda.week");
+  await page.click('.wg-tools button:has-text("Day")'); await page.click('.wg-tools button:has-text("Timeline")'); await page.waitForSelector(".tl-item");
+  // check in then seat from the card: state comes back from the server
+  await page.click('.tl-item[data-id="a-ui"]'); await page.click('.wg-patient button:has-text("Check in")'); await page.click('.wg-patient button:has-text("Seat")'); await page.waitForSelector('.tl-item.s-IN_CHAIR[data-id="a-ui"]');
+  assert.equal(await page.locator(".wg-plans").count(), 1); assert.equal(await page.locator(".wg-recall").count(), 1); assert.equal(await page.locator(".wg-steril").count(), 1);
+  // the visit linked to a plan item marks its tooth; content cards show recorded facts
+  await page.click('.tl-item[data-id="a-ui3"]'); await page.waitForSelector(".wg-patient g.tooth.marked"); assert.equal(await page.locator(".wg-patient g.tooth.marked").getAttribute("data-fdi"), "16");
+  assert.match(await page.locator(".wg-steril").innerText(), /AC-1 #2[\s\S]*Failed/i);
+  assert.match(await page.locator(".wg-plans").innerText(), /طفل تجريبي/); assert.match(await page.locator(".wg-recall").innerText(), /طفل تجريبي/);
+  await page.click('.wg-recall button:has-text("Remind all")'); await page.waitForSelector(".modal .msg-preview"); assert.deepEqual(await axe(page, "recall preview"), []);
+  if (shots) await page.screenshot({ path: `${shots}/cc-recall-preview.png` });
+  await page.click('.modal button:has-text("Queue messages")'); await page.waitForSelector("text=Queued: 1");
+  await page.click('.tl-item[data-id="a-ui"]'); await page.waitForSelector(".wg-patient h3:has-text('مريض تجريبي')");
+  assert.ok(await page.evaluate(() => { const b = document.querySelector(".wg-patient .odo-scroll")!; return b.scrollWidth <= b.clientWidth + 1; }), "the whole mouth is visible in the desktop patient column");
+  assert.deepEqual(await axe(page, "today en light"), []);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "no page overflow at 1440");
+  if (shots) await page.screenshot({ path: `${shots}/cc-en-light-1440.png`, fullPage: true });
+  console.log(`command center: ${firstLoad} API requests, ${loadMs} ms to first timeline (test server)`);
+  assert.deepEqual(problems, []); await bc.close();
+  for (const [lang, scheme, width, height] of [["en", "dark", 1280, 900], ["ar", "light", 1440, 900], ["ar", "dark", 1280, 900], ["en", "light", 1024, 768], ["ar", "light", 375, 812], ["en", "dark", 375, 812], ["en", "light", 1920, 1080], ["ar", "dark", 768, 1024], ["ar", "light", 320, 700]] as const) {
+    const o = await open({ lang, scheme, w: width, h: height });
+    await go(o.page, "/today", width < 760 ? ".wg-schedule .ag-item" : ".wg-schedule .tl-item");
+    // the one patient in a chair is shown on first load
+    await o.page.waitForSelector(".wg-patient .pt-who h3"); await o.page.waitForTimeout(500);
+    assert.deepEqual(await axe(o.page, `today ${lang} ${scheme} ${width}`), []);
+    assert.ok(await o.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `no page overflow ${lang} ${width}`);
+    if (shots) await o.page.screenshot({ path: `${shots}/cc-${lang}-${scheme}-${width}.png`, fullPage: true });
+    assert.deepEqual(o.problems, []); await o.ctx.close();
+  }
+});

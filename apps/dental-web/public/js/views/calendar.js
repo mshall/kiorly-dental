@@ -2,6 +2,7 @@ import { route, app } from "../main.js";
 import { h, mount, field, input, select, modal, toast, badge, empty, tOnly } from "../ui.js";
 import { get, post } from "../api.js";
 import { t, digits } from "../i18n.js";
+import { clinicToday, clinicTz, localToIso } from "../time.js";
 
 /**
  * D01 multi-chair day calendar. Drag an appointment onto another chair or time; the API checks the chair, the dentist, opening hours, the past and
@@ -10,17 +11,10 @@ import { t, digits } from "../i18n.js";
 const STEP = 15;
 const WHY = ["CHAIR_TAKEN", "DENTIST_BUSY", "OUTSIDE_HOURS", "IN_THE_PAST", "CHAIR_DOWN", "NOT_MOVABLE"];
 const reason = (e) => { const codes = String(e?.body?.message ?? "").split(",").filter((c) => WHY.includes(c)); return codes.length ? codes.map((c) => t(`cal.why.${c}`)).join(" · ") : e?.friendly ?? String(e); };
-const today = () => new Date().toISOString().slice(0, 10);
-const tz = () => window.__tz ?? "Africa/Cairo";
-const hhmm = (iso) => new Intl.DateTimeFormat("en-GB", { timeZone: tz(), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
-/** A wall-clock time on a day in the clinic's zone, as an instant (independent of the browser's own zone). */
-function localToIso(day, time) {
-  const off = (ms) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz(), hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ms)).map((x) => [x.type, x.value])); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - ms; };
-  const guess = Date.parse(`${day}T${time}:00Z`); return new Date(guess - off(guess - off(guess))).toISOString();
-}
+const hhmm = (iso) => new Intl.DateTimeFormat("en-GB", { timeZone: clinicTz(), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 
 route("calendar", async (main) => {
-  const params = new URLSearchParams(location.hash.split("?")[1] ?? ""); const dateIn = input({ type: "date", value: params.get("date") ?? today(), "aria-label": t("date") });
+  const params = new URLSearchParams(location.hash.split("?")[1] ?? ""); const dateIn = input({ type: "date", value: params.get("date") ?? clinicToday(), "aria-label": t("date") });
   const host = h("div"); const live = h("p", { class: "sr-only", "aria-live": "polite" });
   main.append(h("div", { class: "page-head" }, h("h1", {}, t("nav.calendar")), h("div", { class: "row noprint" }, dateIn)), h("p", { class: "muted" }, t("cal.hint")), live, host);
   dateIn.addEventListener("change", load);

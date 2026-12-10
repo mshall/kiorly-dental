@@ -2,18 +2,19 @@ import { route, app } from "../main.js";
 import { h, mount, field, input, select, formDialog, modal, toast, stateBadge, empty, banner, uid, tOnly, dOnly, clear, confirmDialog, badge } from "../ui.js";
 import { get, post } from "../api.js";
 import { t, digits } from "../i18n.js";
+import { addDays, clinicToday, dayRange, localToIso } from "../time.js";
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => clinicToday();
 const NEXT = { BOOKED: [["confirm", "ap.confirm"], ["check_in", "ap.checkIn"]], CONFIRMED: [["check_in", "ap.checkIn"]], CHECKED_IN: [["seat", "ap.seat"]], IN_CHAIR: [["complete", "ap.complete"]] };
 
 route("schedule", async (main) => {
   const params = new URLSearchParams(location.hash.split("?")[1] ?? ""); let date = params.get("date") ?? today(); const patient = params.get("patient");
   const dateIn = input({ type: "date", value: date, "aria-label": t("date") }); const host = h("div");
   main.append(h("div", { class: "page-head" }, h("h1", {}, t("nav.schedule")), h("div", { class: "row noprint" }, h("div", { class: "datestep" }, h("button", { class: "btn ghost", "aria-label": t("prev"), onClick: () => step(-1) }, h("span", { class: "dirflip", "aria-hidden": "true" }, "‹")), dateIn, h("button", { class: "btn ghost", "aria-label": t("next"), onClick: () => step(1) }, h("span", { class: "dirflip", "aria-hidden": "true" }, "›"))), h("button", { class: "btn ghost", onClick: () => { dateIn.value = today(); load(); } }, t("today.title")), app.can("dental.front_desk") && h("button", { class: "btn", onClick: () => book() }, t("schedule.book")))), host);
-  const step = (d) => { const x = new Date(dateIn.value); x.setUTCDate(x.getUTCDate() + d); dateIn.value = x.toISOString().slice(0, 10); load(); };
+  const step = (d) => { dateIn.value = addDays(dateIn.value, d); load(); };
   dateIn.addEventListener("change", load);
   async function load() {
-    date = dateIn.value; const from = `${date}T00:00:00Z`, to = new Date(Date.parse(from) + 86_400_000).toISOString();
+    date = dateIn.value; const { from, to } = dayRange(date);
     await mount(host, async () => { const [c, a] = await Promise.all([get("/v1/chairs"), get(`/v1/appointments?from=${from}&to=${to}`)]); return { chairs: c.chairs, appts: a.appointments }; }, ({ chairs, appts }) => {
       if (!chairs.length) return empty(t("schedule.noChairs"), t("schedule.noChairsHint"), app.can("dental.admin") && h("a", { class: "btn", href: "#/settings/chairs" }, t("settings.chairs")), "schedule");
       return h("div", { class: "sched" }, chairs.map((ch) => { const mine = appts.filter((a) => a.appointment.chairId === ch.id);
@@ -36,7 +37,8 @@ route("schedule", async (main) => {
       actions: (close) => [h("button", { class: "btn ghost", onClick: () => close() }, t("close")),
         ...(app.can("dental.front_desk") || app.can("dental.assist") || app.can("dental.plan") ? [
           ...acts.filter(([e]) => e !== "complete" || app.can("dental.plan") || app.can("dental.treat")).map(([e, l]) => h("button", { class: "btn", onClick: async () => { try { await post(`/v1/appointments/${x.id}/events/${e}`, { expectedRev: a.rev }); close(); load(); } catch (er) { toast(er.friendly, "bad"); } } }, t(l))),
-          ["BOOKED", "CONFIRMED"].includes(x.state.state) && h("button", { class: "btn ghost", onClick: async () => { const v = await formDialog({ title: t("ap.reschedule"), fields: [{ name: "start", label: t("schedule.start"), type: "datetime-local", required: true }, { name: "mins", label: t("schedule.minutes"), type: "number", value: Math.round((Date.parse(x.end) - Date.parse(x.start)) / 60000) }] }); if (!v) return; const s = new Date(v.start).toISOString(); try { await post(`/v1/appointments/${x.id}/reschedule`, { newAppointmentId: uid("appt"), start: s, end: new Date(Date.parse(s) + v.mins * 60000).toISOString(), expectedRev: a.rev }); close(); load(); } catch (er) { toast(er.friendly, "bad"); } } }, t("ap.reschedule")),
+          ["BOOKED", "CONFIRMED"].includes(x.state.state) && h("button", { class: "btn ghost", onClick: async () => { const v = await formDialog({ title: t("ap.reschedule"), fields: [{ name: "start", label: t("schedule.start"), type: "datetime-local", required: true }, { name: "mins", label: t("schedule.minutes"), type: "number", value: Math.round((Date.parse(x.end) - Date.parse(x.start)) / 60000) }] }); if (!v) return; // the field is read as clinic wall-clock time, not the browser's zone
+ const s = localToIso(...v.start.split("T")); try { await post(`/v1/appointments/${x.id}/reschedule`, { newAppointmentId: uid("appt"), start: s, end: new Date(Date.parse(s) + v.mins * 60000).toISOString(), expectedRev: a.rev }); close(); load(); } catch (er) { toast(er.friendly, "bad"); } } }, t("ap.reschedule")),
           ["BOOKED", "CONFIRMED", "CHECKED_IN"].includes(x.state.state) && h("button", { class: "btn danger", onClick: async () => { const r = await confirmDialog({ title: t("ap.cancel"), text: t("ap.cancelText"), needReason: true, tone: "bad", confirmLabel: t("ap.cancel") }); if (!r) return; try { await post(`/v1/appointments/${x.id}/events/cancel`, { note: r.reason, expectedRev: a.rev }); close(); load(); } catch (er) { toast(er.friendly, "bad"); } } }, t("ap.cancel")),
           ["BOOKED", "CONFIRMED"].includes(x.state.state) && h("button", { class: "btn ghost", onClick: async () => { try { await post(`/v1/appointments/${x.id}/events/no_show`, { expectedRev: a.rev }); close(); load(); } catch (er) { toast(er.friendly, "bad"); } } }, t("ap.noShow"))] : [])] });
   }

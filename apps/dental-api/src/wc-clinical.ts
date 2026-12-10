@@ -5,15 +5,11 @@ import { emit } from "./outbox.ts";
 import { arr, bad, checkRev, ident, isoDate, num, obj, oneOf, patientDob, row, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { vr, view } from "./vrecords.ts";
+import { addDays, dayBounds, localDate } from "./clinic-time.ts";
+import { dayFigures } from "./day-figures.ts";
 
 /** Wave 2 clinical rows: D01 calendar moves, D02 plan options, D03 unscheduled worklist and acceptance, D04 provider splits, D05 image annotations and compare, D06 perio trend, D08 lab readiness, D09 prescription templates, S16 patient acceptance (service plane). */
 const SCHED = ["dental.front_desk", "dental.plan", "dental.assist", "dental.admin"];
-const dayBounds = (date: string, tz: string, startH: number, endH: number) => {
-  /** Offset of the zone at an instant, from Intl parts (independent of the host's own zone). */
-  const off = (t: number) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(t)).map((x) => [x.type, x.value])); return Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour!, +p.minute!, +p.second!) - t; };
-  const at = (h: number) => { const probe = Date.parse(`${date}T${String(h % 24).padStart(2, "0")}:00:00Z`); return probe - off(probe - off(probe)); };
-  return { start: new Date(at(startH)).toISOString(), end: new Date(endH === 24 ? at(0) + 86_400_000 : at(endH)).toISOString() };
-};
 /** Choosing one option closes the others of its decision: a presented sibling is DECLINED, a draft one CANCELLED (each through the plan state machine). */
 export async function closeSiblingOptions(x: Ctx, group: string, keepId: string): Promise<void> {
   for (const s of (await x.c.query("select id, plan from plans where org_id=$1 and option_group=$2 and id<>$3 and clinical_state in ('DRAFT','PRESENTED')", [x.orgId, group, keepId])).rows) { const sp = s.plan as TreatmentPlan; const ev = sp.clinical.state === "PRESENTED" ? "decline" : "cancel"; const n = { ...sp, clinical: applyEvent({ name: "dental-treatment-plan", initial: "DRAFT", terminal: [], transitions: { DRAFT: { cancel: "CANCELLED" }, PRESENTED: { decline: "DECLINED" } } }, sp.clinical, ev, { key: `${x.key}:${s.id}`, actor: "system", at: x.now }).entity }; await x.c.query("update plans set plan=$3, clinical_state=$4, rv=rv+1 where org_id=$1 and id=$2", [x.orgId, s.id, JSON.stringify(n), n.clinical.state]); }
@@ -23,14 +19,28 @@ async function downtime(x: Ctx) { return (await vr.list(x.c, x.orgId, "downtime"
 
 export function clinicalWcApi(op: Op) {
   // ------------------------------------------------------------------ D01 calendar
-  const calendar = op({ name: "calendar-day", perm: ["dental.view"] }, async (x, i: { date: string }) => {
-    const cfg = await x.cfg(); if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date ?? "")) throw bad("date must be YYYY-MM-DD"); const date = i.date;
-    const b = dayBounds(date, cfg.timezone, cfg.dayStartHour, cfg.dayEndHour);
+  const calendar = op({ name: "calendar-day", perm: ["dental.view"] }, async (x, i: { date?: string; days?: number | string }) => {
+    const cfg = await x.cfg(); const today = localDate(x.now, cfg.timezone); const date = i.date || today;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw bad("date must be YYYY-MM-DD");
+    const days = Number(i.days ?? 1); if (!Number.isInteger(days) || days < 1 || days > 31) throw bad("days must be 1 to 31");
+    const b = { start: dayBounds(date, cfg.timezone, cfg.dayStartHour, cfg.dayEndHour).start, end: dayBounds(addDays(date, days - 1), cfg.timezone, cfg.dayStartHour, cfg.dayEndHour).end };
+    // whole local days for the list, so a visit booked outside the configured hours (an emergency) is still shown
+    const from = dayBounds(date, cfg.timezone, 0, 24).start, to = dayBounds(addDays(date, days - 1), cfg.timezone, 0, 24).end;
     const chairs = (await x.c.query("select id, label, status from chairs where org_id=$1 order by label", [x.orgId])).rows;
-    const appts = (await x.c.query("select a.*, p.profile->>'fullName' n from appointments a left join patients p on p.org_id=a.org_id and p.patient_ref=a.patient_ref where a.org_id=$1 and a.starts_at < $3 and a.ends_at > $2 and a.state not in ('CANCELLED','RESCHEDULED') order by a.starts_at", [x.orgId, b.start, b.end])).rows;
-    return { date, timezone: cfg.timezone, dayStart: b.start, dayEnd: b.end, turnoverMinutes: cfg.chairTurnoverMinutes, chairs, downtime: (await downtime(x)).filter((d) => d.start < b.end && d.end > b.start),
-      dentists: [...new Set(appts.map((a) => a.dentist_id as string))].sort(),
-      appointments: appts.map((a) => { const ap = a.appointment as Appointment; return { id: a.id, rev: a.rv, patientRef: a.patient_ref, patientName: a.n ?? a.patient_ref, chairId: a.chair_id, dentistId: a.dentist_id, start: ap.start, end: ap.end, state: ap.state.state, reason: ap.reason, colour: visitColour(ap.procedureCodes), procedureCodes: ap.procedureCodes }; }) };
+    const appts = (await x.c.query("select a.*, p.profile->>'fullName' n from appointments a left join patients p on p.org_id=a.org_id and p.patient_ref=a.patient_ref where a.org_id=$1 and a.starts_at < $3 and a.ends_at > $2 and a.state not in ('CANCELLED','RESCHEDULED') order by a.starts_at", [x.orgId, from, to])).rows;
+    const planIds = [...new Set(appts.map((a) => (a.appointment as Appointment).planId).filter(Boolean))];
+    const plans = new Map<string, TreatmentPlan>((await x.c.query("select id, plan from plans where org_id=$1 and id = any($2::text[])", [x.orgId, planIds])).rows.map((r) => [r.id as string, r.plan as TreatmentPlan]));
+    const appointments = appts.map((a) => {
+      const ap = a.appointment as Appointment; const items = ap.planId ? (plans.get(ap.planId)?.items ?? []).filter((it) => ap.itemIds.includes(it.id)) : [];
+      return { id: a.id, rev: a.rv, patientRef: a.patient_ref, patientName: a.n ?? a.patient_ref, chairId: a.chair_id, dentistId: a.dentist_id, start: ap.start, end: ap.end, state: ap.state.state, reason: ap.reason, colour: visitColour(ap.procedureCodes), procedureCodes: ap.procedureCodes,
+        teeth: [...new Set(items.map((it) => it.tooth).filter((n): n is number => typeof n === "number"))], seatedAt: ap.state.history.find((h) => h.to === "IN_CHAIR")?.at ?? null };
+    });
+    const down = (await downtime(x)).filter((d) => d.start < b.end && d.end > b.start);
+    const waiting = (await vr.list(x.c, x.orgId, "waitlist", { state: "WAITING" })).map((r) => r.data as { priority?: string });
+    return { date, days, today, now: x.now, timezone: cfg.timezone, dayStartHour: cfg.dayStartHour, dayEndHour: cfg.dayEndHour, dayStart: b.start, dayEnd: b.end, turnoverMinutes: cfg.chairTurnoverMinutes, chairs, downtime: down,
+      dentists: [...new Set(appts.map((a) => a.dentist_id as string))].sort(), appointments,
+      figures: dayFigures({ appointments, chairs, downtime: down, ...(days === 1 ? { open: { start: b.start, end: b.end } } : {}) }),
+      waitlist: { waiting: waiting.length, urgent: waiting.filter((w) => w.priority === "URGENT").length } };
   });
   /** Drop on the calendar: same appointment id, new chair and time. The domain check gives the reason; the exclusion constraint is the real guarantee under concurrency. */
   const move = op({ name: "move-appointment", perm: SCHED, write: true, entity: "appointment" }, async (x, i: Rec) => {
@@ -38,7 +48,7 @@ export function clinicalWcApi(op: Op) {
     const a = r.appointment as Appointment; const start = isoDate(i.start, "start"); const end = i.end ? isoDate(i.end, "end") : new Date(Date.parse(start) + (Date.parse(a.end) - Date.parse(a.start))).toISOString();
     const chairId = i.chairId ? ident(i.chairId, "chairId") : a.chairId; const dentistId = i.dentistId ? ident(i.dentistId, "dentistId") : a.dentistId;
     const ch = (await x.c.query("select status from chairs where org_id=$1 and id=$2", [x.orgId, chairId])).rows[0]; if (!ch) throw new DomainError("NOT_FOUND", "chair"); if (ch.status !== "ACTIVE") throw new DomainError("CHAIR_UNAVAILABLE", "the chair is not active");
-    const cfg = await x.cfg(); const b = dayBounds(start.slice(0, 10), cfg.timezone, cfg.dayStartHour, cfg.dayEndHour);
+    const cfg = await x.cfg(); const b = dayBounds(localDate(start, cfg.timezone), cfg.timezone, cfg.dayStartHour, cfg.dayEndHour);
     const others = (await x.c.query("select id, chair_id, dentist_id, starts_at, ends_at from appointments where org_id=$1 and state in ('BOOKED','CONFIRMED','CHECKED_IN','IN_CHAIR') and starts_at < $3 and ends_at > $2", [x.orgId, new Date(Date.parse(start) - 86_400_000).toISOString(), new Date(Date.parse(end) + 86_400_000).toISOString()])).rows
       .map((o) => ({ id: o.id as string, chairId: o.chair_id as string, dentistId: o.dentist_id as string, start: (o.starts_at as Date).toISOString(), end: (o.ends_at as Date).toISOString(), active: true }));
     const why = checkMove({ id, chairId, dentistId, start, end, state: a.state.state }, others, { turnoverMinutes: cfg.chairTurnoverMinutes, now: x.now, dayStart: b.start, dayEnd: b.end, downtime: await downtime(x) });
