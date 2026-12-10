@@ -30,5 +30,27 @@ Chair schedule and selected patient, then treatment plans, sterilization and rec
 ## Release and rollback
 No migration and no new flag: `dental.enabled` and every other `dental.*` flag behave as before. To roll back, revert the commit. The new config key `followUpCooldownDays` has a default, so stored config without it stays valid; the validator does not reject keys it does not know, so a stored value does not block a revert.
 
+## Month view, moving visits, saved cards
+- Month view counts visits per clinic day; a day opens the day view.
+- A booked or confirmed visit can be dragged to another time or chair (confirm first), or moved with the Move button on the patient card. Both use the same server checks.
+- Each person can hide and reorder the plan, sterilization and recall cards (`/v1/me/layout`). Safety banners are not cards.
+- A branch filter appears when the practice has more than one branch.
+
+## Sterilizer steps
+A load can be started (one running load per sterilizer), completed by recording its results, or discarded with a reason. The unload is recorded by a named person; the
+sterilization policy can require it before packs are made or used (`requireUnload`, off unless the practice's signed policy sets it). Release still comes only from the
+recorded results. `Deps.sterilizerDevice` is a read-only status port with no adapter; a signal older than two minutes shows as unknown.
+
+## 3D teeth
+The chart can show 28 generic permanent teeth (BodyParts3D, CC BY 4.0, see `apps/dental-web/public/anatomy/NOTICE.md`) in a small WebGL viewer of our own. It is not the
+patient's anatomy, has no third molars or primary teeth, and records nothing. It does not use the private Health Twin engine, which this public repository cannot vendor.
+
+## Messages
+Plan follow-up uses the hub's recall template (opt-in basis; the hub catalogue lists care-plan follow-up there). Its wording speaks of a check-up. When the hub sends, a
+patient with no Kiorex link is refused up front (`NOT_LINKED`). The simulated sender holds recall and follow-up outside opening hours.
+
+## Optional restriction
+`restrictChartReads` (off by default): tooth and gum charts need a clinical permission, not just view.
+
 ## Not included
-3D tooth view, sterilizer device integration, saved personal widget layouts, a month view, and an approved messaging-hub template for plan follow-up (in hub-primary mode follow-up is refused with `FOLLOW_UP_NOT_APPROVED`).
+A sterilizer device adapter, a 3D model of the patient's own teeth, and follow-up wording of its own.

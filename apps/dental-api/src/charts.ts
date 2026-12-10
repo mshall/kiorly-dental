@@ -3,7 +3,7 @@ import type { DentalExam, PerioSnapshot } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
 import type { ChartSnapshot } from "@kiorly/vertical-framework";
 import { emit } from "./outbox.ts";
-import { arr, bad, checkRev, ident, obj, oneOf, patientDob, row, str } from "./core.ts";
+import { arr, bad, checkRev, ident, obj, oneOf, patientDob, row, str , assertChartRead } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import type { Tx } from "./db.ts";
 
@@ -62,9 +62,10 @@ export function chartsApi(op: Op) {
     await insertSnap(x, "exams", id, a.snapshot, a.dentition);
     return reload(x, "exams", id);
   });
-  const getExam = op({ name: "get-exam", perm: ["dental.view"] }, async (x, i: { examId: string }) => reload(x, "exams", i.examId));
-  const listExams = op({ name: "list-exams", perm: ["dental.view"] }, async (x, i: { patientRef: string }) => ({ exams: (await x.c.query("select * from exams where org_id=$1 and patient_ref=$2 order by version", [x.orgId, i.patientRef])).rows.map((r) => view(r as Rec)) }));
+  const getExam = op({ name: "get-exam", perm: ["dental.view"] }, async (x, i: { examId: string }) => { await assertChartRead(x); return reload(x, "exams", i.examId); });
+  const listExams = op({ name: "list-exams", perm: ["dental.view"] }, async (x, i: { patientRef: string }) => { await assertChartRead(x); return { exams: (await x.c.query("select * from exams where org_id=$1 and patient_ref=$2 order by version", [x.orgId, i.patientRef])).rows.map((r) => view(r as Rec)) }; });
   const compareExamsOp = op({ name: "compare-exams", perm: ["dental.view"] }, async (x, i: Rec) => {
+    await assertChartRead(x);
     const [a, b] = (await Promise.all([row(x.c, "exams", x.orgId, i.examId), row(x.c, "exams", x.orgId, i.otherId)])).sort((m, n) => m.version - n.version);
     if (a!.chart_id !== b!.chart_id) throw new DomainError("CHART_MISMATCH", "the two examinations belong to different charts");
     return compareExams(toExam(a!), toExam(b!));
@@ -90,9 +91,10 @@ export function chartsApi(op: Op) {
     await saveSnap(x.c, "perio_charts", x.orgId, id, signPerio(toSnap(r) as PerioSnapshot, x.p.userId, x.now));
     return reload(x, "perio_charts", id);
   });
-  const getPerio = op({ name: "get-perio", perm: ["dental.view"] }, async (x, i: { perioId: string }) => reload(x, "perio_charts", i.perioId));
-  const perioSummary = op({ name: "perio-summary", perm: ["dental.view"] }, async (x, i: { perioId: string }) => summarisePerio(toSnap(await row(x.c, "perio_charts", x.orgId, i.perioId)) as PerioSnapshot, (await x.cfg()).perio));
+  const getPerio = op({ name: "get-perio", perm: ["dental.view"] }, async (x, i: { perioId: string }) => { await assertChartRead(x); return reload(x, "perio_charts", i.perioId); });
+  const perioSummary = op({ name: "perio-summary", perm: ["dental.view"] }, async (x, i: { perioId: string }) => { await assertChartRead(x); return summarisePerio(toSnap(await row(x.c, "perio_charts", x.orgId, i.perioId)) as PerioSnapshot, (await x.cfg()).perio); });
   const perioCompare = op({ name: "perio-compare", perm: ["dental.view"] }, async (x, i: Rec) => {
+    await assertChartRead(x);
     const [a, b] = (await Promise.all([row(x.c, "perio_charts", x.orgId, i.perioId), row(x.c, "perio_charts", x.orgId, i.otherId)])).sort((m, n) => m.version - n.version);
     if (a!.chart_id !== b!.chart_id) throw new DomainError("CHART_MISMATCH", "the two periodontal charts belong to different charts");
     return comparePerio(toSnap(a!) as PerioSnapshot, toSnap(b!) as PerioSnapshot, (await x.cfg()).perio);

@@ -22,6 +22,8 @@ export interface DentalConfig {
   remindersEnabled: boolean;
   /** Days before the same recall or plan may be messaged again (anti-spam; 1 to 90). */
   followUpCooldownDays: number;
+  /** When true, tooth and gum charts are readable only with a clinical permission (chart, treat, sign or assist), not with plain view. Default off. */
+  restrictChartReads?: boolean;
   timezone: string;
   dayStartHour: number;
   dayEndHour: number;
@@ -57,6 +59,7 @@ export function validateDentalConfig(c: Partial<DentalConfig>): string[] {
   if (c.dayEndHour !== undefined && !(Number.isInteger(c.dayEndHour) && c.dayEndHour >= 1 && c.dayEndHour <= 24 && c.dayEndHour > (c.dayStartHour ?? 0))) o.push("dayEndHour after dayStartHour");
   if (c.recallDays) for (const [k, v] of Object.entries(c.recallDays)) if (!(Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 1100)) o.push(`recallDays.${k} 1 to 1100`);
   if (c.followUpCooldownDays !== undefined && !(Number.isInteger(c.followUpCooldownDays) && c.followUpCooldownDays >= 1 && c.followUpCooldownDays <= 90)) o.push("followUpCooldownDays 1 to 90");
+  if (c.restrictChartReads !== undefined && typeof c.restrictChartReads !== "boolean") o.push("restrictChartReads true or false");
   if (c.commsHubMode !== undefined && !["shadow", "primary"].includes(c.commsHubMode)) o.push("commsHubMode shadow or primary");
   if (c.controlledIngredients !== undefined && !(Array.isArray(c.controlledIngredients) && c.controlledIngredients.length <= 500 && c.controlledIngredients.every((w) => typeof w === "string" && w.trim().length >= 3 && w.length <= 80))) o.push("controlledIngredients: up to 500 names of 3 to 80 characters");
   if (c.sterilization) {

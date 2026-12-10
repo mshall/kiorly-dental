@@ -18,7 +18,7 @@ let w: World; let browser: any; let base = ""; let s: Site; let token = ""; let 
 
 before(async () => {
   if (!pw || !AXE) { if (process.env.KX_REQUIRE_BROWSER) throw new Error("browser tooling missing"); return; }
-  try { browser = await pw.chromium.launch(); } catch { if (process.env.KX_REQUIRE_BROWSER) throw new Error("no browser"); return; }
+  try { browser = await pw[process.env.KX_BROWSER || "chromium"].launch(/* firefox or webkit when installed */); } catch { if (process.env.KX_REQUIRE_BROWSER) throw new Error("no browser"); return; }
   w = await createWorld(); w.clock.t = Date.now(); base = w.base;
   s = await buildSite(w, { label: "ui", flags: [...ALL_FLAGS, "dental.financial_intelligence"] }); const dr = who.dentist(s.orgId), adm = who.admin(s.orgId), fd = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.front_desk"] };
   const prof = { fullName: "مريض تجريبي", phone: "+201000000001", locale: "ar", messagingOptIn: true, allergies: ["بنسلين"], conditions: [], medications: [] };
@@ -242,4 +242,116 @@ test("command center: chair timeline, selection without cross-patient leakage, s
     if (shots) await o.page.screenshot({ path: `${shots}/cc-${lang}-${scheme}-${width}.png`, fullPage: true });
     assert.deepEqual(o.problems, []); await o.ctx.close();
   }
+});
+
+test("command center at scale and the new actions: 14 chairs in two branches, month view, move by drag and by form, saved cards, sterilizer load to unload", async (ctx) => {
+  if (!ready) return ctx.skip("browser tooling not available");
+  const adm = who.admin(s.orgId), fd = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.front_desk"] };
+  for (let n = 5; n <= 14; n++) ok(await w.call(adm, "POST", "/v1/chairs", { chairId: `chair${n}`, branchId: n > 10 ? "b2" : "b1", label: `Chair ${n}` }));
+  const at = (h: number) => { const d = new Date(Date.now() + 86_400_000); d.setUTCHours(h, 0, 0, 0); return d; };
+  const tomorrow = at(9).toISOString().slice(0, 10);
+  ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-mv", patientRef: "p-ui", chairId: "chair5", dentistId: "dr-1", reason: "حشو", start: at(9).toISOString(), end: at(10).toISOString() }));
+  const stored = async () => ok(await w.call(fd, "GET", `/v1/calendar?date=${tomorrow}&days=1`)).appointments.find((a: any) => a.id === "a-mv");
+  const shots = process.env.KX_UI_SHOTS;
+  const { page, problems, ctx: bc } = await open({ lang: "en", scheme: "light", w: 1440, h: 900 });
+  let t0 = Date.now();
+  await go(page, "/today", ".wg-schedule .tl-row");
+  assert.equal(await page.locator(".tl-track[data-row]").count(), 14); console.log(`14 chairs: timeline in ${Date.now() - t0} ms`);
+  const inB2 = ok(await w.call(fd, "GET", `/v1/calendar?date=${tomorrow}&days=1`)).chairs.filter((c: any) => c.branchId === "b2").length; await page.selectOption(".wg-branch", "b2"); assert.equal(await page.locator(".tl-track[data-row]").count(), inB2); await page.selectOption(".wg-branch", "");
+  if (shots) await page.screenshot({ path: `${shots}/cc-14-chairs.png` });
+  // month: counts per day, a day opens the day view
+  await page.click('.wg-tools button:has-text("Month")'); await page.waitForSelector(".month-grid");
+  assert.ok((await page.locator(".month-day").count()) >= 28); assert.deepEqual(await axe(page, "month"), []);
+  if (shots) await page.screenshot({ path: `${shots}/cc-month.png` });
+  if (!(await page.locator(`.month-day[data-date="${tomorrow}"]`).count())) await page.click('.wg-tools button[aria-label="Next"]');
+  await page.click(`.month-day[data-date="${tomorrow}"]`); await page.waitForSelector('.tl-item[data-id="a-mv"]');
+  assert.equal(await page.locator('.wg-tools button[data-v="1"]').first().getAttribute("aria-pressed"), "true");
+  // drag to another chair and one hour later; nothing is saved until confirmed
+  const drag = async () => {
+    const item = page.locator('.tl-item[data-id="a-mv"]'); await item.evaluate((el: any) => el.scrollIntoView({ block: "center", inline: "center" }));
+    const box = (await item.boundingBox())!; const row = (await page.locator('.tl-track[data-row="chair6"]').boundingBox())!;
+    const hour = box.width; // the visit lasts one hour
+    await page.mouse.move(box.x + 20, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(box.x + 20 + hour, row.y + row.height / 2, { steps: 8 }); await page.mouse.up();
+    await page.waitForSelector(".modal");
+  };
+  await drag(); await page.click('.modal button:has-text("Cancel")'); assert.equal((await stored()).chairId, "chair5", "cancelling saves nothing"); await page.waitForTimeout(800); // cancelling redraws the line
+  await drag(); assert.deepEqual(await axe(page, "move confirm"), []); await page.click('.modal button.btn:not(.ghost):has-text("Move")'); await page.waitForSelector("text=Visit moved");
+  let a = await stored(); assert.equal(a.chairId, "chair6"); assert.equal(new Date(a.start).getTime(), at(10).getTime(), "one hour later");
+  // the same move without a pointer, from the patient card; the server refuses a busy chair with its reason
+  await page.waitForSelector('.tl-item[data-id="a-mv"]'); await page.click('.tl-item[data-id="a-mv"]'); await page.click('.wg-patient button:has-text("Move")');
+  await page.selectOption(".modal select", "chair7"); await page.fill('.modal input[type="time"]', "03:00"); await page.click('.modal button.btn:not(.ghost):has-text("Move")'); await page.waitForSelector("text=/outside|opening|hours/i");
+  assert.equal((await stored()).chairId, "chair6");
+  // saved cards: hide recall, move sterilization first, reload
+  await go(page, "/today", ".wg-recall");
+  await page.click('button:has-text("Customize cards")'); await page.waitForSelector(".modal .queue"); assert.deepEqual(await axe(page, "customize"), []);
+  await page.getByRole("checkbox", { name: "Recall" }).uncheck(); await page.getByRole("button", { name: "Move up: Sterilization" }).click(); await page.click('.modal button:has-text("Save")');
+  await page.waitForSelector(".wg-recall", { state: "detached" });
+  await page.reload(); await page.waitForSelector(".cc-cards .wg-steril");
+  assert.equal(await page.locator(".wg-recall").count(), 0, "the choice is kept");
+  assert.match((await page.locator(".cc-cards > *").first().getAttribute("class"))!, /wg-steril/);
+  await page.click('button:has-text("Customize cards")'); await page.click('.modal button:has-text("Use the default")'); await page.waitForSelector(".wg-recall");
+  assert.deepEqual(problems.filter((p) => !p.includes("409")), []); await bc.close(); // the one 409 is the refused move above
+  // sterilizer: start a load, record its results, record the unload
+  const as = { ...who.assistant(s.orgId) };
+  const o = await open({ lang: "en", scheme: "light", w: 1280, h: 900 });
+  await go(o.page, "/sterilization", 'button:has-text("Start a load")');
+  await o.page.evaluate((v: string) => sessionStorage.setItem("kd_token", v), w.tokens.sign(as, 3600)); await o.page.reload(); await o.page.waitForSelector('button:has-text("Start a load")');
+  await o.page.click('button:has-text("Start a load")'); await o.page.getByLabel("Sterilizer", { exact: false }).first().fill("AC-9"); await o.page.fill('.modal input[type="number"]', "1"); await o.page.click('.modal button.btn:not(.ghost)');
+  await o.page.waitForSelector("text=Running loads"); assert.deepEqual(await axe(o.page, "sterilization running"), []);
+  await o.page.click('button:has-text("Record results")'); await o.page.locator('.modal input[type="number"]').nth(1).fill("134"); await o.page.locator('.modal input[type="number"]').nth(2).fill("5"); await o.page.click('.modal button.btn:not(.ghost)');
+  await o.page.waitForSelector("text=Running loads", { state: "detached" });
+  await o.page.locator("tr", { hasText: "AC-9" }).getByRole("button", { name: "Record unload" }).click();
+  await o.page.waitForSelector('tr:has-text("AC-9") >> text=/Unloaded/');
+  assert.deepEqual(o.problems, []); await o.ctx.close();
+  // Arabic, right to left: a drag toward the end of the line is still later
+  const r = await open({ lang: "ar", scheme: "dark", w: 1440, h: 900 });
+  await go(r.page, "/today", ".wg-schedule .tl-row");
+  await r.page.fill('.wg-schedule input[type="date"]', tomorrow); await r.page.waitForSelector('.tl-item[data-id="a-mv"]');
+  const item = r.page.locator('.tl-item[data-id="a-mv"]'); await r.page.waitForTimeout(500); await item.evaluate((el: any) => el.scrollIntoView({ block: "center", inline: "center" })); const box = (await item.boundingBox())!;
+  const before = new Date((await stored()).start).getTime();
+  await r.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await r.page.mouse.down(); await r.page.mouse.move(box.x - box.width / 2, box.y + box.height / 2, { steps: 8 }); await r.page.mouse.up();
+  await r.page.waitForSelector(".modal"); await r.page.click(".modal button.btn:not(.ghost)"); await r.page.waitForTimeout(800); assert.equal(new Date((await stored()).start).getTime(), before + 3_600_000);
+  assert.deepEqual(r.problems, []); await r.ctx.close();
+});
+
+test("3D teeth: generic model with credit, mirrors the chart selection both ways, missing teeth are said so, axe-clean", async (ctx) => {
+  if (!ready) return ctx.skip("browser tooling not available");
+  const { page, problems, ctx: bc } = await open({ lang: "en", scheme: "light", w: 1280, h: 900 });
+  await go(page, "/patients/p-ui/chart?tooth=16", ".odo-svg");
+  await page.click('button:has-text("Show 3D teeth")');
+  const gl = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl"));
+  if (!gl) { await page.waitForSelector("text=3D detail unavailable"); await bc.close(); return; }
+  await page.waitForSelector(".t3d-canvas[aria-label*='Tooth 16']");
+  assert.match(await page.locator(".t3d").innerText(), /BodyParts3D[\s\S]*|not this patient/);
+  const shots = process.env.KX_UI_SHOTS;
+  if (shots) await page.locator(".t3d").screenshot({ path: `${shots}/t3d-front.png` });
+  // the picture picks a tooth: the middle of the front view is an incisor
+  await page.locator(".t3d-canvas").evaluate((el: any) => el.scrollIntoView({ block: "center" }));
+  const box = (await page.locator(".t3d-canvas").boundingBox())!;
+  let picked = "";
+  for (const [dx, dy] of [[-12, -30], [12, -30], [-12, 30], [12, 30], [-40, -30], [40, 30]]) {
+    await page.mouse.click(box.x + box.width / 2 + dx!, box.y + box.height / 2 + dy!);
+    const label = (await page.locator(".t3d-canvas").getAttribute("aria-label"))!; picked = /Tooth (\d+)/.exec(label)?.[1] ?? "";
+    if (picked && picked !== "16") break;
+  }
+  assert.match(picked, /^[1-4][1-7]$/); assert.notEqual(picked, "16"); await page.waitForSelector(`g.tooth[data-fdi="${picked}"][aria-pressed="true"], g.tooth[data-fdi="${picked}"].selected`);
+  // the chart picks too, including a tooth the model does not have and a missing one
+  await page.click('g.tooth[data-fdi="18"] .num'); await page.waitForSelector("text=no 3D model for tooth 18");
+  await page.click('g.tooth[data-fdi="36"] .num'); await page.waitForSelector("text=Tooth 36 is charted as missing");
+  await page.click('.t3d button:has-text("Upper arch")'); if (shots) await page.locator(".t3d").screenshot({ path: `${shots}/t3d-upper.png` });
+  assert.deepEqual(await axe(page, "3d"), []);
+  await page.click('button:has-text("Hide 3D teeth")'); assert.equal(await page.locator(".t3d-canvas").count(), 0);
+  assert.deepEqual(problems, []); await bc.close();
+});
+
+test("very wide screens and reduced motion: no stretched or overflowing layout at 2560, no animation when the person asks for less", async (ctx) => {
+  if (!ready) return ctx.skip("browser tooling not available");
+  const o = await open({ lang: "en", scheme: "light", w: 2560, h: 1300 });
+  await o.page.emulateMedia({ reducedMotion: "reduce" });
+  await go(o.page, "/today", ".wg-schedule .tl-row");
+  assert.ok(await o.page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1));
+  assert.equal(await o.page.evaluate(() => document.getAnimations().filter((a: any) => a.playState === "running").length), 0, "nothing keeps moving");
+  if (process.env.KX_UI_SHOTS) await o.page.screenshot({ path: `${process.env.KX_UI_SHOTS}/cc-2560.png` });
+  for (const path of ["/command", "/reports", "/sterilization", "/settings"]) await go(o.page, path);
+  assert.deepEqual(o.problems, []); await o.ctx.close();
 });

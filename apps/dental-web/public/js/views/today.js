@@ -1,6 +1,6 @@
 import { route, app } from "../main.js";
-import { h, mount, money, banner, dt } from "../ui.js";
-import { get } from "../api.js";
+import { h, mount, money, banner, dt, modal, checkbox, toast } from "../ui.js";
+import { get, put } from "../api.js";
 import { t, digits } from "../i18n.js";
 import { ScheduleCard } from "../widgets/schedule-card.js";
 import { PatientCard } from "../widgets/patient-card.js";
@@ -22,11 +22,12 @@ const REFRESH_MS = 60_000;
 
 route("today", async (main) => {
   const root = h("div", { class: "cc" }); const strip = h("div"); const asOf = h("p", { class: "muted small", role: "status" });
-  main.append(h("div", { class: "page-head" }, h("div", {}, h("h1", {}, t("cc2.title")), asOf), h("div", { class: "row noprint" }, may("dental.front_desk") ? h("a", { class: "btn ghost", href: "#/practice/waitlist" }, t("cc2.waitlist")) : null, may("dental.front_desk") ? h("a", { class: "btn ghost", href: "#/patients/new" }, t("patients.new")) : null, may("dental.front_desk") ? h("a", { class: "btn", href: "#/schedule" }, t("schedule.book")) : null)), root);
+  const tools = h("div", { class: "row noprint" }, may("dental.front_desk") ? h("a", { class: "btn ghost", href: "#/practice/waitlist" }, t("cc2.waitlist")) : null, may("dental.front_desk") ? h("a", { class: "btn ghost", href: "#/patients/new" }, t("patients.new")) : null, may("dental.front_desk") ? h("a", { class: "btn", href: "#/schedule" }, t("schedule.book")) : null);
+  main.append(h("div", { class: "page-head" }, h("div", {}, h("h1", {}, t("cc2.title")), asOf), tools), root);
 
   let selected = null, data = null;
   const chairName = (a) => data?.chairs.find((c) => c.id === a.chairId)?.label ?? a.chairId;
-  const patient = PatientCard({ onChanged: () => refresh() });
+  const patient = PatientCard({ onChanged: () => refresh(), chairs: () => data?.chairs ?? [] });
   const schedule = ScheduleCard({
     onSelect: (a) => { selected = a.id; patient.show(a, chairName(a)); },
     onData: (d) => {
@@ -40,10 +41,32 @@ route("today", async (main) => {
       }
     },
   });
+  // the person's own order and hidden cards, over the role's default; permissions still decide what exists, and banners are not cards
   const order = may("dental.sterilization.manage") && !may("dental.front_desk") ? ["sterilization", "plans", "recall"] : ["plans", "sterilization", "recall"];
-  const cards = order.map((id) => WIDGETS.find((x) => x.id === id)).filter((x) => x.when()).map((x) => x.make());
+  const allowed = order.filter((id) => WIDGETS.find((x) => x.id === id).when());
+  let layout = { order: [], hidden: [] }; try { layout = await get("/v1/me/layout"); } catch { /* the role default */ }
+  const arranged = () => [...layout.order.filter((id) => allowed.includes(id)), ...allowed.filter((id) => !layout.order.includes(id))];
+  const made = new Map(); const row = h("div", { class: "cc-cards" });
+  const cards = () => arranged().filter((id) => !layout.hidden.includes(id)).map((id) => { if (!made.has(id)) { const c = WIDGETS.find((x) => x.id === id).make(); made.set(id, c); c.load(); } return made.get(id); });
+  const arrange = () => row.replaceChildren(...cards().map((c) => c.el));
+  function customize() {
+    let ids = arranged(); const hidden = new Set(layout.hidden); const list = h("ul", { class: "queue" });
+    const draw = (focus) => {
+      list.replaceChildren(...ids.map((id, i) => {
+        const cb = checkbox(t(`cc3.card.${id}`)); const box = cb.querySelector("input"); box.checked = !hidden.has(id); box.addEventListener("change", () => (box.checked ? hidden.delete(id) : hidden.add(id)));
+        const move = (d, key) => h("button", { type: "button", class: "btn ghost sm", "data-k": `${key}-${id}`, disabled: i + d < 0 || i + d >= ids.length, "aria-label": `${t(`cc3.${key}`)}: ${t(`cc3.card.${id}`)}`, onClick: () => { ids.splice(i, 1); ids.splice(i + d, 0, id); draw(`${key}-${id}`); } }, d < 0 ? "↑" : "↓");
+        return h("li", {}, cb, h("div", { class: "row" }, move(-1, "up"), move(1, "down")));
+      }));
+      if (focus) list.querySelector(`[data-k="${focus}"]:not([disabled])`)?.focus();
+    };
+    draw();
+    const save = async (next, close) => { try { layout = await put("/v1/me/layout", next); toast(t("saved"), "ok"); } catch (e) { toast(e.friendly, "bad"); return; } close(); arrange(); };
+    modal({ title: t("cc3.customize"), body: h("div", { class: "stack" }, h("p", { class: "muted" }, t("cc3.customizeHint")), list),
+      actions: (close) => [h("button", { type: "button", class: "btn ghost", onClick: () => save({ order: [], hidden: [] }, close) }, t("cc3.reset")), h("button", { type: "button", class: "btn ghost", onClick: () => close() }, t("cancel")), h("button", { type: "button", class: "btn", onClick: () => save({ order: ids, hidden: ids.filter((id) => hidden.has(id)) }, close) }, t("save"))] });
+  }
+  if (allowed.length) tools.prepend(h("button", { type: "button", class: "btn ghost", onClick: customize }, t("cc3.customize")));
   const clinicalFirst = may("dental.chart", "dental.treat", "dental.assist");
-  root.append(strip, h("div", { class: `cc-top${clinicalFirst ? "" : " wide-schedule"}` }, schedule.el, patient.el), h("div", { class: "cc-cards" }, cards.map((c) => c.el)));
+  root.append(strip, h("div", { class: `cc-top${clinicalFirst ? "" : " wide-schedule"}` }, schedule.el, patient.el), row);
 
   const loadStrip = () => mount(strip, () => get("/v1/dashboard"), (d) => {
     const stat = (n, label, alert) => h("div", { class: `stat${alert ? " alert" : ""}` }, h("b", {}, n), h("span", {}, label));
@@ -52,8 +75,9 @@ route("today", async (main) => {
       h("div", { class: "grid g4 cc-strip" }, stat(digits(d.appointments.total ?? 0), t("today.visits")), stat(digits(d.appointments.waiting ?? 0), t("today.waiting")), stat(digits(d.lab.overdue), t("today.labOverdue"), d.lab.overdue > 0),
         app.can("dental.billing.view") ? stat(money(d.billing.outstandingMinor), t("today.outstanding")) : stat(digits(d.recalls.overdue), t("today.recallsOverdue"), d.recalls.overdue > 0)));
   });
-  const refresh = () => { schedule.refresh(); for (const c of cards) c.refresh(); loadStrip(); };
-  await Promise.all([schedule.load(), loadStrip(), ...cards.map((c) => c.load())]);
+  const refresh = () => { schedule.refresh(); for (const c of cards()) c.refresh(); loadStrip(); };
+  arrange();
+  await Promise.all([schedule.load(), loadStrip()]);
   // data is re-read, never extrapolated; the timer ends with the page and pauses while the tab is hidden
   const timer = setInterval(() => { if (!root.isConnected) return clearInterval(timer); if (!document.hidden && !document.querySelector("#modal .modal") && !root.contains(document.activeElement)) schedule.refresh(); }, REFRESH_MS);
 });

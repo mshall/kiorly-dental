@@ -2,7 +2,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import { RECALL_KINDS, REMINDER_TEXT, appointmentEvent, appointmentReminders, assignChair, bookAppointment, dentistConflicts, dueDateAfter, freeSlots, mayMessage, openRecall, recallEvent } from "@kiorly/dental-domain";
 import type { Appointment, AppointmentEvent, Chair, ChairBooking, PatientProfile, Recall, RecallEvent } from "@kiorly/dental-domain";
 import { emit } from "./outbox.ts";
-import { arr, bad, checkRev, dateOnly, ident, isoDate, notFound, num, oneOf, patientDob, row, str } from "./core.ts";
+import { arr, bad, checkRev, dateOnly, ident, isoDate, notFound, num, oneOf, patientDob, row, str, loadConfig } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { commsModeOf, dentalComms } from "./comms.ts";
 import { vr } from "./vrecords.ts";
@@ -145,15 +145,18 @@ export function scheduleApi(d: Deps, op: Op) {
   const recallList = op({ name: "list-recalls", perm: ["dental.view"] }, async (x, i: { status?: string; patientRef?: string; dueBefore?: string }) => {
     const rows = (await x.c.query("select r.*, p.profile->>'fullName' name, p.profile->>'phone' phone, (p.profile->>'messagingOptIn')::boolean opt, m.state last_state, m.reason last_reason, m.scheduled_for last_at, (select max(starts_at) from appointments a where a.org_id=r.org_id and a.patient_ref=r.patient_ref and a.state='COMPLETED') last_visit from recalls r left join patients p on p.org_id=r.org_id and p.patient_ref=r.patient_ref left join lateral (select state, reason, scheduled_for from reminders where org_id=r.org_id and recall_id=r.id order by scheduled_for desc limit 1) m on true where r.org_id=$1 and ($2::text is null or r.patient_ref=$2) and ($3::date is null or r.due_on <= $3) and ($4::text='all' or r.state in ('DUE','CONTACTED','BOOKED')) order by r.due_on limit 300", [x.orgId, i.patientRef ?? null, i.dueBefore ?? null, i.status ?? "open"])).rows;
     const today = localDate(x.now, (await x.cfg()).timezone);
-    return { today, messageText: REMINDER_TEXT.RECALL_DUE, recalls: rows.map((r) => ({ ...rcView(r as Rec), patientRef: r.patient_ref, patientName: r.name ?? r.patient_ref, hasPhone: !!r.phone, optedIn: r.opt === true, overdue: (r.state === "DUE" || r.state === "CONTACTED") && dateOnly(r.due_on as Date) < today,
+    return { today, messageText: REMINDER_TEXT.RECALL_DUE, sentByHub: (await commsModeOf(x.c, x.orgId)) === "primary", recalls: rows.map((r) => ({ ...rcView(r as Rec), patientRef: r.patient_ref, patientName: r.name ?? r.patient_ref, hasPhone: !!r.phone, optedIn: r.opt === true, overdue: (r.state === "DUE" || r.state === "CONTACTED") && dateOnly(r.due_on as Date) < today,
       dueOn: dateOnly(r.due_on as Date), lastVisitAt: r.last_visit ? (r.last_visit as Date).toISOString() : null, lastReminder: r.last_state ? { state: r.last_state as string, reason: r.last_reason as string | null, at: (r.last_at as Date).toISOString() } : null })) };
   });
   /** Queue a recall reminder for the patient (never sent without an opt-in, never twice inside the cooldown). The worker below delivers whatever is due. */
+  /** When the hub sends, it reaches a patient only through their Kiorex link: say so now rather than "queued" and a silent skip later. */
+  const notLinked = async (x: Ctx, patientRef: string) => (await commsModeOf(x.c, x.orgId)) === "primary" && !(await x.c.query("select 1 from patient_links where org_id=$1 and patient_ref=$2 and revoked_at is null", [x.orgId, patientRef])).rowCount;
   async function remindOne(x: Ctx, rid: string, channel: unknown) {
     const r = await row(x.c, "recalls", x.orgId, rid, true); const rec = r.recall as Recall;
     if (!["DUE", "CONTACTED"].includes(rec.state.state)) return { recallId: rid, queued: false, reason: "NOT_DUE" };
     if (await recentReminder(x, "recall_id", rid)) return { recallId: rid, queued: false, reason: "RECENTLY_REMINDED" };
     const prof = ((await x.c.query("select profile from patients where org_id=$1 and patient_ref=$2", [x.orgId, rec.patientRef])).rows[0]?.profile ?? undefined) as PatientProfile | undefined; const opt = mayMessage(prof);
+    if (opt && await notLinked(x, rec.patientRef)) return { recallId: rid, queued: false, reason: "NOT_LINKED" };
     const id = `rem:${rid}:${rec.contactAttempts + 1}`;
     await x.c.query("insert into reminders(org_id,id,patient_ref,recall_id,kind,channel,locale,scheduled_for,state,reason) values($1,$2,$3,$4,'RECALL_DUE',$5,$6,$7,$8,$9)", [x.orgId, id, rec.patientRef, rid, oneOf(channel ?? "SMS", "channel", ["SMS", "WHATSAPP", "EMAIL", "PUSH"]), prof?.locale ?? "ar", x.now, opt ? "PENDING" : "SKIPPED", opt ? null : "NO_OPT_IN"]);
     const n = recallEvent(rec, "contact", ok(x, `:${rid}`)); await x.c.query("update recalls set recall=$3,state=$4,rv=rv+1 where org_id=$1 and id=$2", [x.orgId, rid, JSON.stringify(n), n.state.state]);
@@ -169,9 +172,9 @@ export function scheduleApi(d: Deps, op: Op) {
   const planFollowUp = op({ name: "plan-follow-up", perm: SCHED, write: true, entity: "reminder" }, async (x, i: Rec) => {
     const planId = ident(i.planId, "planId"); const pl = await row(x.c, "plans", x.orgId, planId, true);
     if (pl.clinical_state !== "PRESENTED") throw new DomainError("INVALID_TRANSITION", "only a presented plan waiting for a decision is followed up");
-    if ((await commsModeOf(x.c, x.orgId)) === "primary") throw new DomainError("FOLLOW_UP_NOT_APPROVED", "the messaging hub has no approved plan follow-up message yet; contact the patient directly");
     const prof = ((await x.c.query("select profile from patients where org_id=$1 and patient_ref=$2", [x.orgId, pl.patient_ref])).rows[0]?.profile ?? undefined) as PatientProfile | undefined;
     if (!mayMessage(prof)) return { planId, queued: false, reason: "NO_OPT_IN" };
+    if (await notLinked(x, pl.patient_ref)) return { planId, queued: false, reason: "NOT_LINKED" };
     const prefix = `rem:plan:${planId}:`; if (await recentReminder(x, "id", `${prefix}%`)) return { planId, queued: false, reason: "RECENTLY_REMINDED" };
     await x.c.query("insert into reminders(org_id,id,patient_ref,kind,channel,locale,scheduled_for,state) values($1,$2,$3,'PLAN_FOLLOW_UP',$4,$5,$6,'PENDING')", [x.orgId, `${prefix}${x.now}`, pl.patient_ref, oneOf(i.channel ?? "SMS", "channel", ["SMS", "WHATSAPP", "EMAIL", "PUSH"]), prof?.locale ?? "ar", x.now]);
     return { planId, queued: true, reason: null };
@@ -187,8 +190,11 @@ export function scheduleApi(d: Deps, op: Op) {
     await d.db.tenant(orgId, async (c) => {
       const now = d.now(); const rows = (await c.query("select * from reminders where org_id=$1 and state='PENDING' and scheduled_for <= $2 order by scheduled_for limit 100 for update skip locked", [orgId, now])).rows;
       const flagOn = !!(await c.query("select 1 from flag_state where org_id=$1 and key='dental.messaging' and enabled", [orgId])).rowCount;
+      const cfg = await loadConfig(c, orgId); const day = dayBounds(localDate(now, cfg.timezone), cfg.timezone, cfg.dayStartHour, cfg.dayEndHour);
+      const quiet = now < day.start || now >= day.end; // outreach (recall, plan follow-up) waits for opening hours; the hub applies its own quiet hours too
       const hub = await commsModeOf(c, orgId); const comms = dentalComms(d);
       for (const r of rows) {
+        if (quiet && hub !== "primary" && (r.kind === "RECALL_DUE" || r.kind === "PLAN_FOLLOW_UP")) continue;
         if (hub === "primary") { // ADR-101: the hub sends; the request commits with the reminder state. dental.messaging still means "messaging allowed at all".
           if (!flagOn) { await c.query("update reminders set state='SKIPPED', reason='MESSAGING_FLAG_OFF' where org_id=$1 and id=$2", [orgId, r.id]); res.skipped++; continue; }
           const { req, reason } = await comms.reminderRequest(c, orgId, r, false);

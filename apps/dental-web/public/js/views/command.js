@@ -3,14 +3,14 @@ import { h, mount, table, badge, empty, field, input, money, dOnly, toast, banne
 import { get, post, qs } from "../api.js";
 import { t, lang, digits } from "../i18n.js";
 import { fiSection } from "./fi.js";
+import { addDays, clinicToday } from "../time.js";
 
 /** Executive Command Center and Financial Intelligence: every figure shows its formula, basis, currency, period, source and freshness, and opens into its rows. */
-const iso = (d) => d.toISOString().slice(0, 10);
 const loc = (o) => o?.[lang()] ?? o?.en ?? "";
 const fmt = (m, cur) => (m.value === null ? "—" : m.unit === "MONEY" ? money(m.value, cur) : m.unit === "PERCENT" ? `${digits(m.value)}%` : digits(m.value));
 
 route("command", async (main) => {
-  const from = input({ type: "date", value: iso(new Date(Date.now() - 30 * 864e5)) }), to = input({ type: "date", value: iso(new Date()) }); const host = h("div"), fiHost = h("div", { class: "stack" });
+  const from = input({ type: "date", value: addDays(clinicToday(), -30) }), to = input({ type: "date", value: clinicToday() }); const host = h("div"), fiHost = h("div", { class: "stack" });
   main.append(h("div", { class: "page-head" }, h("h1", {}, t("nav.command")), h("div", { class: "row noprint" }, field(t("from"), from), field(t("to"), to), h("button", { class: "btn", onClick: () => load() }, t("reports.run")))), h("p", { class: "muted" }, t("cc.hint")), host, fiHost);
   const range = () => qs({ from: from.value, to: to.value });
   async function drill(m) {

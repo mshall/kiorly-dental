@@ -14,7 +14,7 @@ const STATUS: Record<string, number> = { CREDENTIAL_LAPSED: 403, FOUR_EYES_REQUI
   BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
   VERSION_CONFLICT: 409, SLOT_UNAVAILABLE: 409, DUPLICATE: 409, INVALID_TRANSITION: 409, TERMINAL_STATE: 409, SIGNED_IMMUTABLE: 409, BASE_NOT_SIGNED: 409, CANNOT_START: 409,
   DISINFECTION_REQUIRED: 409, PACK_NOT_RELEASED: 409, PACK_EXPIRED: 409, PACK_ALREADY_USED: 409, PACK_RECALLED: 409, CYCLE_MISMATCH: 409, NO_POLICY_CONFIGURED: 409, BI_ALREADY_RECORDED: 409,
-  MARKETPLACE_CLOSED: 409, CONSENT_REQUIRED: 409, TEMPLATE_NOT_APPROVED: 409, FOLLOW_UP_NOT_APPROVED: 409, LEGAL_REVIEW_REQUIRED: 409, ALLERGY_CHECK_REQUIRED: 409, CONTROLLED_NOT_PERMITTED: 422, INVALID_SIGNATURE: 401, COMMS_NOT_CONFIGURED: 503, OVERPAYMENT: 409, REFUND_TOO_LARGE: 409, HAS_RECEIPTS: 409, PRICE_MISSING: 409, COVERAGE_REQUIRED: 409, COVERAGE_EXPIRED: 409, NOT_LINKED: 403, LINK_CODE_INVALID: 400, ATTACHMENT_TOO_LARGE: 413, INTEGRATION_NOT_CONFIGURED: 501, GUARDIAN_REQUIRED: 409, CHAIR_UNAVAILABLE: 409, IDEMPOTENCY_KEY_REUSED: 409, NOT_A_BI_FAILURE: 409, ITEM_DONE: 409, QUOTE_PRICE_MISSING: 409, QUOTE_PLAN_CLOSED: 409, QUOTE_EXPIRED: 409, QUOTE_STALE: 409, LOT_EXPIRED: 409, LOT_RECALLED: 409, LOT_EXHAUSTED: 409, REGISTRATION_INCOMPLETE: 422,
+  MARKETPLACE_CLOSED: 409, CONSENT_REQUIRED: 409, TEMPLATE_NOT_APPROVED: 409, CYCLE_NOT_UNLOADED: 409, ALREADY_UNLOADED: 409, LOAD_RUNNING: 409, LOAD_CLOSED: 409, LEGAL_REVIEW_REQUIRED: 409, ALLERGY_CHECK_REQUIRED: 409, CONTROLLED_NOT_PERMITTED: 422, INVALID_SIGNATURE: 401, COMMS_NOT_CONFIGURED: 503, OVERPAYMENT: 409, REFUND_TOO_LARGE: 409, HAS_RECEIPTS: 409, PRICE_MISSING: 409, COVERAGE_REQUIRED: 409, COVERAGE_EXPIRED: 409, NOT_LINKED: 403, LINK_CODE_INVALID: 400, ATTACHMENT_TOO_LARGE: 413, INTEGRATION_NOT_CONFIGURED: 501, GUARDIAN_REQUIRED: 409, CHAIR_UNAVAILABLE: 409, IDEMPOTENCY_KEY_REUSED: 409, NOT_A_BI_FAILURE: 409, ITEM_DONE: 409, QUOTE_PRICE_MISSING: 409, QUOTE_PLAN_CLOSED: 409, QUOTE_EXPIRED: 409, QUOTE_STALE: 409, LOT_EXPIRED: 409, LOT_RECALLED: 409, LOT_EXHAUSTED: 409, REGISTRATION_INCOMPLETE: 422,
 };
 /**
  * DomainError may be thrown from @kiorly/dental-domain's copy of KVF while http.ts
@@ -225,6 +225,13 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/recalls/:id/events/:event", ({ p, params, body, key }) => app.recallDo(p, { ...body, recallId: params[0], event: params[1] }, key));
   w("/v1/recalls/:id/remind", ({ p, params, body, key }) => app.recallRemind(p, { ...body, recallId: params[0] }, key));
   r("/v1/reminders", ({ p }) => app.reminderList(p, {}));
+  r("/v1/me/layout", ({ p }) => app.getLayout(p, {}));
+  w("/v1/me/layout", ({ p, body, key }) => app.setLayout(p, body, key), "PUT");
+  r("/v1/sterilizer-loads", ({ p }) => app.loadList(p, {}));
+  w("/v1/sterilizer-loads", ({ p, body, key }) => app.loadStart(p, body, key));
+  w("/v1/sterilizer-loads/:id/abort", ({ p, params, body, key }) => app.loadAbort(p, { ...body, loadId: params[0] }, key));
+  w("/v1/sterilizer-cycles/:id/unload", ({ p, params, body, key }) => app.unload(p, { ...body, cycleId: params[0] }, key));
+  r("/v1/sterilizer-devices", ({ p }) => app.devices(p, {}));
   r("/v1/dashboard/plans", ({ p }) => app.planPipeline(p, {}));
   w("/v1/plans/:id/follow-up", ({ p, params, body, key }) => app.planFollowUp(p, { ...body, planId: params[0] }, key));
   w("/v1/recall-reminders", ({ p, body, key }) => app.recallRemindBatch(p, body, key));
@@ -436,7 +443,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   const SHARED = resolve(fileURLToPath(new URL("./web", import.meta.resolve("@kiorly/vertical-framework/package.json"))));
   // brand/: the official Kiorly marks, the Dental lockups, favicons and the Jost brand font (KVF 1.12.0); Dental keeps no logo file of its own (checkBrand)
   const SHARED_FILES = /^(kiorly-ui\.css|theme\.js|passport-pkce\.js|fonts\/[a-z0-9.-]+\.woff2|brand\/(?:dental\/)?[A-Za-z0-9_.-]+\.(?:svg|png|ico)|brand\/fonts\/Jost_[A-Za-z0-9]+\.ttf)$/;
-  const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon", ".png": "image/png", ".woff2": "font/woff2", ".ttf": "font/ttf" };
+  const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon", ".png": "image/png", ".woff2": "font/woff2", ".ttf": "font/ttf", ".bin": "application/octet-stream" };
   const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   /** Static workspace: GET /app/* only, traversal-safe, strict CSP (no inline script, no third-party origins). */
   const serveStatic = async (pathname: string, res: ServerResponse) => {

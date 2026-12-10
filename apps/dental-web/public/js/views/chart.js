@@ -3,6 +3,7 @@ import { h, field, select, input, textarea, toast, banner, badge, empty, confirm
 import { get, post, put } from "../api.js";
 import { t, lang, digits } from "../i18n.js";
 import { Odontogram, legend, findingsTable, toothLabel, toothName, summarise } from "../odontogram.js";
+import { Teeth3D } from "../widgets/teeth3d.js";
 
 const NEEDS_MATERIAL = ["RESTORATION", "CROWN"];
 /** The charting workflow: start an examination, chart teeth on the interactive odontogram, sign, amend with a reason, compare versions. */
@@ -20,7 +21,8 @@ export async function chartTab({ ref, reload }) {
   const bar = h("div", { class: "row between noprint" }, h("div", { class: "row" }, stateBadge(exam.status), badge(`${t("version")} ${digits(exam.version)}`), badge(t(`dent.${exam.dentition ?? "PERMANENT"}`))), h("div", { class: "row" }, numSeg,
     draft && app.can("dental.sign") && h("button", { class: "btn", onClick: sign }, t("chart.sign")), !draft && app.can("dental.chart") && h("button", { class: "btn ghost", onClick: () => startExam(ref, exam, reload) }, t("chart.newExam")), !draft && app.can("dental.sign") && h("button", { class: "btn ghost", onClick: amend }, t("chart.amend")), exams.length > 1 && h("button", { class: "btn ghost", onClick: compare }, t("chart.compare"))));
   const asText = h("div");
-  function sync() { const wasOpen = asText.firstChild?.open; asText.replaceChildren(findingsTable(cat, exam.findings, numbering)); asText.firstChild.open = !!wasOpen; odo.set({ numbering, findings: exam.findings, selected, surfaces: [...surfaces] }); clear(side).append(...panel()); }
+  const teeth = Teeth3D({ findings: exam.findings, selected, onSelect: (f) => { selected = f; surfaces.clear(); sync(); } });
+  function sync() { const wasOpen = asText.firstChild?.open; asText.replaceChildren(findingsTable(cat, exam.findings, numbering)); asText.firstChild.open = !!wasOpen; odo.set({ numbering, findings: exam.findings, selected, surfaces: [...surfaces] }); teeth.set({ findings: exam.findings, selected }); clear(side).append(...panel()); }
   async function sign() { const ok = await confirmDialog({ title: t("chart.sign"), text: t("chart.signText"), confirmLabel: t("chart.sign") }); if (!ok) return; try { await post(`/v1/exams/${exam.id}/sign`, { expectedRev: exam.rev }); toast(t("chart.signed"), "ok"); reload(); } catch (e) { toast(e.friendly, "bad"); } }
   async function amend() { const r = await confirmDialog({ title: t("chart.amend"), text: t("chart.amendText"), needReason: true, confirmLabel: t("chart.amend") }); if (!r) return; try { await post(`/v1/exams/${exam.id}/amend`, { reason: r.reason, newExamId: uid("exam") }); toast(t("saved"), "ok"); reload(); } catch (e) { toast(e.friendly, "bad"); } }
   async function compare() {
@@ -42,7 +44,7 @@ export async function chartTab({ ref, reload }) {
       fs.length ? h("ul", { class: "stack" }, fs.map((f, i) => h("li", { class: "row between" }, h("span", {}, summarise(cat, selected, [f]), f.material ? ` · ${t(`mat.${f.material}`)}` : "", f.note ? ` — ${f.note}` : ""), canEdit && h("button", { class: "btn ghost sm", "aria-label": `${t("remove")} ${cat.conditions[f.condition][lang()]}`, onClick: () => saveTooth(selected, fs.filter((_, j) => j !== i)) }, t("remove"))))) : h("p", { class: "muted" }, t("chart.healthy")),
       canEdit ? h("div", { class: "stack" }, h("h3", {}, t("chart.addFinding")), field(t("chart.condition"), cond), cat.surfaceConditions.length && field(t("chart.surfaces"), surfBox, { hint: t("chart.surfacesHint") }), field(t("chart.material"), mat), field(t("note"), note), h("button", { class: "btn", onClick: add }, t("chart.add")), fs.length > 0 && h("button", { class: "btn ghost", onClick: () => saveTooth(selected, []) }, t("chart.clearTooth"))) : banner(draft ? t("err.FORBIDDEN") : t("chart.signedReadOnly"), "info")];
   }
-  root.append(bar, h("div", { class: "odo-wrap" }, h("div", {}, odo.el, legend(cat), asText, h("p", { class: "muted small" }, t("chart.no3d"))), side)); sync(); return root;
+  root.append(bar, h("div", { class: "odo-wrap" }, h("div", {}, odo.el, legend(cat), asText, teeth.el), side)); sync(); return root;
 }
 async function startExam(ref, prev, reload) {
   const v = await formDialog({ title: t("chart.start"), submitLabel: t("chart.start"), fields: [{ name: "dentition", label: t("chart.dentition"), type: "select", options: [["PERMANENT", t("dent.PERMANENT")], ["MIXED", t("dent.MIXED")], ["PRIMARY", t("dent.PRIMARY")]], value: prev?.dentition ?? "PERMANENT" }] });

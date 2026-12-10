@@ -17,7 +17,8 @@ export const FLAG_COMMS = "dental.comms_via_hub";
 export type CommsMode = "off" | "shadow" | "primary";
 const PURPOSE: Record<string, { purpose: string; basis: "TRANSACTIONAL" | "OPTED_IN" }> = {
   APPOINTMENT_24H: { purpose: "APPOINTMENT_REMINDER", basis: "TRANSACTIONAL" }, APPOINTMENT_2H: { purpose: "APPOINTMENT_REMINDER", basis: "TRANSACTIONAL" },
-  RECALL_DUE: { purpose: "RECALL_REMINDER", basis: "OPTED_IN" }, PLAN_FOLLOW_UP: { purpose: "APPOINTMENT_REMINDER", basis: "TRANSACTIONAL" }, POST_OP_CHECK: { purpose: "APPOINTMENT_REMINDER", basis: "TRANSACTIONAL" },
+  RECALL_DUE: { purpose: "RECALL_REMINDER", basis: "OPTED_IN" }, // the catalogue lists care-plan follow-up under the opt-in recall purpose
+  PLAN_FOLLOW_UP: { purpose: "RECALL_REMINDER", basis: "OPTED_IN" }, POST_OP_CHECK: { purpose: "APPOINTMENT_REMINDER", basis: "TRANSACTIONAL" },
 };
 const HUB_CHANNEL: Record<string, commsClient.CommsChannel> = { SMS: "SMS", WHATSAPP: "WHATSAPP", EMAIL: "EMAIL", PUSH: "PUSH" };
 

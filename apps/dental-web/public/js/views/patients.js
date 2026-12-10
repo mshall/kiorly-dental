@@ -1,5 +1,5 @@
 import { route, app, render } from "../main.js";
-import { h, mount, money, table, badge, empty, tabs, field, input, select, formDialog, toast, banner, dl, stateBadge, clear, uid, textarea, checkbox } from "../ui.js";
+import { h, mount, money, table, badge, empty, tabs, field, input, select, formDialog, toast, banner, dl, stateBadge, clear, uid, textarea, checkbox, dt } from "../ui.js";
 import { get, post, put, qs } from "../api.js";
 import { t, digits } from "../i18n.js";
 import { chartTab } from "./chart.js";
@@ -53,7 +53,7 @@ async function mountPanel(f, ctx) { const host = h("div"); await mount(host, asy
 function overview({ summary: s, ref, patient: p }) {
   const w = (title, ...kids) => h("div", { class: "card" }, h("h2", {}, title), ...kids);
   return h("div", { class: "grid g2" },
-    w(t("overview.next"), s.upcoming.length ? h("ul", {}, s.upcoming.map((a) => h("li", {}, `${new Date(a.start).toLocaleString()} · `, stateBadge(a.state)))) : h("p", { class: "muted" }, t("overview.noUpcoming")), app.can("dental.front_desk") && h("a", { class: "btn ghost sm", href: `#/schedule?patient=${encodeURIComponent(ref)}` }, t("schedule.book"))),
+    w(t("overview.next"), s.upcoming.length ? h("ul", {}, s.upcoming.map((a) => h("li", {}, `${dt(a.start)} · `, stateBadge(a.state)))) : h("p", { class: "muted" }, t("overview.noUpcoming")), app.can("dental.front_desk") && h("a", { class: "btn ghost sm", href: `#/schedule?patient=${encodeURIComponent(ref)}` }, t("schedule.book"))),
     w(t("overview.recalls"), s.recalls.length ? h("ul", {}, s.recalls.map((r) => h("li", {}, `${t(`recall.${r.kind}`)} · ${r.dueOn} `, stateBadge(r.state)))) : h("p", { class: "muted" }, t("overview.noRecalls"))),
     w(t("overview.records"), dl([[t("tab.chart"), s.latestExam ? `${t("version")} ${digits(s.latestExam.version)} · ${t(`state.${s.latestExam.status}`)}` : t("overview.noExam")], [t("tab.perio"), s.latestPerio ? `${t("version")} ${digits(s.latestPerio.version)} · ${t(`state.${s.latestPerio.status}`)}` : t("overview.noPerio")], [t("tab.plans"), s.plans.length ? s.plans.map((x) => t(`state.${x.state}`)).join(", ") : t("overview.noPlans")], [t("tab.files"), digits(s.counts.attachments)], [t("tab.notes"), digits(s.counts.notes)], [t("tab.consents"), digits(s.counts.consents)]])),
     app.can("dental.billing.view") && w(t("overview.balance"), h("p", { class: "stat" }, h("b", {}, money(s.balanceDueMinor)), h("span", {}, t("overview.balanceHint")))),

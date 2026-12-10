@@ -77,5 +77,17 @@
 .st-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem; padding-block: .45rem; border-block-start: 1px solid var(--line); } .st-list div { display: flex; flex-direction: column; min-inline-size: 0; } .st-list small { color: var(--muted); }
 .st-note { margin: 0; color: var(--muted); }
 
+.tl-item.movable { cursor: grab; touch-action: none; } .tl-item.dragging { cursor: grabbing; z-index: 5; box-shadow: var(--shadow); }
+.wg-branch { max-inline-size: 16rem; margin: 0; }
+.wg-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .seg[hidden] { display: none; }
+.month h3 { margin: 0 0 .4rem; font-size: .95rem; }
+.month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.month-wd { font-size: .6875rem; color: var(--muted); text-align: center; overflow: hidden; }
+.month-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-block-size: 3rem; min-inline-size: 0; padding: .2rem; margin: 0; font: inherit; font-size: .8125rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); box-shadow: none; cursor: pointer; }
+.month-day:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.month-day.has { border-color: var(--accent); } .month-day.has b { color: var(--accent-text); } .month-day.today { outline: 2px solid var(--coral); outline-offset: -2px; }
+.st-act { align-items: flex-end; gap: .3rem; }
+.t3d-stage:empty { display: none; } .t3d-tools { flex-wrap: wrap; }
+.t3d-canvas { display: block; inline-size: 100%; max-inline-size: 40rem; block-size: auto; aspect-ratio: 32 / 21; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); touch-action: none; cursor: grab; }
 @media (max-width: 760px) { .pt-chart .odo-svg { min-inline-size: 34rem; } .wg { padding: .75rem; } .wg-search { inline-size: 100%; } .step { grid-template-columns: 1.25rem minmax(0, 1fr); } .step .muted { grid-column: 2; } }
 @media (prefers-reduced-motion: reduce) { .cc * { transition: none !important; animation: none !important; } }

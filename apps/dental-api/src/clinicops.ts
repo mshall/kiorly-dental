@@ -1,3 +1,4 @@
+import { vr } from "./vrecords.ts";
 import { assignChair, decideCycle, draftWorkOrder, imagingAvailableFor, packPack, planDentalListings, recallAfterBiFailure, recordDisinfection, toRadiologyReferral, usePack, validateImagingRequest, workOrderEvent, workOrderOverview, DICOM_MODALITY } from "@kiorly/dental-domain";
 import type { Chair, ChairBooking, DentalImagingRequest, DentalModality, DentalWorkOrder, Equipment, EquipmentKind, InstrumentPack, SterilizerCycle, WorkOrderItem } from "@kiorly/dental-domain";
 import { DomainError, marketplaceDecision } from "@kiorly/vertical-framework";
@@ -66,7 +67,13 @@ export function clinicOpsApi(d: Deps, op: Op) {
       measured: { temperatureC: num(m.temperatureC, "temperatureC"), holdMinutes: num(m.holdMinutes, "holdMinutes"), ...(m.pressureKpa !== undefined ? { pressureKpa: num(m.pressureKpa, "pressureKpa") } : {}) },
       chemicalIndicator: oneOf(i.chemicalIndicator, "chemicalIndicator", ["PASS", "FAIL", "NOT_USED"]), biologicalIndicator: oneOf(i.biologicalIndicator, "biologicalIndicator", ["NOT_TESTED", "PENDING", "PASS", "FAIL"]),
       ...(i.bowieDick ? { bowieDick: oneOf<"PASS" | "FAIL">(i.bowieDick, "bowieDick", ["PASS", "FAIL"]) } : {}),
+      ...(i.loadId ? { loadId: ident(i.loadId, "loadId") } : {}),
     };
+    if (c.loadId) { // recording the results closes the running load, in the same transaction
+      const l = await vr.get(x.c, x.orgId, "ster_load", c.loadId, true);
+      if (l.state !== "RUNNING" || (l.data as Rec).sterilizerId !== c.sterilizerId) throw new DomainError("LOAD_CLOSED", "no running load of this sterilizer with that id");
+      await vr.update(x, "ster_load", l.id, { ...l.data, completedAt: x.now, cycleId: c.id }, { state: "COMPLETED" });
+    }
     if (!Number.isInteger(c.cycleNumber) || c.cycleNumber < 1) throw bad("cycleNumber must be a positive whole number");
     const dec = decideCycle(c, (await x.cfg()).sterilization);
     await x.c.query("insert into sterilizer_cycles(org_id,id,sterilizer_id,cycle_number,cycle,decision,reasons) values($1,$2,$3,$4,$5,$6,$7)", [x.orgId, c.id, c.sterilizerId, c.cycleNumber, JSON.stringify(c), dec.decision, JSON.stringify(dec.reasons)]);

@@ -7,4 +7,9 @@ export function localToIso(day, time, tz = clinicTz()) { const guess = Date.pars
 export function clinicDate(iso, tz = clinicTz()) { const p = parts(Date.parse(iso), tz); return `${p.year}-${p.month}-${p.day}`; }
 export const clinicToday = (tz = clinicTz()) => clinicDate(new Date().toISOString(), tz);
 export const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+export const monthStart = (date) => `${date.slice(0, 7)}-01`;
+export const monthDays = (date) => new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7), 0)).getUTCDate();
+export const addMonths = (date, n) => new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1 + n, 1)).toISOString().slice(0, 10);
+/** Empty cells before the 1st in a Saturday-first week. */
+export const weekOffset = (date) => (new Date(`${monthStart(date)}T00:00:00Z`).getUTCDay() + 1) % 7;
 export const dayRange = (date, days = 1, tz = clinicTz()) => ({ from: localToIso(date, "00:00", tz), to: localToIso(addDays(date, days), "00:00", tz) });

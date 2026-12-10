@@ -100,3 +100,5 @@
 
 /* kiorly-ui (KVF 1.14.2) shows the English inverse lockup as well in Arabic dark: its dark rule outranks its language rule */
 :root[lang="ar"][data-theme="dark"] .kui-lockup .lk-en { display: none; }
+/* on narrow phones the bar is tight: scale the whole lockup rather than cut the wordmark */
+.top .brand.kui-lockup { min-inline-size: 0; } .top .brand.kui-lockup img { max-inline-size: 100%; object-fit: contain; }

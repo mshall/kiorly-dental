@@ -11,6 +11,10 @@ export interface SterilizerCycle {
   id: string; sterilizerId: string; cycleNumber: number; program: string; startedAt: string; operatorId: string;
   measured: { temperatureC: number; holdMinutes: number; pressureKpa?: number };
   chemicalIndicator: Indicator; biologicalIndicator: BiResult; bowieDick?: "PASS" | "FAIL";
+  /** Who took the load out and when. Required before packing or use when the policy says requireUnload. */
+  unloadedAt?: string; unloadedBy?: string;
+  /** The running load this record completes, when one was opened. */
+  loadId?: string;
 }
 export interface SterilizationPolicy {
   /** Per program: minimum temperature and hold time, as set by the organisation's infection-control policy. */
@@ -18,6 +22,8 @@ export interface SterilizationPolicy {
   requireChemicalIndicator: boolean;
   requireBiPassBeforeRelease: boolean;
   packShelfLifeDays: number;
+  /** The practice's SOP asks for a recorded unload before packs may be made or used. */
+  requireUnload?: boolean;
   approvedBy: string;
 }
 export type CycleDecision = "RELEASED" | "QUARANTINED" | "FAILED";
@@ -45,7 +51,10 @@ export function decideCycle(c: SterilizerCycle, policy: SterilizationPolicy | un
 
 export interface InstrumentPack { id: string; label: string; cycleId: string; packedAt: string; expiresAt: string; usedFor?: { visitRef: string; patientRef: string; at: string; by: string } }
 
+const assertUnloaded = (c: SterilizerCycle, p: SterilizationPolicy | undefined) => { if (p?.requireUnload && !c.unloadedAt) throw new DomainError("CYCLE_NOT_UNLOADED", "record the unload first"); };
+
 export function packPack(i: { id: string; label: string; cycle: SterilizerCycle; packedAt: string; policy: SterilizationPolicy }): InstrumentPack {
+  assertUnloaded(i.cycle, i.policy);
   const exp = new Date(Date.parse(i.packedAt) + i.policy.packShelfLifeDays * 86_400_000).toISOString();
   return { id: i.id, label: i.label, cycleId: i.cycle.id, packedAt: i.packedAt, expiresAt: exp };
 }
@@ -55,6 +64,7 @@ export function usePack(p: InstrumentPack, cycle: SterilizerCycle, policy: Steri
   if (cycle.id !== p.cycleId) throw new DomainError("CYCLE_MISMATCH", "pack belongs to another cycle");
   const d = decideCycle(cycle, policy);
   if (d.decision !== "RELEASED") throw new DomainError("PACK_NOT_RELEASED", `cycle ${d.decision}: ${d.reasons.join(",")}`);
+  assertUnloaded(cycle, policy);
   if (Date.parse(use.at) > Date.parse(p.expiresAt)) throw new DomainError("PACK_EXPIRED", "reprocess the pack");
   if (p.usedFor) throw new DomainError("PACK_ALREADY_USED", "a used pack is reprocessed before reuse");
   return { ...p, usedFor: use };

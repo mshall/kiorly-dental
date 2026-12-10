@@ -85,3 +85,19 @@ test("primary, recall: dental.recall_reminder with the org only, opted-in consen
   assert.deepEqual(Object.keys(q.request.variables), ["org"]); assert.deepEqual(q.request.deepLink, { kind: "NONE", ref: "rc-1" });
   assert.equal(checkTemplateVariables(q.request.templateKey, q.request.purpose, q.request.variables), null);
 });
+
+test("plan follow-up through the hub: the approved recall message, opt-in basis; a patient without a Kiorex link is refused up front", async () => {
+  const dr = who.dentist(S.orgId), fd = front(S.orgId);
+  for (const [ref, linked] of [["fu-yes", true], ["fu-no", false]] as const) {
+    ok(await w.call(dr, "POST", "/v1/patients", { patientRef: ref, dob: "1980-01-01", profile: { fullName: "Synthetic Follow", phone: "+201000000077", locale: "en", messagingOptIn: true } }));
+    if (linked) await w.db.system((c) => c.query("insert into patient_links(org_id,kiorex_user_ref,patient_ref) values($1,$2,$3)", [S.orgId, `kxu-${ref}`, ref]));
+    ok(await w.call(dr, "POST", "/v1/plans", { planId: `pl-${ref}`, patientRef: ref, items: [{ id: `${ref}-i`, procedureCode: "KD-EXAM", phase: 1 }] }));
+    ok(await w.call(dr, "POST", `/v1/plans/pl-${ref}/present`, {}));
+  }
+  assert.equal(ok(await w.call(fd, "POST", "/v1/plans/pl-fu-no/follow-up", {})).reason, "NOT_LINKED");
+  const before = (await comms()).length;
+  assert.equal(ok(await w.call(fd, "POST", "/v1/plans/pl-fu-yes/follow-up", {})).queued, true);
+  ok(await w.call(who.admin(S.orgId), "POST", "/v1/reminders/run", {}));
+  const q = (await comms()).slice(before).find((x: any) => x.purpose === "RECALL_REMINDER")!;
+  assert.equal(q.request.templateKey, "dental.recall_reminder"); assert.equal(q.request.consent.basis, "OPTED_IN"); assert.deepEqual(Object.keys(q.request.variables), ["org"]);
+});

@@ -2,7 +2,7 @@ import { DomainError, applyEvent } from "@kiorly/vertical-framework";
 import { acceptPlan, appointmentMachine, caseAcceptance, checkMove, checkRxTemplate, compareOptions, consentSupports, draftPlan, draftRx, labReadiness, signConsent, splitStatement, unscheduled, visitColour, OPTION_LABELS, STARTER_RX_TEMPLATES, ageYearsAt } from "@kiorly/dental-domain";
 import type { Appointment, ConsentRecord, ConsentTemplate, PriceList, RxTemplateItem, TreatmentPlan } from "@kiorly/dental-domain";
 import { emit } from "./outbox.ts";
-import { arr, bad, checkRev, ident, isoDate, num, obj, oneOf, patientDob, row, str } from "./core.ts";
+import { arr, bad, checkRev, ident, isoDate, num, obj, oneOf, patientDob, row, str , assertChartRead } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { vr, view } from "./vrecords.ts";
 import { addDays, dayBounds, localDate } from "./clinic-time.ts";
@@ -26,7 +26,8 @@ export function clinicalWcApi(op: Op) {
     const b = { start: dayBounds(date, cfg.timezone, cfg.dayStartHour, cfg.dayEndHour).start, end: dayBounds(addDays(date, days - 1), cfg.timezone, cfg.dayStartHour, cfg.dayEndHour).end };
     // whole local days for the list, so a visit booked outside the configured hours (an emergency) is still shown
     const from = dayBounds(date, cfg.timezone, 0, 24).start, to = dayBounds(addDays(date, days - 1), cfg.timezone, 0, 24).end;
-    const chairs = (await x.c.query("select id, label, status from chairs where org_id=$1 order by label", [x.orgId])).rows;
+    const chairs = (await x.c.query("select id, label, status, branch_id as \"branchId\" from chairs where org_id=$1 order by label", [x.orgId])).rows;
+    chairs.sort((a, b) => String(a.label).localeCompare(String(b.label), "en", { numeric: true })); // "Chair 2" before "Chair 10"
     const appts = (await x.c.query("select a.*, p.profile->>'fullName' n from appointments a left join patients p on p.org_id=a.org_id and p.patient_ref=a.patient_ref where a.org_id=$1 and a.starts_at < $3 and a.ends_at > $2 and a.state not in ('CANCELLED','RESCHEDULED') order by a.starts_at", [x.orgId, from, to])).rows;
     const planIds = [...new Set(appts.map((a) => (a.appointment as Appointment).planId).filter(Boolean))];
     const plans = new Map<string, TreatmentPlan>((await x.c.query("select id, plan from plans where org_id=$1 and id = any($2::text[])", [x.orgId, planIds])).rows.map((r) => [r.id as string, r.plan as TreatmentPlan]));
@@ -134,10 +135,11 @@ export function clinicalWcApi(op: Op) {
 
   // ------------------------------------------------------------------ D06 perio trend
   /** Perio charts of one patient, newest first: ids, versions, status and when taken only (the staff app picks two for the exam-to-exam comparison). */
-  const perioList = op({ name: "perio-list", perm: ["dental.view"] }, async (x, i: { patientRef: string }) => ({
+  const perioList = op({ name: "perio-list", perm: ["dental.view"] }, async (x, i: { patientRef: string }) => { await assertChartRead(x); return {
     charts: (await x.c.query("select id, version, status, meta, created_at from perio_charts where org_id=$1 and patient_ref=$2 order by created_at desc, version desc limit 50", [x.orgId, ident(i.patientRef, "patientRef")])).rows
-      .map((c) => ({ id: c.id as string, version: c.version as number, status: c.status as string, takenAt: (c.meta?.takenAt as string | undefined) ?? (c.created_at as Date).toISOString() })) }));
+      .map((c) => ({ id: c.id as string, version: c.version as number, status: c.status as string, takenAt: (c.meta?.takenAt as string | undefined) ?? (c.created_at as Date).toISOString() })) }; });
   const perioTrend = op({ name: "perio-trend", perm: ["dental.view"] }, async (x, i: { patientRef: string }) => {
+    await assertChartRead(x);
     const charts = (await x.c.query("select id, version, status, findings, meta from perio_charts where org_id=$1 and patient_ref=$2 order by version desc limit 4", [x.orgId, i.patientRef])).rows.reverse();
     const sites: Record<string, (number | null)[]> = {};
     charts.forEach((c, n) => { for (const [tooth, arrT] of Object.entries(c.findings as Rec)) { const t = (arrT as Rec[])[0]; for (const [s, m] of Object.entries(t?.sites ?? {})) { const k = `${tooth}${s}`; (sites[k] ??= Array(charts.length).fill(null))[n] = (m as Rec).pdMm; } } });

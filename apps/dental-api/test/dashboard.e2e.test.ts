@@ -1,6 +1,6 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
-import { buildSite, createWorld, giveConsent, iso, ok, who } from "./helpers.ts";
+import { buildSite, createWorld, giveConsent, iso, ok, who, STER_POLICY } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 
 /** The command center's server side: clinic-day figures, downtime, plan pipeline (money by permission), follow-up and recall guards. Synthetic data only. */
@@ -66,4 +66,46 @@ test("recall reminders: opt-in, no repeat inside the cooldown, batch results per
   const after_ = ok(await w.call(desk(), "GET", "/v1/recalls")).recalls.find((r: any) => r.id === "r-yes");
   assert.equal(after_.lastReminder.state, "SKIPPED"); assert.equal(after_.lastReminder.reason, "BOOKED");
   assert.equal((await w.call(desk(), "POST", "/v1/recall-reminders", { recallIds: [], channel: "SMS" })).status, 400);
+});
+
+test("quiet hours: the simulated sender holds outreach until the clinic opens", async () => {
+  ok(await w.call(desk(), "POST", "/v1/recalls", { recallId: "r-night", patientRef: "pt-opt", kind: "HYGIENE", dueOn: "2027-01-01" }));
+  w.clock.t = Date.parse("2027-02-25T23:30:00.000Z"); // 01:30 in Cairo, past the cooldown
+  assert.equal(ok(await w.call(desk(), "POST", "/v1/recalls/r-night/remind", {})).queued, true);
+  const pending = async () => (await w.db.system((c) => c.query("select state from reminders where org_id=$1 and recall_id='r-night'", [s.orgId]))).rows.map((r) => r.state);
+  ok(await w.call(who.admin(s.orgId), "POST", "/v1/reminders/run", {})); assert.deepEqual(await pending(), ["PENDING"]);
+  w.clock.t = Date.parse("2027-02-26T09:00:00.000Z");
+  ok(await w.call(who.admin(s.orgId), "POST", "/v1/reminders/run", {})); assert.deepEqual(await pending(), ["SENT"]);
+});
+
+test("sterilizer load, results, unload: one running load per device, the unload gate when the practice asks for it, the device view is information only", async () => {
+  const a = who.assistant(s.orgId), adm = who.admin(s.orgId);
+  ok(await w.call(adm, "PUT", "/v1/config/dental/ORGANIZATION", { reason: "test", value: { sterilization: { ...STER_POLICY, requireUnload: true } } }));
+  ok(await w.call(a, "POST", "/v1/sterilizer-loads", { loadId: "ld1", sterilizerId: "AC-7", cycleNumber: 1, program: "P134" }));
+  assert.equal((await w.call(a, "POST", "/v1/sterilizer-loads", { loadId: "ld2", sterilizerId: "AC-7", cycleNumber: 2, program: "P134" })).body.code, "LOAD_RUNNING");
+  const cycle = { cycleId: "cy7", sterilizerId: "AC-7", cycleNumber: 1, program: "P134", startedAt: new Date(w.clock.t).toISOString(), measured: { temperatureC: 134, holdMinutes: 5 }, chemicalIndicator: "PASS", biologicalIndicator: "PASS" };
+  assert.equal((await w.call(a, "POST", "/v1/sterilizer-cycles", { ...cycle, loadId: "nope" })).status, 404);
+  ok(await w.call(a, "POST", "/v1/sterilizer-cycles", { ...cycle, loadId: "ld1" }));
+  assert.equal(ok(await w.call(a, "GET", "/v1/sterilizer-loads")).loads.length, 0);
+  assert.equal((await w.call(a, "POST", "/v1/packs", { packId: "pk7", cycleId: "cy7", label: "Set" })).body.code, "CYCLE_NOT_UNLOADED");
+  assert.equal((await w.call(who.viewer(s.orgId), "POST", "/v1/sterilizer-cycles/cy7/unload", {})).status, 403);
+  ok(await w.call(a, "POST", "/v1/sterilizer-cycles/cy7/unload", {}));
+  assert.equal((await w.call(a, "POST", "/v1/sterilizer-cycles/cy7/unload", {})).body.code, "ALREADY_UNLOADED");
+  ok(await w.call(a, "POST", "/v1/packs", { packId: "pk7", cycleId: "cy7", label: "Set" }));
+  assert.deepEqual(ok(await w.call(a, "GET", "/v1/sterilizer-devices")), { configured: false, readOnly: true, devices: [] });
+});
+
+test("saved cards are per person; the chart restriction is off by default and then limits tooth charts to clinical permissions", async () => {
+  const mine = { ...desk(), userId: "u-a" }, theirs = { ...desk(), userId: "u-b" };
+  ok(await w.call(mine, "PUT", "/v1/me/layout", { order: ["recall", "plans"], hidden: ["sterilization"] }));
+  assert.deepEqual(ok(await w.call(mine, "GET", "/v1/me/layout")).hidden, ["sterilization"]);
+  assert.deepEqual(ok(await w.call(theirs, "GET", "/v1/me/layout")), { order: [], hidden: [] });
+  assert.equal((await w.call(mine, "PUT", "/v1/me/layout", { order: ["banners"], hidden: [] })).status, 400);
+  const dr = who.dentist(s.orgId), viewer = who.viewer(s.orgId);
+  ok(await w.call(dr, "POST", "/v1/exams", { examId: "ex-r", patientRef: "pt-opt", dentition: "PERMANENT" }));
+  ok(await w.call(viewer, "GET", "/v1/patients/pt-opt/exams"));
+  // the whole General settings form, as the staff app sends it
+  ok(await w.call(who.admin(s.orgId), "PUT", "/v1/config/dental/ORGANIZATION", { reason: "test", value: { numbering: "FDI", minorAgeYears: 21, imagingMaxAgeDays: 180, chairTurnoverMinutes: 15, defaultLabTurnaroundDays: 7, timezone: "Africa/Cairo", dayStartHour: 9, dayEndHour: 21, remindersEnabled: true, arabicDigits: false, perio: { pocketFlagMm: 4, deepPocketMm: 6, changeFlagMm: 2 }, recallDays: { CHECKUP: 180 }, followUpCooldownDays: 7, restrictChartReads: true } }));
+  for (const path of ["/v1/patients/pt-opt/exams", "/v1/exams/ex-r", "/v1/patients/pt-opt/perio", "/v1/patients/pt-opt/perio-trend"]) assert.equal((await w.call(viewer, "GET", path)).status, 403, path);
+  ok(await w.call(dr, "GET", "/v1/exams/ex-r"));
 });

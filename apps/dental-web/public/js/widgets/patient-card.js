@@ -4,12 +4,13 @@ import { get, post } from "../api.js";
 import { t, lang, digits } from "../i18n.js";
 import { Odontogram, findingsTable, toothLabel, summarise } from "../odontogram.js";
 import { Widget } from "./card.js";
+import { movable, moveDialog } from "./move.js";
 
 /** The selected visit's patient: safety alerts, the chart with this visit's teeth, the real treatment steps and the next visit. Read-only here; editing is in the chart. */
 const NEXT = { BOOKED: [["confirm", "ap.confirm"], ["check_in", "ap.checkIn"]], CONFIRMED: [["check_in", "ap.checkIn"]], CHECKED_IN: [["seat", "ap.seat"]], IN_CHAIR: [["complete", "ap.complete"]] };
 const clinical = () => app.can("dental.chart") || app.can("dental.treat") || app.can("dental.assist");
 
-export function PatientCard({ onChanged }) {
+export function PatientCard({ onChanged, chairs }) {
   const w = Widget({ id: "patient", title: t("cc2.patient"), ic: icon("patients"), className: "wg-patient" });
   let shown = null;
   function clear_() { shown = null; w.reset(); w.sub.textContent = t("cc2.noSelection"); w.body.append(empty(t("cc2.pick"), t("cc2.pickHint"), null, "patients")); }
@@ -50,6 +51,7 @@ export function PatientCard({ onChanged }) {
     const steps = clinical() && visitPlan ? h("div", {}, h("h4", {}, t("cc2.steps")), h("ol", { class: "steps" }, visitPlan.plan.items.filter((i) => i.status !== "CANCELLED").map((i) => h("li", { class: `step st-${i.status}` }, h("span", { class: "step-mark", "aria-hidden": "true" }, i.status === "DONE" ? "✓" : i.status === "IN_PROGRESS" ? "◐" : "○"), h("span", {}, `${procName(i.procedureCode)}${i.tooth ? ` · ${toothLabel(app.cat, i.tooth, app.numbering)}` : ""}`), h("span", { class: "muted small" }, `${t(`state.${i.status}`)} · ${digits(i.sessionsDone)}/${digits(i.sessionsPlanned)}`))))) : null;
     const canMove = app.can("dental.front_desk") || app.can("dental.assist") || app.can("dental.plan");
     const actions = h("div", { class: "row noprint" }, canMove ? (NEXT[a.state] ?? []).filter(([e]) => e !== "complete" || app.can("dental.plan") || app.can("dental.treat")).map(([e, l]) => h("button", { type: "button", class: "btn sm", onClick: async (ev) => { ev.currentTarget.disabled = true; try { await post(`/v1/appointments/${encodeURIComponent(a.id)}/events/${e}`, { expectedRev: a.rev }); toast(t("saved"), "ok"); } catch (er) { toast(er.friendly, "bad"); } onChanged(); } }, t(l))) : null,
+      movable(a) ? h("button", { type: "button", class: "btn ghost sm", onClick: () => moveDialog(a, chairs(), onChanged) }, t("cal.move")) : null,
       h("a", { class: "btn ghost sm", href: `#/patients/${ref}` }, t("patients.open")), clinical() ? h("a", { class: "btn ghost sm", href: `#/patients/${ref}/chart` }, t("cs.openChart")) : null);
     return [who, h("div", { class: "row" }, stateBadge(a.state), h("span", { class: "muted small" }, a.reason)), alerts, noAllergy, chart, steps, actions].filter(Boolean);
   }
