@@ -199,6 +199,9 @@ test("command center: chair timeline, selection without cross-patient leakage, s
   const requests: string[] = []; page.on("request", (r: any) => { if (r.url().includes("/v1/")) requests.push(new URL(r.url()).pathname); });
   const started = Date.now();
   await go(page, "/today", ".wg-schedule .tl-item");
+  // the private Ivory skin applies when the deploy fetched it; a checkout without it keeps the shared look
+  const skinned = !!JSON.parse(readFileSync(`${here}../../dental-web/public/premium/manifest.json`, "utf8")).families?.ivory;
+  if (skinned) await page.waitForSelector('.cc[data-skin="ivory"]'); else assert.equal(await page.locator(".cc[data-skin]").count(), 0);
   const loadMs = Date.now() - started; const firstLoad = requests.length;
   assert.equal(await page.locator('.wg-patient h3').count(), 0, "nothing is selected on its own when nobody is in a chair");
   assert.equal(await page.locator(".tl-item").count(), 3); assert.equal(await page.locator(".tl-block").count(), 1, "the closed chair is marked");

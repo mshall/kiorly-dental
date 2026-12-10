@@ -6,3 +6,6 @@ dist/
 !.env.example
 .tmp-orthanc/
 
+# private design build, fetched at deploy time (scripts/fetch-premium.sh)
+apps/dental-web/public/premium/*
+!apps/dental-web/public/premium/manifest.json

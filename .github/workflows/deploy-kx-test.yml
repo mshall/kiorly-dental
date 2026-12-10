@@ -69,6 +69,10 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # Private design build into the static web root; without it the image builds with the shared look.
+      - name: Add private design components
+        run: bash scripts/fetch-premium.sh apps/dental-web/public
+
       - name: Login to ECR
         uses: aws-actions/amazon-ecr-login@v2
 

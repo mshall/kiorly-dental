@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "families": {
+    "_probe": {
+      "js": "_probe/index.js",
+      "credits": []
+    },
+    "ivory": {
+      "js": "ivory/index.js",
+      "css": "ivory/index.css",
+      "credits": []
+    }
+  }
+}
