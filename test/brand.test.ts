@@ -17,6 +17,6 @@ test("the sign-in screen and the app header use the lockup for every theme and l
   const html = readFileSync(`${webDir}/index.html`, "utf8"); const js = readFileSync(`${webDir}/js/main.js`, "utf8");
   assert.match(html, /<body data-product="dental">/);
   for (const v of ["kiorly-dental-logo.svg", "kiorly-dental-logo-dark.svg"]) { assert.ok(html.includes(`brand/${v}`), `header ${v}`); assert.ok(js.includes(`"${v}"`), `sign-in card ${v}`); }
-  assert.match(html, /<html[^>]*data-kiorly-product="dental"/); assert.doesNotMatch(html, /362fa2/i);
+  assert.match(html, /<html[^>]*data-kiorly-product="dental"/); assert.doesNotMatch(html, /362fa2/i); // brand-allow: legacy-record
   assert.match(html, /class="kui-pane"/); assert.doesNotMatch(html + js, /class="mark"|\.mark"|brand-text/);
 });
