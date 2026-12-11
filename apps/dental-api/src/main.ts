@@ -12,7 +12,7 @@ import { commsClient, pdfDocument } from "@kiorex/engines";
 import { createPayClient } from "@kiorex/pay-contract/client";
 import { signControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
 import { loadDentalConfig, simulatedImaging, simulatedNotifier, unconfiguredImaging, unconfiguredNotifier } from "./production.ts";
-import { calendarSync, calendarSyncConfig } from "./calendar-sync.ts";
+import { calendarReserve, calendarSync, calendarSyncConfig } from "./calendar-sync.ts";
 
 // Fails closed: refuses to start with any configuration problem (all listed at once). KD_MODE=simulated runs the in-process imaging and messaging simulators
 // (local development, nothing leaves the system) and is refused on pilot and prod; KD_MODE=production runs no simulator: unconfigured dependencies fail closed.
@@ -24,7 +24,8 @@ const production = cfg.mode === "production";
 const imaging: ImagingPort = production ? unconfiguredImaging : simulatedImaging;
 const notifier: Notifier = production ? unconfiguredNotifier : simulatedNotifier;
 const tokens = new TokenService(cfg.tokenSecret || undefined);
-const app = buildApp({ db, tokens, imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), ...(env.KIOREX_API_URL && env.KD_KIOREX_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { kiorexReviews: { baseUrl: env.KIOREX_API_URL, clientKey: env.KD_KIOREX_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), ...(env.KD_KIOREX_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { surveySigning: { clientKey: env.KD_KIOREX_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
+const calendar = calendarSyncConfig(env);
+const app = buildApp({ db, tokens, ...(calendar ? { calendarReserve: calendarReserve(calendar) } : {}), imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), ...(env.KIOREX_API_URL && env.KD_KIOREX_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { kiorexReviews: { baseUrl: env.KIOREX_API_URL, clientKey: env.KD_KIOREX_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), ...(env.KD_KIOREX_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { surveySigning: { clientKey: env.KD_KIOREX_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
   payClient: cfg.pay ? createPayClient({ baseUrl: cfg.pay.url, productKey: cfg.pay.productKey, productSecret: cfg.pay.productSecret, signer: signControlPlaneRequest as never }) as never : null, payCallbackSecrets: cfg.pay?.callbackSecrets ?? [], payVerify: verifyWebhook, now: () => new Date().toISOString(), kiorexReachable: () => true, commsCallbackSecrets: [env.KX_SECRET_COMMS_CALLBACK, env.KX_SECRET_COMMS_CALLBACK_PREVIOUS].filter((x): x is string => !!x) });
 // E20: the Kiorex-curated procedure list, pulled every 6 hours when the reference feed credential is configured (any failure keeps the previous version)
 if (feedConn()) { const tick = () => app.referenceSync().catch(() => undefined); setTimeout(tick, 10_000).unref(); setInterval(tick, 6 * 3_600_000).unref(); }
@@ -43,7 +44,6 @@ const gauges = async () => db.system(async (c) => {
   };
 });
 // Professional calendar: appointment times of linked dentists, off unless the address, key, secret and organisations are all set.
-const calendar = calendarSyncConfig(env);
 if (calendar) { const tick = calendarSync(db, calendar); setInterval(() => { tick().then((r) => { if (r.refused.length) console.error(JSON.stringify({ name: "calendar_sync_refused", refs: r.refused })); }).catch((e) => console.error(`worker calendar-sync failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, 60_000).unref(); }
 // E48: scheduled audit-chain verify and seal, off unless KD_AUDIT_SEAL_MINUTES is set. A chain that does not verify is never sealed and is logged by organisation id.
 if (cfg.auditSealMinutes) setInterval(() => { app.auditSealTick().then((r) => { if (r.broken.length) console.error(JSON.stringify({ name: "audit_chain_broken", orgs: r.broken })); }).catch((e) => console.error(`worker audit-seal failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, cfg.auditSealMinutes * 60_000).unref();
