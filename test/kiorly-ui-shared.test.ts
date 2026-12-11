@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const den = (f: string) => new URL(`../apps/dental-web/public/${f}`, import.meta.url);
 const kvf = (f: string) => fileURLToPath(new URL(`./web/${f}`, import.meta.resolve("@kiorly/vertical-framework/package.json")));
-const SHARED = ["kiorly-ui.css", "theme.js", "passport-pkce.js", "fonts", "brand"];
+const SHARED = ["kiorly-ui.css", "kiorly-tokens.css", "kiorly-brand.css", "theme.js", "passport-pkce.js", "fonts", "brand"];
 
 test("the shared files are not copied here; the pinned package carries them", () => {
   for (const f of SHARED) { assert.ok(!existsSync(den(f)), `apps/dental-web/public/${f} must come from @kiorly/vertical-framework, not a copy`); assert.ok(existsSync(kvf(f)), `package web/${f}`); }

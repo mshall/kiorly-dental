@@ -56,7 +56,7 @@ function loginCard() {
   // the official Dental lockup from KVF web/brand: colour and inverse, English and Arabic; kiorly-ui.css shows the one for the theme and language
   const img = (cls, src) => h("img", { class: cls, src: `brand/${src}`, alt: "", height: "40" });
   return h("section", { class: "login-card", "aria-labelledby": "login-h" },
-    h("span", { class: "kui-lockup kui-card-lockup" }, img("lk-c lk-en", "dental-lockup.svg"), img("lk-i lk-en", "dental-lockup-inverse.svg"), img("lk-c lk-ar", "dental-lockup-ar.svg"), img("lk-i lk-ar", "dental-lockup-ar-inverse.svg"), h("span", { class: "sr" }, t("productName"))),
+    h("span", { class: "kui-lockup kui-card-lockup" }, img("lk-c lk-en", "kiorly-dental-logo.svg"), img("lk-i lk-en", "kiorly-dental-logo-dark.svg"), img("lk-c lk-ar", "kiorly-dental-logo.svg"), img("lk-i lk-ar", "kiorly-dental-logo-dark.svg"), h("span", { class: "kui-prod", "aria-hidden": "true" }, t("brandProduct")), h("span", { class: "sr" }, t("productName"))),
     h("h1", { id: "login-h" }, t("login.title")));
 }
 function loginFoot() {
