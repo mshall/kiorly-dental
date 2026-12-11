@@ -9,9 +9,10 @@ import type { App } from "./app.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
 import { csvWriter, ledgerExport, requestStats, xlsxWriter } from "@kiorex/engines";
+import { WORKSPACE_HEADER, workspaceGateOn, workspaceStale } from "./workspace-gate.ts";
 
 const STATUS: Record<string, number> = { CREDENTIAL_LAPSED: 403, FOUR_EYES_REQUIRED: 403, NOT_QUALIFIED: 403, APPROVAL_REQUIRED: 409, APPROVAL_MISMATCH: 409, APPROVAL_USED: 409, WRITE_OFF_TOO_LARGE: 409, GATE_RECORDER_REQUIRED: 403, GATE_EVIDENCE_REQUIRED: 400, IDENTITY_NOT_CONFIGURED: 503, SAFETY_BLOCK: 409, CLINICAL_APPROVER_REQUIRED: 403, PAYOUT_GROSS_MISMATCH: 409, PAYMENT_NOT_CAPTURED: 409, ALREADY_PAID_OUT: 409, AMOUNT_MISMATCH: 409, ALREADY_MATCHED: 409, MAKER_CANNOT_CHECK: 403, CHECKER_LACKS_ROLE: 403, NOT_PENDING: 409, ALREADY_APPROVED: 409, ALREADY_ON_ORDER: 409, NOTHING_TO_ORDER: 409, NOT_APPROVED: 409, REVIEW_NOT_FOUND: 404, KIOREX_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, SECRETS_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
-  BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
+  BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, WORKSPACE_STALE: 409, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
   VERSION_CONFLICT: 409, SLOT_UNAVAILABLE: 409, DUPLICATE: 409, INVALID_TRANSITION: 409, TERMINAL_STATE: 409, SIGNED_IMMUTABLE: 409, BASE_NOT_SIGNED: 409, CANNOT_START: 409,
   DISINFECTION_REQUIRED: 409, PACK_NOT_RELEASED: 409, PACK_EXPIRED: 409, PACK_ALREADY_USED: 409, PACK_RECALLED: 409, CYCLE_MISMATCH: 409, NO_POLICY_CONFIGURED: 409, BI_ALREADY_RECORDED: 409,
   MARKETPLACE_CLOSED: 409, CONSENT_REQUIRED: 409, TEMPLATE_NOT_APPROVED: 409, CYCLE_NOT_UNLOADED: 409, ALREADY_UNLOADED: 409, LOAD_RUNNING: 409, LOAD_CLOSED: 409, LEGAL_REVIEW_REQUIRED: 409, ALLERGY_CHECK_REQUIRED: 409, CONTROLLED_NOT_PERMITTED: 422, INVALID_SIGNATURE: 401, COMMS_NOT_CONFIGURED: 503, OVERPAYMENT: 409, REFUND_TOO_LARGE: 409, HAS_RECEIPTS: 409, PRICE_MISSING: 409, COVERAGE_REQUIRED: 409, COVERAGE_EXPIRED: 409, NOT_LINKED: 403, LINK_CODE_INVALID: 400, ATTACHMENT_TOO_LARGE: 413, INTEGRATION_NOT_CONFIGURED: 501, GUARDIAN_REQUIRED: 409, CHAIR_UNAVAILABLE: 409, IDEMPOTENCY_KEY_REUSED: 409, NOT_A_BI_FAILURE: 409, ITEM_DONE: 409, QUOTE_PRICE_MISSING: 409, QUOTE_PLAN_CLOSED: 409, QUOTE_EXPIRED: 409, QUOTE_STALE: 409, LOT_EXPIRED: 409, LOT_RECALLED: 409, LOT_EXHAUSTED: 409, REGISTRATION_INCOMPLETE: 422,
@@ -45,6 +46,12 @@ interface Req { p: Principal; body: Rec; params: string[]; query: URLSearchParam
 export interface RawReply { __raw: true; status?: number; headers: Record<string, string>; body: Buffer | string }
 type Rec = Record<string, any>;
 interface Route { method: string; path: string; re: RegExp; auth: boolean; needsKey: boolean; big: boolean; h: (r: Req) => Promise<unknown> }
+
+/** The Passport subject of a staff session lives on its staff link; a session without one (dev sign-in) is not gated. */
+async function staffWorkspaceStale(app: App, p: Principal, contextId: string | string[] | undefined): Promise<boolean> {
+  const sub = await app.passportSubOf(p.orgId, p.userId);
+  return !!sub && workspaceStale({ sub, localOrgId: p.orgId, contextId });
+}
 
 export interface ServerOptions { devLogin?: boolean; staff?: import("./staff-signin.ts").StaffSignIn; webRoot?: string; corsOrigins?: string[]; metricsToken?: string; log?: (line: string) => void; metrics?: Metrics; ready?: () => Promise<boolean>; scrapeGauges?: () => Promise<Record<string, number>> }
 /** The linked patient a service-plane call speaks for (nothing else from the body reaches the read operations). */
@@ -469,7 +476,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
       const origin = req.headers.origin;
       // the header carries the configured allow-list entry, never the request's own value (semgrep cors-misconfiguration, weekly scan 47245319669)
       const allowedOrigin = origin ? opts.corsOrigins?.find((o) => o === origin) : undefined;
-      if (allowedOrigin) { res.setHeader("access-control-allow-origin", allowedOrigin); res.setHeader("vary", "origin"); res.setHeader("access-control-allow-headers", "authorization, content-type, idempotency-key"); res.setHeader("access-control-allow-methods", "GET, POST, PUT, OPTIONS"); }
+      if (allowedOrigin) { res.setHeader("access-control-allow-origin", allowedOrigin); res.setHeader("vary", "origin"); res.setHeader("access-control-allow-headers", "authorization, content-type, idempotency-key, x-kiorly-workspace-context"); res.setHeader("access-control-allow-methods", "GET, POST, PUT, OPTIONS"); }
       if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
       if (req.method === "GET" && url.pathname === "/") { res.writeHead(302, { location: "/app/" }); return res.end(); }
       if (req.method === "GET" && (url.pathname === "/app" || url.pathname.startsWith("/app/"))) return await serveStatic(url.pathname, res);
@@ -490,6 +497,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
       // 1. authentication, before anything else (including the body)
       const p = route.auth ? tokens.verify(req.headers.authorization?.replace(/^Bearer /, "")) : (undefined as unknown as Principal);
       who = p ? `${p.orgId}` : "-";
+      if (p?.role === "STAFF" && workspaceGateOn() && await staffWorkspaceStale(app, p, req.headers[WORKSPACE_HEADER])) throw new DomainError("WORKSPACE_STALE", "This workspace changed. Open it again from the workspace switcher.");
       if (p?.role === "PATIENT" && !route.path.startsWith("/v1/me/")) throw new DomainError("FORBIDDEN", "a patient token reaches only the patient's own /v1/me/ routes");
       if (route.path === "/v1/pay/callbacks") { // WS5: the signature covers the raw bytes
         const chunks: Buffer[] = []; let size = 0; for await (const ch of req) { size += (ch as Buffer).length; if (size > 1_000_000) throw new DomainError("BAD_REQUEST", "body too large"); chunks.push(ch as Buffer); }
