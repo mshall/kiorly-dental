@@ -66,6 +66,7 @@ export function scheduleApi(d: Deps, op: Op) {
     const dc = dentistConflicts(await liveOfDentist(x, a.dentistId, a.start, a.end), a);
     if (dc.length) throw new DomainError("SLOT_UNAVAILABLE", `the dentist already has ${dc.join(", ")} at that time`);
     await holdChair(x, id, a.chairId, a.start, a.end);
+    await d.calendarReserve?.({ orgId: x.orgId, id, dentistId: a.dentistId, start: a.start, end: a.end });
     await x.c.query("insert into appointments(org_id,id,patient_ref,chair_id,dentist_id,starts_at,ends_at,state,appointment) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [x.orgId, id, patientRef, a.chairId, a.dentistId, a.start, a.end, a.state.state, JSON.stringify(a)]);
     await queueReminders(x, a);
     await emit(x.c, x.orgId, "DentalAppointmentStateChanged", { appointmentId: id, chairId: a.chairId, state: a.state.state, start: a.start, at: x.now }, `DentalAppointmentStateChanged:${id}:BOOKED`, x.now);
@@ -99,6 +100,8 @@ export function scheduleApi(d: Deps, op: Op) {
     const dc = dentistConflicts(await liveOfDentist(x, next.dentistId, next.start, next.end), next).filter((n) => n !== oldId);
     if (dc.length) throw new DomainError("SLOT_UNAVAILABLE", `the dentist already has ${dc.join(", ")} at that time`);
     await holdChair(x, newId, chairId, next.start, next.end);
+    // the old booking is still on the shared calendar until the next pass, so a move that overlaps it for the same dentist is not asked
+    if (next.dentistId !== old.dentistId || Date.parse(next.end) <= Date.parse(old.start) || Date.parse(next.start) >= Date.parse(old.end)) await d.calendarReserve?.({ orgId: x.orgId, id: newId, dentistId: next.dentistId, start: next.start, end: next.end });
     await x.c.query("update appointments set appointment=$3, state=$4, rv=rv+1 where org_id=$1 and id=$2", [x.orgId, oldId, JSON.stringify(closed), closed.state.state]);
     await x.c.query("update reminders set state='SKIPPED', reason='RESCHEDULED' where org_id=$1 and appointment_id=$2 and state='PENDING'", [x.orgId, oldId]);
     await x.c.query("insert into appointments(org_id,id,patient_ref,chair_id,dentist_id,starts_at,ends_at,state,appointment) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [x.orgId, newId, next.patientRef, chairId, next.dentistId, next.start, next.end, next.state.state, JSON.stringify(next)]);

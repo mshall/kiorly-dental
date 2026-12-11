@@ -1,7 +1,7 @@
 // Professional calendar sync: off by default, ids and times only, retry after an outage, cancellation and unlinked dentists.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calendarSync, calendarSyncConfig } from "../src/calendar-sync.ts";
+import { calendarReserve, calendarSync, calendarSyncConfig } from "../src/calendar-sync.ts";
 
 const row = (id: string, o: Record<string, unknown> = {}) => ({ org_id: "o1", id, dentist_id: "d1", starts_at: new Date("2027-01-05T09:00:00Z"), ends_at: new Date("2027-01-05T09:30:00Z"), state: "BOOKED", rv: 1, ...o });
 function setup(rows: ReturnType<typeof row>[], answer: (path: string, body: Record<string, string>) => number) {
@@ -40,4 +40,13 @@ test("an outage keeps the rows; an unlinked dentist frees any earlier time; a re
   up = true; calls.length = 0;
   assert.deepEqual(await tick(), { sent: 2, refused: ["o1:a2"], complete: true });
   assert.deepEqual(calls.map((c) => `${c.path} ${c.body.reference}`), ["/records a1", "/holds/cancel a1", "/records a2"]);
+});
+
+test("booking is refused only when the dentist is busy elsewhere", async () => {
+  const cfg = { url: "https://kx.test", productKey: "k", productSecret: "s", orgs: ["o1"] };
+  const answer = (status: number, code?: string) => (async () => new Response(JSON.stringify({ code }), { status })) as unknown as typeof fetch;
+  const b = { orgId: "o1", id: "a1", dentistId: "d1", start: "2027-01-05T09:00:00Z", end: "2027-01-05T09:30:00Z" };
+  await assert.rejects(calendarReserve(cfg, answer(409, "PRACTITIONER_NOT_AVAILABLE"))(b), /committed elsewhere/);
+  for (const [status, code] of [[200], [404], [503], [409, "REFERENCE_IN_USE"]] as const) await calendarReserve(cfg, answer(status, code))(b);
+  await calendarReserve(cfg, answer(409, "PRACTITIONER_NOT_AVAILABLE"))({ ...b, orgId: "other" });
 });
