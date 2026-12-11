@@ -459,7 +459,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   // @kiorly/vertical-framework package (web/) and is served from there; a file of the same name under WEB would win (none exists, test/kiorly-ui-shared).
   const SHARED = resolve(fileURLToPath(new URL("./web", import.meta.resolve("@kiorly/vertical-framework/package.json"))));
   // brand/: the official Kiorly marks, the Dental lockups, favicons and the Jost brand font (KVF 1.12.0); Dental keeps no logo file of its own (checkBrand)
-  const SHARED_FILES = /^(kiorly-ui\.css|theme\.js|passport-pkce\.js|fonts\/[a-z0-9.-]+\.woff2|brand\/(?:dental\/)?[A-Za-z0-9_.-]+\.(?:svg|png|ico)|brand\/fonts\/Jost_[A-Za-z0-9]+\.ttf)$/;
+  const SHARED_FILES = /^(kiorly-ui\.css|kiorly-tokens\.css|kiorly-brand\.css|theme\.js|passport-pkce\.js|fonts\/[a-z0-9.-]+\.woff2|brand\/(?:dental\/)?[A-Za-z0-9_.-]+\.(?:svg|png|ico)|brand\/fonts\/Jost_[A-Za-z0-9]+\.ttf)$/;
   const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon", ".png": "image/png", ".woff2": "font/woff2", ".ttf": "font/ttf", ".bin": "application/octet-stream" };
   const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   /** Static workspace: GET /app/* only, traversal-safe, strict CSP (no inline script, no third-party origins). */

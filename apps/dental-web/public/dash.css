@@ -21,7 +21,7 @@
 
 .wg-legend { display: flex; flex-wrap: wrap; gap: .4rem; } .wg-legend .chip { display: inline-flex; align-items: center; gap: .35rem; } .wg-legend .chip[aria-pressed="false"] { opacity: .55; text-decoration: line-through; }
 .dot { inline-size: .65rem; block-size: .65rem; border-radius: 50%; background: var(--k, var(--muted)); }
-.k-DIAGNOSTIC { --k: #0369a1; } .k-PREVENTIVE { --k: #15803d; } .k-RESTORATIVE { --k: #362FA2; } .k-ENDODONTIC { --k: #b45309; } .k-PERIODONTAL { --k: #be185d; }
+.k-DIAGNOSTIC { --k: #0369a1; } .k-PREVENTIVE { --k: #15803d; } .k-RESTORATIVE { --k: #3730A3; } .k-ENDODONTIC { --k: #b45309; } .k-PERIODONTAL { --k: #be185d; }
 .k-PROSTHETIC { --k: #7c3aed; } .k-IMPLANT { --k: #0e7490; } .k-SURGICAL { --k: #b91c1c; } .k-ORTHODONTIC { --k: #4d7c0f; } .k-OTHER { --k: #6b7280; }
 :root[data-theme="dark"] :is(.k-DIAGNOSTIC, .k-IMPLANT) { --k: #38bdf8; } :root[data-theme="dark"] :is(.k-PREVENTIVE, .k-ORTHODONTIC) { --k: #4ade80; } :root[data-theme="dark"] :is(.k-RESTORATIVE, .k-PROSTHETIC) { --k: #a5b4fc; }
 :root[data-theme="dark"] .k-ENDODONTIC { --k: #fbbf24; } :root[data-theme="dark"] :is(.k-PERIODONTAL, .k-SURGICAL) { --k: #fb7185; }
