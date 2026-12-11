@@ -5,7 +5,7 @@
   "type": "module",
   "main": "src/index.ts",
   "dependencies": {
-    "@kiorly/vertical-framework": "file:../../vendor/kiorly-vertical-framework-1.14.4.tgz"
+    "@kiorly/vertical-framework": "file:../../vendor/kiorly-vertical-framework-1.14.5.tgz"
   },
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",
