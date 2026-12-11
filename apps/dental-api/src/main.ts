@@ -12,6 +12,7 @@ import { commsClient, pdfDocument } from "@kiorex/engines";
 import { createPayClient } from "@kiorex/pay-contract/client";
 import { signControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
 import { loadDentalConfig, simulatedImaging, simulatedNotifier, unconfiguredImaging, unconfiguredNotifier } from "./production.ts";
+import { calendarSync, calendarSyncConfig } from "./calendar-sync.ts";
 
 // Fails closed: refuses to start with any configuration problem (all listed at once). KD_MODE=simulated runs the in-process imaging and messaging simulators
 // (local development, nothing leaves the system) and is refused on pilot and prod; KD_MODE=production runs no simulator: unconfigured dependencies fail closed.
@@ -41,6 +42,9 @@ const gauges = async () => db.system(async (c) => {
     kd_sterilizer_cycles_quarantined: await one("select count(*) n from sterilizer_cycles where decision<>'RELEASED' and not recalled"), kd_sterilizer_cycles_recalled: await one("select count(*) n from sterilizer_cycles where recalled"),
   };
 });
+// Professional calendar: appointment times of linked dentists, off unless the address, key, secret and organisations are all set.
+const calendar = calendarSyncConfig(env);
+if (calendar) { const tick = calendarSync(db, calendar); setInterval(() => { tick().then((r) => { if (r.refused.length) console.error(JSON.stringify({ name: "calendar_sync_refused", refs: r.refused })); }).catch((e) => console.error(`worker calendar-sync failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, 60_000).unref(); }
 // E48: scheduled audit-chain verify and seal, off unless KD_AUDIT_SEAL_MINUTES is set. A chain that does not verify is never sealed and is logged by organisation id.
 if (cfg.auditSealMinutes) setInterval(() => { app.auditSealTick().then((r) => { if (r.broken.length) console.error(JSON.stringify({ name: "audit_chain_broken", orgs: r.broken })); }).catch((e) => console.error(`worker audit-seal failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, cfg.auditSealMinutes * 60_000).unref();
 // E46: background retry of failed inbound events (consent revocations), off unless KD_INBOX_TICK=on; the inbox itself needs dental.marketplace and the service identity.
