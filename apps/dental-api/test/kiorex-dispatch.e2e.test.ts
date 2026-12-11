@@ -33,7 +33,7 @@ test("config: the dispatcher is off unless the webhook URL, the client key and t
   assert.equal(loadDentalConfig({ ...base, KD_KIOREX_CLIENT_KEY: "pr_dental", KX_SECRET_DENTAL_WEBHOOK: SECRET }).kiorexWebhook, undefined);
   assert.deepEqual(loadDentalConfig({ ...base, KD_KIOREX_WEBHOOK_URL: url, KD_KIOREX_CLIENT_KEY: "pr_dental", KX_SECRET_DENTAL_WEBHOOK: SECRET }).kiorexWebhook, { url, clientKey: "pr_dental", secret: SECRET });
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
-  assert.match(main, /if \(cfg\.kiorexWebhook\) \{ const send = kiorexSender\(cfg\.kiorexWebhook\); setInterval\(\(\) => \{ dispatchOutbox\(db, send\)/, "main.ts starts the dispatcher when configured (the defect: nothing called dispatchOutbox)");
+  assert.match(main, /if \(cfg\.kiorexWebhook\) \{ const send = marketplaceSender\(cfg\.kiorexWebhook\); setInterval\(\(\) => \{ dispatchOutbox\(db, send\)/, "main.ts starts the dispatcher when configured (the defect: nothing called dispatchOutbox)");
 });
 
 test("the vertical events of a connected practice reach the Kiorex Dental webhook, signed and contract-shaped; delivered rows are SENT and never re-sent", async () => {
