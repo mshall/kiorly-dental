@@ -53,7 +53,7 @@ test("vertical events: OFF by default (nothing emitted); ON, holds, forms and pr
   const s2 = ok(await w.call(f, "GET", "/v1/booking/slots?serviceRef=dental_consultation&date=2027-02-11")).slots[5];
   ok(await w.call(f, "POST", "/v1/booking/holds", { holdId: "vh1", serviceRef: "dental_consultation", chairId: s2.chairId, startsAt: s2.startsAt, patientRef: "hp1" }));
   ok(await w.call(f, "POST", "/v1/booking/holds/vh1/release", {}));
-  const held = await events("VerticalBookingHeld"); assert.equal(held.length, 1); assert.equal(held[0].status, "PENDING", "queued for Kiorex: the practice is connected");
+  const held = await events("VerticalBookingHeld"); assert.equal(held.length, 1); assert.equal(held[0].status, "PENDING", "queued for Kiorly: the practice is connected");
   assert.equal(held[0].event.payload.patientRef, "hp1"); assert.ok(!JSON.stringify(held[0].event).includes("Synthetic"));
   assert.equal((await events("VerticalBookingHoldResolved"))[0].event.payload.outcome, "RELEASED");
   const counsel = { ...who.admin(S.orgId), permissions: ["dental.view", "dental.consent.manage"] };

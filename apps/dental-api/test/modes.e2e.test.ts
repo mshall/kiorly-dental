@@ -28,7 +28,7 @@ async function internalFeatures(s: Site, tag: string) {
 }
 
 for (const [structure, kiorex] of MODES) {
-  test(`${structure} x ${kiorex}: every internal feature works; no hard Kiorex dependency`, async () => {
+  test(`${structure} x ${kiorex}: every internal feature works; no hard Kiorly dependency`, async () => {
     const s = await buildSite(w, { structure, kiorex, label: `${structure.slice(0, 3)}${kiorex.slice(0, 3)}` });
     await internalFeatures(s, "m");
     const mode = ok(await w.call(who.dentist(s.orgId), "GET", "/v1/mode"));
@@ -41,7 +41,7 @@ for (const [structure, kiorex] of MODES) {
   });
 }
 
-test("Kiorex unreachable: new marketplace intake pauses, every internal feature keeps working", async () => {
+test("Kiorly unreachable: new marketplace intake pauses, every internal feature keeps working", async () => {
   const s = await buildSite(w, { kiorex: "CONNECTED", label: "unreach" });
   w.reach.up = false;
   try {

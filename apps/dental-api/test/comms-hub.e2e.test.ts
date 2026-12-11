@@ -86,7 +86,7 @@ test("primary, recall: dental.recall_reminder with the org only, opted-in consen
   assert.equal(checkTemplateVariables(q.request.templateKey, q.request.purpose, q.request.variables), null);
 });
 
-test("plan follow-up through the hub: the approved recall message, opt-in basis; a patient without a Kiorex link is refused up front", async () => {
+test("plan follow-up through the hub: the approved recall message, opt-in basis; a patient without a Kiorly link is refused up front", async () => {
   const dr = who.dentist(S.orgId), fd = front(S.orgId);
   for (const [ref, linked] of [["fu-yes", true], ["fu-no", false]] as const) {
     ok(await w.call(dr, "POST", "/v1/patients", { patientRef: ref, dob: "1980-01-01", profile: { fullName: "Synthetic Follow", phone: "+201000000077", locale: "en", messagingOptIn: true } }));

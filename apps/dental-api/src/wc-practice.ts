@@ -161,7 +161,7 @@ export function practiceWcApi(d: Deps, op: Op) {
     const a = (await x.c.query("select id, patient_ref, state from appointments where org_id=$1 and id=$2", [x.orgId, ident(i.appointmentId, "appointmentId")])).rows[0]; if (!a) throw new DomainError("NOT_FOUND", "appointment");
     if (a.state !== "COMPLETED") throw new DomainError("INVALID_TRANSITION", "only a completed visit is invited to give feedback");
     const locale = await localeOf(x, a.patient_ref); let link: string | undefined; let surveyRef: string | undefined;
-    if (d.surveySigning) { // contracts 1.63.0: one opaque survey per visit; the Kiorex page (the unified review form) opens it and sends the 0-10 score back
+    if (d.surveySigning) { // contracts 1.63.0: one opaque survey per visit; the Kiorly page (the unified review form) opens it and sends the 0-10 score back
       const prior = (await x.c.query("select id, data from vertical_records where org_id=$1 and kind='survey' and data->>'appointmentId'=$2", [x.orgId, a.id])).rows[0];
       const expiresAt = prior?.data.expiresAt ?? new Date(Date.parse(x.now) + 14 * 86_400_000).toISOString(); surveyRef = prior?.id ?? `sv-${randomBytes(9).toString("base64url")}`;
       if (!prior) await vr.put(x, "survey", surveyRef!, { appointmentId: a.id, expiresAt, issuedAt: x.now }, { patientRef: a.patient_ref, state: "OPEN" });

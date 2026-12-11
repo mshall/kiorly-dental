@@ -30,7 +30,7 @@ after(async () => { kx.close(); await w.close(); });
 test("off until the gate is recorded; then the practice lists and answers its own requests, audited by id and status only", async () => {
   const a = who.admin(S.orgId);
   assert.equal((await w.call(a, "GET", "/v1/agency-requests")).body.code, "FEATURE_DISABLED");
-  assert.equal(seen.length, 0, "nothing is asked of Kiorex while off");
+  assert.equal(seen.length, 0, "nothing is asked of Kiorly while off");
   ok(await w.call(who.kiorly(S.orgId), "PUT", `/v1/admin/organizations/${S.orgId}/flags`, { flags: { "dental.agency_requests": true }, gateEvidence: { "dental.agency_requests": "TEST-FIXTURE" } }));
   const r = ok(await w.call(a, "GET", "/v1/agency-requests")); assert.equal(r.configured, true); assert.equal(r.items.length, 1);
   assert.equal((await w.call(who.viewer(S.orgId), "GET", "/v1/agency-requests")).status, 403);

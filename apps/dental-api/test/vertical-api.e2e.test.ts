@@ -48,7 +48,7 @@ test("S01 a hold from the app is confirmed into an appointment; the same slot ca
   assert.equal((await call("POST", "/holds", { org: S.orgId, body: { ...body("kx-h3"), endsAt: sl.startsAt } })).status, 400);
 });
 
-test("S03 forms due before the next visit; filled from the app (no Dental account link needed for a signed Kiorex call); no longer due", async () => {
+test("S03 forms due before the next visit; filled from the app (no Dental account link needed for a signed Kiorly call); no longer due", async () => {
   const counsel = { ...who.admin(S.orgId), permissions: ["dental.view", "dental.consent.manage"] };
   ok(await w.call(counsel, "POST", "/v1/forms/templates", { templateRef: "intake", kind: "INTAKE", title: { en: "Before your visit", ar: "قبل زيارتك" }, fields: [{ id: "pain", kind: "YES_NO", label: { en: "Any pain?", ar: "هل تشعر بألم؟" }, required: true }] }));
   ok(await w.call(counsel, "POST", "/v1/forms/templates/intake:v1/publish", { expectedRev: 1 }));
@@ -82,7 +82,7 @@ test("S16 plans: behind dental.patient_app (launch-locked); estimate digest and 
   assert.equal((await call("GET", "/patients/x/programmes", { org: S.orgId })).body.code, "ROUTE_NOT_SERVED");
 });
 
-test("a bearer token cannot claim the Kiorex vertical marker", () => {
+test("a bearer token cannot claim the Kiorly vertical marker", () => {
   const tok = w.tokens.sign({ userId: "x", orgId: S.orgId, role: "SERVICE", permissions: ["dental.patient_service"], via: "KIOREX_VERTICAL" }, 60);
   assert.equal(w.tokens.verify(tok).via, undefined);
 });

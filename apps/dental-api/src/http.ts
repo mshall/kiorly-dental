@@ -75,7 +75,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
     w("/v1/staff", ({ p, body }) => st.invite(p, body ?? {}));
     w("/v1/staff/:id/revoke", ({ p, params }) => st.revoke(p, params[0]!));
   }
-  if (opts.devLogin) { // development and simulated mode only (main.ts); production signs in through Kiorex Passport OIDC
+  if (opts.devLogin) { // development and simulated mode only (main.ts); production signs in through Kiorly Passport OIDC
     add("GET", "/v1/auth/dev-orgs", async () => ({ orgs: await app.mobileDevOrgs() }), { auth: false, read: true });
     add("POST", "/v1/auth/dev-login", ({ body }) => app.mobileDevLogin(String(body?.orgSlug ?? ""), String(body?.role ?? "")), { auth: false, read: true });
   }

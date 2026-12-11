@@ -42,7 +42,7 @@ export function loadDentalConfig(env: NodeJS.ProcessEnv): DentalRuntimeConfig {
     if (env.INTEGRATION_KEK !== undefined && (env.INTEGRATION_KEK.length < 32 || env.INTEGRATION_KEK === "dev-kek-change-me-dev-kek-change-me!")) problems.push("INTEGRATION_KEK must be at least 32 characters and not the development key");
     // Staff sign in only through Kiorex Passport in production: no development sign-in and no local credentials, so Passport must be configured
     const issuer = env.KD_PASSPORT_ISSUER?.trim() ?? "";
-    if (!issuer) problems.push("KD_PASSPORT_ISSUER is required in production: staff sign in only through Kiorex Passport (no local sign-in)");
+    if (!issuer) problems.push("KD_PASSPORT_ISSUER is required in production: staff sign in only through Kiorly Passport (no local sign-in)");
     else if (!/^https:\/\//.test(issuer)) problems.push("KD_PASSPORT_ISSUER must be https in production");
     if (!env.KD_PASSPORT_WEB_CLIENT_ID?.trim()) problems.push("KD_PASSPORT_WEB_CLIENT_ID is required in production (the Passport client registered for the Dental staff web, kiorly-dental-web)");
     if (env.KD_PASSPORT_MOBILE_CLIENT_ID !== undefined && !/^[A-Za-z0-9._-]{1,80}$/.test(env.KD_PASSPORT_MOBILE_CLIENT_ID.trim())) problems.push("KD_PASSPORT_MOBILE_CLIENT_ID must be a client id (default kiorly) or none");
@@ -51,7 +51,7 @@ export function loadDentalConfig(env: NodeJS.ProcessEnv): DentalRuntimeConfig {
   const comms = env.KIOREX_COMMS_URL || env.KIOREX_COMMS_PRODUCT_KEY || env.KX_SECRET_COMMS_PRODUCT ? { url: env.KIOREX_COMMS_URL ?? "", productKey: env.KIOREX_COMMS_PRODUCT_KEY ?? "", secret: env.KX_SECRET_COMMS_PRODUCT ?? "" } : undefined;
   if (comms && (!comms.url || !comms.productKey || !comms.secret)) problems.push("the comms hub needs all of KIOREX_COMMS_URL, KIOREX_COMMS_PRODUCT_KEY and KX_SECRET_COMMS_PRODUCT (or none)");
   if (comms?.url && mode === "production" && !/^https:\/\//.test(comms.url)) problems.push("KIOREX_COMMS_URL must be https in production");
-  if (mode === "production" && ["pilot", "prod"].includes(kxEnv) && !comms) problems.push("the Kiorex MessagingHub is required in production on pilot and prod (KIOREX_COMMS_URL, KIOREX_COMMS_PRODUCT_KEY, KX_SECRET_COMMS_PRODUCT): patient messages go only through the hub");
+  if (mode === "production" && ["pilot", "prod"].includes(kxEnv) && !comms) problems.push("the Kiorly MessagingHub is required in production on pilot and prod (KIOREX_COMMS_URL, KIOREX_COMMS_PRODUCT_KEY, KX_SECRET_COMMS_PRODUCT): patient messages go only through the hub");
   const payVars = ["KIOREX_PAY_URL", "KIOREX_PAY_PRODUCT_KEY", "KX_SECRET_PAY_PRODUCT"].filter((k) => !!env[k]);
   if (payVars.length && payVars.length < 3) problems.push("Kiorly Pay needs all of KIOREX_PAY_URL, KIOREX_PAY_PRODUCT_KEY and KX_SECRET_PAY_PRODUCT (or none)");
   if (mode === "production" && env.KIOREX_PAY_URL && !/^https:\/\//.test(env.KIOREX_PAY_URL)) problems.push("KIOREX_PAY_URL must be https in production");
@@ -78,7 +78,7 @@ export const unconfiguredImaging: ImagingPort = {
 /** Production legacy notifier: messages go only through the Kiorex MessagingHub; this one refuses, so a reminder is FAILED, never counted as sent. */
 export const unconfiguredNotifier: Notifier = {
   mode: "real",
-  async send() { throw new DomainError("NOTIFY_NOT_CONFIGURED", "no message channel is configured outside the Kiorex hub"); },
+  async send() { throw new DomainError("NOTIFY_NOT_CONFIGURED", "no message channel is configured outside the Kiorly hub"); },
 };
 /** The simulators, for KD_MODE=simulated only. */
 export const simulatedImaging: ImagingPort = { async requestReferral(i) { return { referralRef: `sim-${i.referralId}` }; } };

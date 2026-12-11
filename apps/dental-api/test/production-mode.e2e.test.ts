@@ -32,7 +32,7 @@ test("configuration: production needs a database, a strong token secret and NODE
   assert.throws(() => loadDentalConfig(good({ INTEGRATION_KEK: "dev-kek-change-me-dev-kek-change-me!" })), /INTEGRATION_KEK/);
 });
 
-test("configuration: production signs staff in only through Kiorex Passport (issuer https and the web client id are required; no local sign-in)", () => {
+test("configuration: production signs staff in only through Kiorly Passport (issuer https and the web client id are required; no local sign-in)", () => {
   assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_ISSUER: undefined })), /KD_PASSPORT_ISSUER is required in production/);
   assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_ISSUER: "http://passport.example.test" })), /KD_PASSPORT_ISSUER must be https/);
   assert.throws(() => loadDentalConfig(good({ KD_PASSPORT_WEB_CLIENT_ID: "" })), /KD_PASSPORT_WEB_CLIENT_ID is required/);

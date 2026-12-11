@@ -62,7 +62,7 @@ function loginCard() {
 function loginFoot() {
   const lb = h("button", { class: "btn ghost sm", lang: lang() === "ar" ? "en" : "ar", onClick: () => { setLang(lang() === "ar" ? "en" : "ar"); applyI18n(); showLogin(); } }, lang() === "ar" ? "English" : "العربية");
   const tb = h("button", { class: "btn ghost sm", onClick: () => { toggleTheme(); } }, t("theme"));
-  return h("div", { class: "login-foot" }, h("span", {}, "© Kiorex"), h("div", { class: "row" }, tb, lb));
+  return h("div", { class: "login-foot" }, h("span", {}, "© Kiorly"), h("div", { class: "row" }, tb, lb));
 }
 const friendly = (code) => { const k = `err.${code}`; const m = t(k); return m === k ? t("err.PASSPORT_ERROR") : m; };
 

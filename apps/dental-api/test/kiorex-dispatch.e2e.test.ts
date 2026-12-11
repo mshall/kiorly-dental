@@ -36,7 +36,7 @@ test("config: the dispatcher is off unless the webhook URL, the client key and t
   assert.match(main, /if \(cfg\.kiorexWebhook\) \{ const send = marketplaceSender\(cfg\.kiorexWebhook\); setInterval\(\(\) => \{ dispatchOutbox\(db, send\)/, "main.ts starts the dispatcher when configured (the defect: nothing called dispatchOutbox)");
 });
 
-test("the vertical events of a connected practice reach the Kiorex Dental webhook, signed and contract-shaped; delivered rows are SENT and never re-sent", async () => {
+test("the vertical events of a connected practice reach the Kiorly Dental webhook, signed and contract-shaped; delivered rows are SENT and never re-sent", async () => {
   ok(await w.call(who.kiorly(S.orgId), "PUT", `/v1/admin/organizations/${S.orgId}/flags`, { flags: { "dental.vertical_events": true }, gateEvidence: { "dental.vertical_events": "TEST-GATE" } }));
   const s = ok(await w.call(fd(S.orgId), "GET", "/v1/booking/slots?serviceRef=dental_consultation&date=2027-02-11")).slots[3];
   ok(await w.call(fd(S.orgId), "POST", "/v1/booking/holds", { holdId: "ve1", serviceRef: "dental_consultation", chairId: s.chairId, startsAt: s.startsAt, patientRef: "vp1" }));
@@ -63,6 +63,6 @@ test("any other type is never posted: the sender dead-letters it at once (NOT_RO
   for (const name of ["DentalExamSigned", "ProviderCredentialStatusChanged"]) {
     await assert.rejects(send({ eventId: `e-${name}`, name, occurredAt: new Date().toISOString(), tenantId: S.orgId, payload: {} }), (e: unknown) => e instanceof PermanentDeliveryError && (e as PermanentDeliveryError).code === "NOT_ROUTED");
   }
-  assert.equal(received.length, 2, "nothing more reached Kiorex");
-  assert.ok((await rows()).filter((r) => !MARKETPLACE_DENTAL_SOURCE.has(r.event.name)).every((r) => r.status !== "PENDING"), "no other type is queued for Kiorex");
+  assert.equal(received.length, 2, "nothing more reached Kiorly");
+  assert.ok((await rows()).filter((r) => !MARKETPLACE_DENTAL_SOURCE.has(r.event.name)).every((r) => r.status !== "PENDING"), "no other type is queued for Kiorly");
 });

@@ -53,7 +53,7 @@ test("the score comes back signed: recorded once (same responseId replays, anoth
   await setFlag("dental.feedback", false); const off = await respond(inv.surveyRef, body); assert.equal(off.status, 403); assert.equal(off.body.key, "dental.feedback"); await setFlag("dental.feedback", true);
 });
 
-test("no patient-facing Dental survey: the service identity cannot file feedback directly (patients use the Kiorex review form)", async () => {
+test("no patient-facing Dental survey: the service identity cannot file feedback directly (patients use the Kiorly review form)", async () => {
   const svc = { userId: "kiorex-proxy", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
   assert.equal((await w.call(svc, "POST", "/v1/feedback", { responseId: "fb-direct-1", appointmentId: "sv1a", patientRef: "sp1", answers: { nps: 9 } })).status, 403);
 });

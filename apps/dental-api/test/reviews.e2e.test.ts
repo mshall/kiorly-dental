@@ -33,14 +33,14 @@ before(async () => {
 });
 after(async () => { kx.close(); await w.close(); await W0.close(); });
 
-test("the manager sees only this practice's Kiorex reviews; requests are signed and name the practice", async () => {
+test("the manager sees only this practice's Kiorly reviews; requests are signed and name the practice", async () => {
   const r = ok(await w.call(who.admin(S.orgId), "GET", "/v1/reviews"));
   assert.equal(r.configured, true); assert.deepEqual(r.items.map((x: any) => x.id), ["rv-1"]); assert.equal(r.otherPracticesHidden, 1);
   assert.ok(seen.every((s) => s.orgRef === S.orgId), "X-Kiorly-Org-Ref is always the practice");
   assert.equal((await w.call(who.viewer(S.orgId), "GET", "/v1/reviews")).status, 403, "managers only");
 });
 
-test("a reply goes to Kiorex and is audited by id and length only; another practice's review cannot be answered; feedback flag off refuses", async () => {
+test("a reply goes to Kiorly and is audited by id and length only; another practice's review cannot be answered; feedback flag off refuses", async () => {
   const a = who.admin(S.orgId);
   const r = ok(await w.call(a, "PUT", "/v1/reviews/rv-1/reply", { text: "Thank you for your kind words." })); assert.equal(r.reply.text, "Thank you for your kind words.");
   const audit = (await w.db.system((c) => c.query("select detail from audit_log where org_id=$1 and action='REVIEW_REPLIED'", [S.orgId]))).rows[0];

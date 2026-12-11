@@ -35,7 +35,7 @@ test("gates: only the platform service identity with the permission delivers, an
   assert.equal(await code(w.app.deliverInbound(svc(S.orgId), { source: "bad source!", event: revoked("kx-user-1", "X") })), "INVALID_INPUT");
 });
 
-test("consent revocation revokes the patient-app link of that Kiorex user only; a marketing revocation changes nothing; a duplicate is ignored; audited", async () => {
+test("consent revocation revokes the patient-app link of that Kiorly user only; a marketing revocation changes nothing; a duplicate is ignored; audited", async () => {
   assert.equal((await w.app.deliverInbound(svc(S.orgId), { source: "kiorex", event: revoked("kx-user-1", "MARKETING") })).outcome, "APPLIED");
   assert.ok((await links(S.orgId)).every((l) => l.revoked_at === null));
   const e = revoked("kx-user-1", "DATA_SHARING");
@@ -58,7 +58,7 @@ test("a malformed event is dead at once; replay needs the permission and a reaso
   const n = (await w.db.system((c) => c.query("select count(*)::int n from audit_log where org_id=$1 and action='INBOX_REPLAYED'", [S.orgId]))).rows[0].n; assert.equal(n, 1);
 });
 
-test("outbound: a connected practice keeps its Dental events local (no Kiorex receiver exists), so nothing piles up as PENDING", async () => {
+test("outbound: a connected practice keeps its Dental events local (no Kiorly receiver exists), so nothing piles up as PENDING", async () => {
   const pend = (await w.db.system((c) => c.query("select count(*)::int n from outbox where status='PENDING'"))).rows[0].n; assert.equal(pend, 0);
   assert.deepEqual(await w.app.listOutbound(ops(S.orgId), "PENDING"), []);
 });

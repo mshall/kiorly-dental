@@ -46,7 +46,7 @@ export function terminologyApi(d: { db: Db; now: () => string; fetch?: typeof fe
   async function syncOnce(): Promise<{ status: "updated" | "unchanged" | "failed" | "not-configured"; snapshotSeq: number; fetched: number; error?: string }> {
     const c = conn(); const seq = Number((await d.db.system((x) => x.query("select snapshot_seq from reference_catalogue_state where kind=$1", [KIND]))).rows[0]?.snapshot_seq ?? 0);
     if (!c) return { status: "not-configured", snapshotSeq: seq, fetched: 0 };
-    await d.db.system((x) => x.query("insert into reference_catalogue_state(kind,name,last_attempt_at) values($1,'Dental procedures (Kiorex curated)',now()) on conflict (kind) do update set last_attempt_at=now()", [KIND]));
+    await d.db.system((x) => x.query("insert into reference_catalogue_state(kind,name,last_attempt_at) values($1,'Dental procedures (Kiorly curated)',now()) on conflict (kind) do update set last_attempt_at=now()", [KIND]));
     try {
       let snap = await fetchSnapshot(c, seq, d.fetch); if (snap.snapshotSeq < seq) snap = await fetchSnapshot(c, 0, d.fetch);
       const bad = snap.items.filter((i) => !isValidDentalProcedureCode(i.code)); if (bad.length) throw new Error(`invalid curated code ${bad[0]!.code}`);
@@ -69,7 +69,7 @@ export function terminologyApi(d: { db: Db; now: () => string; fetch?: typeof fe
   async function build(c: { query(sql: string, p?: unknown[]): Promise<{ rows: Record<string, any>[] }> }) {
     const t = new terminology.Terminology();
     t.addSystem({ id: "KD", name: "Kiorly Dental working codes", version: "1", licence: "OPEN" });
-    t.addSystem({ id: "KXD", name: "Kiorex curated dental procedures", version: "1", licence: "OPEN" });
+    t.addSystem({ id: "KXD", name: "Kiorly curated dental procedures", version: "1", licence: "OPEN" });
     for (const p of PROCEDURES) t.addConcept({ system: "KD", code: p.code, display: { en: p.nameEn, ar: p.nameAr }, active: true });
     const rows = (await c.query("select code, name_en, name_ar, status from reference_dental_procedures where status='ACTIVE' order by code limit 5000")).rows;
     for (const r of rows) t.addConcept({ system: "KXD", code: String(r.code), display: { en: String(r.name_en), ar: String(r.name_ar ?? r.name_en) }, active: true });
@@ -80,7 +80,7 @@ export function terminologyApi(d: { db: Db; now: () => string; fetch?: typeof fe
     const st = (await x.c.query("select name, name_ar, attribution_text, snapshot_seq, as_of, last_success_at from reference_catalogue_state where kind=$1", [KIND])).rows[0];
     const sys = q.system === "KXD" ? ["KXD"] : q.system === "KD" ? ["KD"] : ["KD", "KXD"];
     return {
-      curated: { state: curated ? "AVAILABLE" : "BEING_LICENSED", count: curated, name: st?.name ?? "Dental procedures (Kiorex curated)", attribution: st?.attribution_text ?? "", snapshotSeq: Number(st?.snapshot_seq ?? 0), asOf: st?.as_of ?? null },
+      curated: { state: curated ? "AVAILABLE" : "BEING_LICENSED", count: curated, name: st?.name ?? "Dental procedures (Kiorly curated)", attribution: st?.attribution_text ?? "", snapshotSeq: Number(st?.snapshot_seq ?? 0), asOf: st?.as_of ?? null },
       results: sys.flatMap((s) => t.search(s, text, lang).slice(0, 50).map((c) => ({ system: c.system, code: c.code, name: c.display[lang] ?? c.display.en }))),
     };
   });

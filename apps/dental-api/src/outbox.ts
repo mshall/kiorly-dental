@@ -33,7 +33,7 @@ export function marketplaceSender(o: { url: string; clientKey: string; secret: s
   const send = signedWebhookSender({ url: o.url, clientKey: o.clientKey, secret: o.secret, ...(o.fetch ? { fetch: o.fetch } : {}) }, { ...DENTAL_AGGREGATES, ...VERTICAL_EVENT_AGGREGATES }, contractPort);
   return async (ev) => {
     const name = String((ev as { name?: unknown }).name ?? "");
-    if (!MARKETPLACE_DENTAL_SOURCE.has(name)) throw new PermanentDeliveryError("NOT_ROUTED", `${name} is not accepted by the Kiorex Dental webhook`);
+    if (!MARKETPLACE_DENTAL_SOURCE.has(name)) throw new PermanentDeliveryError("NOT_ROUTED", `${name} is not accepted by the Kiorly Dental webhook`);
     return send(ev);
   };
 }

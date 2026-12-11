@@ -105,7 +105,7 @@ test("database failure: a failed transaction leaves no partial state; killed con
   assert.equal((await w.call(dr(), "GET", "/v1/patients/after-outage")).status, 200);
 });
 
-test("outbox dispatch: retry with backoff, delivered once marked SENT, disconnected organisations never queue for Kiorex", async () => {
+test("outbox dispatch: retry with backoff, delivered once marked SENT, disconnected organisations never queue for Kiorly", async () => {
   // No Kiorex receiver accepts Dental events today (src/wire.ts KIOREX_ROUTED is empty), so rows are queued here by hand to test the dispatcher mechanics.
   await w.db.system((c) => c.query("update outbox set status='PENDING', last_error=null where org_id=$1", [S.orgId]));
   const pending = (await outbox(w, S.orgId)).filter((e) => e.status === "PENDING"); assert.ok(pending.length > 0);
