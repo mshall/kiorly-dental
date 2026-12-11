@@ -56,6 +56,8 @@ export function practiceWcApi(d: Deps, op: Op) {
     const r = await vr.get(x.c, x.orgId, "hold", ident(i.holdId, "holdId"), true); const h = r.data as BookingHold; const patientRef = ident(i.patientRef ?? h.patientRef, "patientRef"); await patientDob(x.c, x.orgId, patientRef);
     const apptId = ident(i.appointmentId, "appointmentId"); const done = resolveHold(h, "CONFIRMED", { now: x.now, bookingRef: apptId });
     const a = bookAppointment({ id: apptId, patientRef, chairId: h.resourceRef!, dentistId: ident(i.dentistId ?? "unassigned", "dentistId"), start: h.startsAt, end: h.endsAt, reason: str(i.reason ?? h.serviceRef.replace(/_/g, " "), "reason", 300) });
+    // professional calendar: a marketplace booking is already held there by Kiorly itself, so only the practice's own channels ask
+    if (i.dentistId && h.channel !== "KIOREX_APP") await d.calendarReserve?.({ orgId: x.orgId, id: apptId, dentistId: a.dentistId, start: a.start, end: a.end });
     const tail = new Date(Date.parse(h.endsAt) + (await x.cfg()).chairTurnoverMinutes * 60_000).toISOString();
     await x.c.query("insert into chair_bookings(org_id,id,chair_id,starts_at,ends_at,turnover_minutes,during) values($1,$2,$3,$4,$5,$6,tstzrange($4::timestamptz,$7::timestamptz,'[)'))", [x.orgId, apptId, h.resourceRef, h.startsAt, h.endsAt, (await x.cfg()).chairTurnoverMinutes, tail]);
     await x.c.query("insert into appointments(org_id,id,patient_ref,chair_id,dentist_id,starts_at,ends_at,state,appointment) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [x.orgId, apptId, patientRef, a.chairId, a.dentistId, a.start, a.end, a.state.state, JSON.stringify({ ...a, channel: h.channel, depositRequiredMinor: h.depositRequiredMinor ?? null })]);
