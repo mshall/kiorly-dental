@@ -5,6 +5,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { ALL_FLAGS, giveConsent, buildSite, createWorld, ok, who, STER_POLICY } from "./helpers.ts";
 import type { World, Site } from "./helpers.ts";
 
+/** The clinic's own day (Africa/Cairo, as the app shows it), so seeded visits land on "today" whatever UTC hour the suite runs at. */
+const CLINIC_TZ = "Africa/Cairo";
+const clinicParts = (ms: number) => Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: CLINIC_TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+const clinicOffset = (ms: number) => { const p = clinicParts(ms); return Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour!, +p.minute!, +p.second!) - Math.floor(ms / 1000) * 1000; };
+const clinicDay = (offsetDays = 0) => { const p = clinicParts(Date.now()); return new Date(Date.UTC(+p.year!, +p.month! - 1, +p.day! + offsetDays)).toISOString().slice(0, 10); };
+const clinicAt = (offsetDays: number, h: number, m = 0): Date => { const guess = Date.parse(`${clinicDay(offsetDays)}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00Z`); return new Date(guess - clinicOffset(guess - clinicOffset(guess))); };
+
 /**
  * Real browser pass over the Dental workspace (Playwright + axe-core): sign in, chart a tooth on the odontogram, keyboard navigation, plan and billing screens,
  * English and Arabic (RTL), light and dark, desktop and a 375px phone. WCAG 2.1 A/AA and best-practice rules must report no violation; the strict CSP must hold
@@ -30,7 +37,7 @@ before(async () => {
   ok(await w.call(dr, "PUT", "/v1/exams/e-ui/teeth/16", { findings: [{ condition: "CARIES", surfaces: ["O", "M"] }] })); ok(await w.call(dr, "PUT", "/v1/exams/e-ui/teeth/36", { findings: [{ condition: "MISSING" }] }));
   ok(await w.call(dr, "POST", "/v1/plans", { planId: "pl-ui", patientRef: "p-ui", items: [{ id: "i1", procedureCode: "KD-EXAM", phase: 1 }, { id: "i2", procedureCode: "KD-FILL-COMP", phase: 2, tooth: 16, surfaces: ["O"], dependsOn: ["i1"] }] }));
   ok(await w.call(dr, "POST", "/v1/plans/pl-ui/present", {})); ok(await w.call(dr, "POST", "/v1/plans/pl-ui/accept", { by: "PATIENT", consentRef: "c-ui" }));
-  const day = new Date(); day.setUTCHours(10, 0, 0, 0);
+  const day = clinicAt(0, 10);
   ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-ui", patientRef: "p-ui", chairId: "chair1", dentistId: "dr-1", reason: "حشو", start: day.toISOString(), end: new Date(day.getTime() + 1800000).toISOString() }));
   const b = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.billing.view", "dental.billing.manage"] };
   ok(await w.call(b, "POST", "/v1/invoices", { invoiceId: "inv-ui", patientRef: "p-ui", planId: "pl-ui", itemIds: ["i1"] })); ok(await w.call(b, "POST", "/v1/invoices/inv-ui/issue", {}));
@@ -82,7 +89,7 @@ test("odontogram workflow in the browser: chart a tooth, surfaces from the chart
 test("D01 calendar in the browser: drag a visit to a later time on the same chair; the move is saved through the API; the Move dialog is the keyboard path", async (ctx) => {
   if (!ready) return ctx.skip("browser tooling not available");
   const fd = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.front_desk"] };
-  const day = new Date(Date.now() + 86_400_000); day.setUTCHours(8, 0, 0, 0); const date = day.toISOString().slice(0, 10);
+  const day = clinicAt(1, 8); const date = clinicDay(1);
   ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-drag", patientRef: "p-ui", chairId: "chair1", dentistId: "dr-9", reason: "check", start: day.toISOString(), end: new Date(day.getTime() + 1_800_000).toISOString() }));
   const { page, problems, ctx: bc } = await open({ lang: "en", scheme: "light", w: 1280, h: 900 });
   await go(page, `/calendar?date=${date}`, ".cal-wrap");
@@ -181,7 +188,7 @@ test("command center: chair timeline, selection without cross-patient leakage, s
   if (!ready) return ctx.skip("browser tooling not available");
   const fd = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.front_desk"] };
   ok(await w.call(fd, "POST", "/v1/patients", { patientRef: "p-ui2", dob: "2015-06-01", profile: { fullName: "طفل تجريبي", phone: "+201000000002", locale: "ar", messagingOptIn: true, allergies: [], conditions: [], medications: [] } }));
-  const day = new Date(); day.setUTCHours(11, 0, 0, 0);
+  const day = clinicAt(0, 11);
   ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-ui2", patientRef: "p-ui2", chairId: "chair1", dentistId: "dr-1", reason: "متابعة", start: day.toISOString(), end: new Date(day.getTime() + 1800000).toISOString() }));
   // content for every card (synthetic): a released and a failed cycle with packs, an overdue recall, a plan waiting for a decision, a visit linked to a tooth, more chairs and one closed
   const adm = who.admin(s.orgId), a = { ...who.assistant(s.orgId) }, dr = who.dentist(s.orgId);
@@ -191,7 +198,7 @@ test("command center: chair timeline, selection without cross-patient leakage, s
   ok(await w.call(fd, "POST", "/v1/recalls", { recallId: "cc-r1", patientRef: "p-ui2", kind: "HYGIENE", dueOn: new Date(Date.now() - 100 * 86_400_000).toISOString().slice(0, 10) }));
   ok(await w.call(dr, "POST", "/v1/plans", { planId: "cc-pl2", patientRef: "p-ui2", items: [{ id: "cc-i1", procedureCode: "KD-FILL-COMP", phase: 1, tooth: 55, surfaces: ["O"] }] })); ok(await w.call(dr, "POST", "/v1/plans/cc-pl2/present", {}));
   for (const [chairId, label] of [["chair2", "Chair 2"], ["chair3", "Chair 3"], ["chair4", "Chair 4"]]) ok(await w.call(adm, "POST", "/v1/chairs", { chairId, branchId: "b1", label }));
-  const at = (h: number, m = 0) => { const d = new Date(); d.setUTCHours(h, m, 0, 0); return d.toISOString(); };
+  const at = (h: number, m = 0) => clinicAt(0, h, m).toISOString();
   ok(await w.call(adm, "POST", "/v1/downtime", { downtimeId: "cc-dt", resourceRef: "chair4", startsAt: at(7), reason: "compressor" }));
   ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-ui3", patientRef: "p-ui", chairId: "chair2", dentistId: "dr-2", reason: "حشو", start: at(9), end: at(10), planId: "pl-ui", itemIds: ["i2"] }));
   const shots = process.env.KX_UI_SHOTS;
@@ -259,8 +266,8 @@ test("command center at scale and the new actions: 14 chairs in two branches, mo
   if (!ready) return ctx.skip("browser tooling not available");
   const adm = who.admin(s.orgId), fd = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.front_desk"] };
   for (let n = 5; n <= 14; n++) ok(await w.call(adm, "POST", "/v1/chairs", { chairId: `chair${n}`, branchId: n > 10 ? "b2" : "b1", label: `Chair ${n}` }));
-  const at = (h: number) => { const d = new Date(Date.now() + 86_400_000); d.setUTCHours(h, 0, 0, 0); return d; };
-  const tomorrow = at(9).toISOString().slice(0, 10);
+  const at = (h: number) => clinicAt(1, h);
+  const tomorrow = clinicDay(1);
   ok(await w.call(fd, "POST", "/v1/appointments", { appointmentId: "a-mv", patientRef: "p-ui", chairId: "chair5", dentistId: "dr-1", reason: "حشو", start: at(9).toISOString(), end: at(10).toISOString() }));
   const stored = async () => ok(await w.call(fd, "GET", `/v1/calendar?date=${tomorrow}&days=1`)).appointments.find((a: any) => a.id === "a-mv");
   const shots = process.env.KX_UI_SHOTS;
