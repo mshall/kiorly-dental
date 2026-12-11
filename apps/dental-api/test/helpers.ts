@@ -69,14 +69,14 @@ export const ok = (r: Resp, status = 200): any => { assert.equal(r.status, statu
 /** Builds a complete tenant through the real HTTP API. */
 export async function buildSite(w: World, o: { structure?: "INDEPENDENT_ORGANIZATION" | "INTEGRATED_DEPARTMENT"; kiorex?: "CONNECTED" | "DISCONNECTED"; hostVerticals?: string[]; flags?: string[]; entitlements?: string[]; policy?: object | null; label?: string } = {}): Promise<Site> {
   const orgId = `${o.label ?? "org"}_${randomUUID().slice(0, 8)}`; const K = who.kiorly(orgId), adm = who.admin(orgId);
-  const structure = o.structure ?? "INDEPENDENT_ORGANIZATION"; const kiorex = o.kiorex ?? "DISCONNECTED";
-  ok(await w.call(K, "POST", "/v1/admin/organizations", { id: orgId, name: orgId, structure, kiorex, hostVerticals: o.hostVerticals ?? (structure === "INTEGRATED_DEPARTMENT" ? ["clinic"] : []) }));
+  const structure = o.structure ?? "INDEPENDENT_ORGANIZATION"; const marketplace = o.kiorex ?? "DISCONNECTED";
+  ok(await w.call(K, "POST", "/v1/admin/organizations", { id: orgId, name: orgId, structure, kiorex: marketplace, hostVerticals: o.hostVerticals ?? (structure === "INTEGRATED_DEPARTMENT" ? ["clinic"] : []) }));
   ok(await w.call(K, "PUT", `/v1/admin/organizations/${orgId}/entitlements`, { keys: o.entitlements ?? ALL_ENTITLEMENTS }));
   const flags = o.flags ?? ALL_FLAGS;
   if (flags.length) ok(await w.call(K, "PUT", `/v1/admin/organizations/${orgId}/flags`, { flags: Object.fromEntries(flags.map((f) => [f, true])), gateEvidence: Object.fromEntries(flags.map((f) => [f, "TEST-GATE"])) }));
   const policy = o.policy === undefined ? STER_POLICY : o.policy;
   ok(await w.call(adm, "PUT", "/v1/config/dental/ORGANIZATION", { value: { chairTurnoverMinutes: 15, ...(policy ? { sterilization: policy } : {}) }, reason: "test setup" }));
-  if (kiorex === "CONNECTED") ok(await w.call(adm, "PUT", "/v1/marketplace/switch", { enabled: true }));
+  if (marketplace === "CONNECTED") ok(await w.call(adm, "PUT", "/v1/marketplace/switch", { enabled: true }));
   const dr = who.dentist(orgId);
   ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "pt1", dob: "1990-01-01", profile: { fullName: "Test Patient", locale: "en", messagingOptIn: false } }));
   ok(await w.call(dr, "POST", "/v1/patients", { patientRef: "kid1", dob: "2018-01-01", profile: { fullName: "Test Child", locale: "en", messagingOptIn: false } }));

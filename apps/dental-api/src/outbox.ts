@@ -6,7 +6,7 @@ import { DomainError, PermanentDeliveryError, dispatchSqlOutbox, emitOutboxEvent
 import type { Db, Tx } from "./db.ts";
 import { audit } from "./db.ts";
 import type { Principal } from "./auth.ts";
-import { KIOREX_DENTAL_SOURCE, KIOREX_ROUTED, DENTAL_AGGREGATES, contractPort } from "./wire.ts";
+import { MARKETPLACE_DENTAL_SOURCE, MARKETPLACE_ROUTED, DENTAL_AGGREGATES, contractPort } from "./wire.ts";
 import { VERTICAL_EVENT_AGGREGATES } from "./vevents.ts";
 
 /**
@@ -19,7 +19,7 @@ export async function emit(c: Tx, orgId: string, name: DentalEventName, payload:
   const def = DENTAL_EVENTS[name];
   const body: Record<string, unknown> = {};
   for (const f of def.fields) { if (payload[f] === undefined) throw new Error(`event ${name} is missing ${f}`); body[f] = payload[f]; }
-  await emitOutboxEvent(c, { eventId: randomUUID(), name, version: def.version, occurredAt: at, tenantId: orgId, idempotencyKey, payload: body }, { aggregates: DENTAL_AGGREGATES, contract: contractPort, routed: KIOREX_ROUTED, strict: process.env.KX_CONTRACT_STRICT === "1" });
+  await emitOutboxEvent(c, { eventId: randomUUID(), name, version: def.version, occurredAt: at, tenantId: orgId, idempotencyKey, payload: body }, { aggregates: DENTAL_AGGREGATES, contract: contractPort, routed: MARKETPLACE_ROUTED, strict: process.env.KX_CONTRACT_STRICT === "1" });
 }
 
 export type { DispatchResult } from "@kiorly/vertical-framework";
@@ -29,11 +29,11 @@ export const dispatchOutbox = (db: Db, send: (ev: unknown) => Promise<void>, now
  * VE-WC outbound: the signed sender to the Kiorex Dental webhook (POST /api/v1/webhooks/dental, the DENTAL partner registration's client key and webhook
  * secret). Only the types the source accepts are posted; any other PENDING row is dead at once (NOT_ROUTED) rather than sent to be refused.
  */
-export function kiorexSender(o: { url: string; clientKey: string; secret: string; fetch?: typeof fetch }): (ev: unknown) => Promise<void> {
+export function marketplaceSender(o: { url: string; clientKey: string; secret: string; fetch?: typeof fetch }): (ev: unknown) => Promise<void> {
   const send = signedWebhookSender({ url: o.url, clientKey: o.clientKey, secret: o.secret, ...(o.fetch ? { fetch: o.fetch } : {}) }, { ...DENTAL_AGGREGATES, ...VERTICAL_EVENT_AGGREGATES }, contractPort);
   return async (ev) => {
     const name = String((ev as { name?: unknown }).name ?? "");
-    if (!KIOREX_DENTAL_SOURCE.has(name)) throw new PermanentDeliveryError("NOT_ROUTED", `${name} is not accepted by the Kiorex Dental webhook`);
+    if (!MARKETPLACE_DENTAL_SOURCE.has(name)) throw new PermanentDeliveryError("NOT_ROUTED", `${name} is not accepted by the Kiorex Dental webhook`);
     return send(ev);
   };
 }

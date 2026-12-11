@@ -4,7 +4,7 @@ import { staffSignIn } from "./staff-signin.ts";
 import { TokenService } from "./auth.ts";
 import { buildApp } from "./app.ts";
 import { feedConn } from "./terminology.ts";
-import { dispatchOutbox, kiorexSender } from "./outbox.ts";
+import { dispatchOutbox, marketplaceSender } from "./outbox.ts";
 import { buildServer } from "./http.ts";
 import type { Notifier } from "./core.ts";
 import { readFileSync } from "node:fs";
@@ -52,7 +52,7 @@ if (cfg.inboxTick) setInterval(() => { app.inboxTick().catch((e) => console.erro
 // VE-WC outbound: signed delivery of the outbox to the Kiorex Dental webhook (POST /api/v1/webhooks/dental), as Radiology does. Off unless KD_KIOREX_WEBHOOK_URL,
 // KD_KIOREX_CLIENT_KEY and KX_SECRET_DENTAL_WEBHOOK (the DENTAL partner registration) are all set. Only rows queued PENDING are sent: the four vertical events
 // of a CONNECTED practice with dental.vertical_events on; any other type dead-letters at once (NOT_ROUTED). 4xx refusals dead-letter; replay: the outbound replay route.
-if (cfg.kiorexWebhook) { const send = kiorexSender(cfg.kiorexWebhook); setInterval(() => { dispatchOutbox(db, send).catch((e) => console.error(`worker outbox failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, cfg.outboxIntervalMs).unref(); }
+if (cfg.kiorexWebhook) { const send = marketplaceSender(cfg.kiorexWebhook); setInterval(() => { dispatchOutbox(db, send).catch((e) => console.error(`worker outbox failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, cfg.outboxIntervalMs).unref(); }
 // OB-30: daily credential sweep (EXPIRING and EXPIRED events, each once), off unless KD_CREDENTIAL_SWEEP=on; it emits only for practices with dental.credential_events on.
 if (cfg.credentialSweep) { const sweep = () => app.st.credentialSweep().catch((e) => console.error(`worker credential-sweep failed: ${(e as { code?: string }).code ?? "ERROR"}`)); setTimeout(sweep, 60_000).unref(); setInterval(sweep, 24 * 3_600_000).unref(); }
 const server = buildServer(app, tokens, {
