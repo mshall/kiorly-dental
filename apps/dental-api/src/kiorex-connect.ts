@@ -70,10 +70,10 @@ export const unseal = (enc: string): string | undefined => {
   return tag === p[3] ? s : undefined;
 };
 const isEnrolment = (code: unknown): code is string => typeof code === "string" && !!enrolmentIdOf(code);
-const kiorexHost = () => (process.env.KIOREX_BASE_URL ?? process.env.KIOREX_API_URL ?? "http://localhost:4000").replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+const marketplaceHost = () => (process.env.KIOREX_BASE_URL ?? process.env.KIOREX_API_URL ?? "http://localhost:4000").replace(/\/+$/, "").replace(/\/api\/v1$/, "");
 const deriveStatusToken = (orgId: string) => createHmac("sha256", createHash("sha256").update(kek()).digest()).update(`kiorex-connect-status:${orgId}`).digest("base64url");
 
-export function kiorexConnectApi(d: Deps, op: Op) {
+export function marketplaceConnectApi(d: Deps, op: Op) {
   const load = async (c: { query: (sql: string, a?: unknown[]) => Promise<{ rows: Rec[] }> }, orgId: string): Promise<Doc> => {
     const r = await c.query("select value from config where org_id=$1 and key=$2 order by version desc limit 1", [orgId, CFG_KEY]);
     return (r.rows[0]?.value as Doc | undefined) ?? { status: "STANDALONE" };
@@ -178,7 +178,7 @@ export function kiorexConnectApi(d: Deps, op: Op) {
     const headers = signIntakeRequest({ secret: code ?? intakeKey!, body, timestamp: ts, enrolmentCode: code });
     let res: Response;
     try {
-      res = await fetch(`${kiorexHost()}/api/v1${INTAKE_PATH}`, { method: "POST", headers, body, signal: AbortSignal.timeout(8000) });
+      res = await fetch(`${marketplaceHost()}/api/v1${INTAKE_PATH}`, { method: "POST", headers, body, signal: AbortSignal.timeout(8000) });
     } catch {
       throw new DomainError("PROVIDER_ERROR", "Kiorex could not be reached");
     }

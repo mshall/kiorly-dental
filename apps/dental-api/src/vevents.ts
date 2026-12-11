@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { VERTICAL_AGGREGATES, emitOutboxEvent } from "@kiorly/vertical-framework";
 import type { Ctx } from "./core.ts";
-import { KIOREX_DENTAL_SOURCE, contractPort } from "./wire.ts";
+import { MARKETPLACE_DENTAL_SOURCE, contractPort } from "./wire.ts";
 
 /**
  * Cross-product vertical events (contracts 1.56.0 schemas; Kiorex consumes them under kiorex.vertical_events, kiorex-platform 25899904): VerticalBookingHeld,
@@ -11,7 +11,7 @@ import { KIOREX_DENTAL_SOURCE, contractPort } from "./wire.ts";
  */
 export const FLAG_VERTICAL_EVENTS = "dental.vertical_events";
 export type VerticalEventName = "VerticalBookingHeld" | "VerticalBookingHoldResolved" | "FormSubmitted" | "InsuranceClaimStateChanged";
-const ROUTED = KIOREX_DENTAL_SOURCE;
+const ROUTED = MARKETPLACE_DENTAL_SOURCE;
 export const VERTICAL_EVENT_AGGREGATES = { ...VERTICAL_AGGREGATES, InsuranceClaimStateChanged: ["InsuranceClaim", "claimId"] as [string, string] };
 
 export async function emitVertical(x: Ctx, name: VerticalEventName, data: Record<string, unknown>, idempotencyKey: string): Promise<"PENDING" | "LOCAL_ONLY" | "OFF"> {

@@ -8,8 +8,8 @@ import { verifyWebhook } from "@kiorex/contracts";
 import { PermanentDeliveryError } from "@kiorly/vertical-framework";
 import { buildSite, createWorld, ok, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
-import { dispatchOutbox, kiorexSender } from "../src/outbox.ts";
-import { KIOREX_DENTAL_SOURCE } from "../src/wire.ts";
+import { dispatchOutbox, marketplaceSender } from "../src/outbox.ts";
+import { MARKETPLACE_DENTAL_SOURCE } from "../src/wire.ts";
 import { loadDentalConfig } from "../src/production.ts";
 import { readFileSync } from "node:fs";
 
@@ -33,7 +33,7 @@ test("config: the dispatcher is off unless the webhook URL, the client key and t
   assert.equal(loadDentalConfig({ ...base, KD_KIOREX_CLIENT_KEY: "pr_dental", KX_SECRET_DENTAL_WEBHOOK: SECRET }).kiorexWebhook, undefined);
   assert.deepEqual(loadDentalConfig({ ...base, KD_KIOREX_WEBHOOK_URL: url, KD_KIOREX_CLIENT_KEY: "pr_dental", KX_SECRET_DENTAL_WEBHOOK: SECRET }).kiorexWebhook, { url, clientKey: "pr_dental", secret: SECRET });
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
-  assert.match(main, /if \(cfg\.kiorexWebhook\) \{ const send = kiorexSender\(cfg\.kiorexWebhook\); setInterval\(\(\) => \{ dispatchOutbox\(db, send\)/, "main.ts starts the dispatcher when configured (the defect: nothing called dispatchOutbox)");
+  assert.match(main, /if \(cfg\.kiorexWebhook\) \{ const send = marketplaceSender\(cfg\.kiorexWebhook\); setInterval\(\(\) => \{ dispatchOutbox\(db, send\)/, "main.ts starts the dispatcher when configured (the defect: nothing called dispatchOutbox)");
 });
 
 test("the vertical events of a connected practice reach the Kiorex Dental webhook, signed and contract-shaped; delivered rows are SENT and never re-sent", async () => {
@@ -43,12 +43,12 @@ test("the vertical events of a connected practice reach the Kiorex Dental webhoo
   ok(await w.call(fd(S.orgId), "POST", "/v1/booking/holds/ve1/release", {}));
   const pending = (await rows()).filter((r) => r.status === "PENDING");
   assert.deepEqual(pending.map((r) => r.event.name).sort(), ["VerticalBookingHeld", "VerticalBookingHoldResolved"]);
-  assert.ok(pending.every((r) => KIOREX_DENTAL_SOURCE.has(r.event.name)), "only the accepted types are ever PENDING");
-  const send = kiorexSender({ url, clientKey: "pr_dental", secret: SECRET });
+  assert.ok(pending.every((r) => MARKETPLACE_DENTAL_SOURCE.has(r.event.name)), "only the accepted types are ever PENDING");
+  const send = marketplaceSender({ url, clientKey: "pr_dental", secret: SECRET });
   const r1 = await dispatchOutbox(w.db, send, new Date(Date.now() + 1000));
   assert.equal(r1.sent, 2); assert.equal(received.length, 2);
   for (const m of received) {
-    const env = JSON.parse(m.body); assert.ok(KIOREX_DENTAL_SOURCE.has(env.type)); assert.equal(env.data.product, "DENTAL"); assert.equal(env.data.orgRef, S.orgId);
+    const env = JSON.parse(m.body); assert.ok(MARKETPLACE_DENTAL_SOURCE.has(env.type)); assert.equal(env.data.product, "DENTAL"); assert.equal(env.data.orgRef, S.orgId);
     assert.ok(!m.body.includes("Synthetic Person"), "no names on the wire");
     const h = (k: string) => { const v = Object.entries(m.headers).find(([n]) => n.toLowerCase().includes(k))?.[1]; return Array.isArray(v) ? v[0] : v; };
     assert.equal(verifyWebhook({ secret: SECRET, body: m.body, timestamp: h("timestamp")!, signature: h("signature")! }).ok, true, "signed with the partner secret");
@@ -59,10 +59,10 @@ test("the vertical events of a connected practice reach the Kiorex Dental webhoo
 });
 
 test("any other type is never posted: the sender dead-letters it at once (NOT_ROUTED); domain and credential events stay local", async () => {
-  const send = kiorexSender({ url, clientKey: "pr_dental", secret: SECRET });
+  const send = marketplaceSender({ url, clientKey: "pr_dental", secret: SECRET });
   for (const name of ["DentalExamSigned", "ProviderCredentialStatusChanged"]) {
     await assert.rejects(send({ eventId: `e-${name}`, name, occurredAt: new Date().toISOString(), tenantId: S.orgId, payload: {} }), (e: unknown) => e instanceof PermanentDeliveryError && (e as PermanentDeliveryError).code === "NOT_ROUTED");
   }
   assert.equal(received.length, 2, "nothing more reached Kiorex");
-  assert.ok((await rows()).filter((r) => !KIOREX_DENTAL_SOURCE.has(r.event.name)).every((r) => r.status !== "PENDING"), "no other type is queued for Kiorex");
+  assert.ok((await rows()).filter((r) => !MARKETPLACE_DENTAL_SOURCE.has(r.event.name)).every((r) => r.status !== "PENDING"), "no other type is queued for Kiorex");
 });

@@ -167,7 +167,7 @@ test("refund status: a refund the practice requests shows as REQUESTED, then SUC
 test("service plane for the Kiorex dental-care proxy: the platform's credential acts only for a linked, unrevoked account and gets the same answers as /v1/me; staff and unlinked accounts are refused", async () => {
   await flag(true);
   const svc = { userId: "kiorex-platform", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
-  const as = (patientRef: string, kiorexUserRef: string) => ({ patientRef, kiorexUserRef });
+  const as = (patientRef: string, marketplaceUserRef: string) => ({ patientRef, kiorexUserRef: marketplaceUserRef });
   const i = await invoice("p-a"); const other = await invoice("p-b");
   // patient_app (counsel sign-off) gates the service plane, as for /v1/service/patient-home
   assert.equal((await w.call(svc, "POST", "/v1/service/pay/invoices", as("p-a", "kx-a"))).body.code, "FEATURE_DISABLED");
