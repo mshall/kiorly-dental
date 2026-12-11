@@ -328,6 +328,9 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   // S08 provider replies to Kiorex reviews (KVF 1.11): list this practice's reviews, reply once per review (editable)
   r("/v1/reviews", ({ p, query }) => app.reviewsList(p, { page: query.get("page") ?? 1, unreplied: query.get("unreplied") === "true" }));
   w("/v1/reviews/:id/reply", ({ p, params, body, key }) => app.reviewReply(p, { ...body, reviewId: params[0] }, key), "PUT");
+  // Medical travel agency requests (flag dental.agency_requests, launch-locked off): list and answer
+  r("/v1/agency-requests", ({ p }) => app.agencyRequestsList(p, {}));
+  w("/v1/agency-requests/:id/response", ({ p, params, body, key }) => app.agencyRequestRespond(p, { ...body, requestId: params[0] }, key));
   // E32 Kiorly Pay payouts reconciled with bank lines (engines reconcile)
   w("/v1/payouts", ({ p, body, key }) => app.payoutImport(p, body, key));
   w("/v1/bank-lines", ({ p, body, key }) => app.bankLines(p, body, key));

@@ -7,7 +7,7 @@ export const app = { me: null, cat: null, can: () => false, flag: () => false, c
 const routes = {};
 export const route = (name, loader) => { routes[name] = loader; };
 const NAV = [
-  ["today", "today", "dental.view"], ["patients", "patients", "dental.view"], ["schedule", "schedule", "dental.view"], ["calendar", "schedule", "dental.view"], ["practice", "reports", "dental.view"], ["recalls", "recalls", "dental.front_desk"],
+  ["today", "today", "dental.view"], ["patients", "patients", "dental.view"], ["schedule", "schedule", "dental.view"], ["calendar", "schedule", "dental.view"], ["practice", "reports", "dental.view"], ["recalls", "recalls", "dental.front_desk"], ["agency", "recalls", "dental.front_desk", "dental.agency_requests"],
   ["billing", "billing", "dental.billing.view"], ["command", "reports", "dental.billing.view"], ["actions", "recalls", "dental.view"], ["materials", "steril", "dental.view"], ["lab", "lab", "dental.lab.manage"], ["sterilization", "steril", "dental.sterilization.manage"], ["reports", "reports", "dental.admin"], ["settings", "settings", "dental.admin"],
 ];
 
@@ -25,7 +25,7 @@ async function bootstrap() {
 
 function renderNav() {
   const nav = clear($("#nav")); const cur = location.hash.split("?")[0].split("/")[1] || "today";
-  for (const [id, ic, perm] of NAV) if (app.can(perm)) nav.append(h("a", { href: `#/${id}`, "aria-current": cur === id ? "page" : null, onClick: () => closeNav() }, icon(ic), h("span", {}, t(`nav.${id}`))));
+  for (const [id, ic, perm, flag] of NAV) if (app.can(perm) && (!flag || app.flag(flag))) nav.append(h("a", { href: `#/${id}`, "aria-current": cur === id ? "page" : null, onClick: () => closeNav() }, icon(ic), h("span", {}, t(`nav.${id}`))));
   const act = app.me.activation?.state ?? (!app.me.entitlements.includes("dental.access") ? "NOT_ENTITLED" : app.flag("dental.enabled") ? "ACTIVE" : "PENDING_CLINICAL_SAFETY_REVIEW");
   if (act === "PENDING_CLINICAL_SAFETY_REVIEW") nav.prepend(h("div", { class: "banner", role: "status" }, t("pendingReview")));
   else if (act !== "ACTIVE") nav.prepend(h("div", { class: "banner warn", role: "status" }, t("notEnabled")));
@@ -48,7 +48,7 @@ async function showApp() {
   if (claims()?.role === "KIORLY_ADMIN") { $("#nav").replaceChildren(); $("#nav").hidden = true; $("#orgName").textContent = t("platform"); await import("./views/platform.js"); return render(); }
   $("#nav").hidden = false;
   await bootstrap();
-  await Promise.all(["today", "patients", "schedule", "calendar", "practice", "recalls", "billing", "lab", "sterilization", "reports", "settings", "command", "chairside"].map((v) => import(`./views/${v}.js`)));
+  await Promise.all(["today", "patients", "schedule", "calendar", "practice", "recalls", "agency", "billing", "lab", "sterilization", "reports", "settings", "command", "chairside"].map((v) => import(`./views/${v}.js`)));
   if (!location.hash) location.hash = "#/today"; await render();
 }
 
