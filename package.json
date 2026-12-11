@@ -25,6 +25,6 @@
     "@kiorex/engines": "file:vendor/kiorex-engines-0.22.0.tgz"
   },
   "overrides": {
-    "@kiorly/vertical-framework": "file:vendor/kiorly-vertical-framework-1.14.4.tgz"
+    "@kiorly/vertical-framework": "file:vendor/kiorly-vertical-framework-1.14.5.tgz"
   }
 }
