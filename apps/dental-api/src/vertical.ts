@@ -72,7 +72,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
     const t = await wordingOf(x.c, x.orgId); if (!t || t.status !== "APPROVED") throw new DomainError("TEMPLATE_NOT_APPROVED", "no acceptance wording approved by legal review");
     if (ageYearsAt(await patientDob(x.c, x.orgId, plan.patientRef), localDate(x.now, (await x.cfg()).timezone)) < (await x.cfg()).minorAgeYears) throw new DomainError("GUARDIAN_REQUIRED", "a minor's plan is accepted at the clinic with a guardian");
     const cid = `kxv-${plan.id}-v${plan.version}`.slice(0, 80);
-    const c = signConsent(t, { id: cid, patientRef: plan.patientRef, patientIsMinor: false, by: "PATIENT", signerName: "Patient (Kiorex app, verified account)", method: "TYPED", signature: `kiorex-app:${String(i.acceptedAt)}:${view.estimateSha256}`, locale: "ar", at: x.now, planId: plan.id });
+    const c = signConsent(t, { id: cid, patientRef: plan.patientRef, patientIsMinor: false, by: "PATIENT", signerName: "Patient (Kiorly app, verified account)", method: "TYPED", signature: `kiorex-app:${String(i.acceptedAt)}:${view.estimateSha256}`, locale: "ar", at: x.now, planId: plan.id });
     await x.c.query("insert into consents(org_id,id,patient_ref,template_id,kind,consent) values($1,$2,$3,$4,$5,$6) on conflict do nothing", [x.orgId, cid, plan.patientRef, t.id, t.kind, JSON.stringify({ ...c, channel: "PATIENT_APP", estimateSha256: view.estimateSha256 })]);
     if (!consentSupports(c as ConsentRecord, plan.patientRef, { planId: plan.id }).ok) throw new DomainError("CONSENT_REQUIRED", "consent");
     const a = acceptPlan(plan, { by: "PATIENT", consentRef: cid, patientIsMinor: false }, { key: x.key, actor: x.p.userId, at: x.now });
@@ -129,7 +129,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
       return toHold(await px.bookingHold(p, { holdId, serviceRef: h.serviceRef, chairId, startsAt, channel: h.channel, ...(h.patientRef ? { patientRef: h.patientRef } : {}) }, `kxv-hold:${h.holdRef}`) as Rec);
     },
     async confirmHold(orgRef, holdId, caller) {
-      const r = await px.bookingConfirm(svc(orgRef, caller.clientKey), { holdId, appointmentId: `kxv-${holdId}`.slice(0, 80), dentistId: "unassigned", reason: "Booked in the Kiorex app" }, `kxv-confirm:${holdId}`);
+      const r = await px.bookingConfirm(svc(orgRef, caller.clientKey), { holdId, appointmentId: `kxv-${holdId}`.slice(0, 80), dentistId: "unassigned", reason: "Booked in the Kiorly app" }, `kxv-confirm:${holdId}`);
       return toHold(r as Rec);
     },
     async releaseHold(orgRef, holdId, caller) { await px.bookingRelease(svc(orgRef, caller.clientKey), { holdId }, `kxv-release:${holdId}`); },

@@ -164,7 +164,7 @@ test("refund status: a refund the practice requests shows as REQUESTED, then SUC
   assert.ok((ok(await w.call(A, "GET", "/v1/me/refunds")).refunds as any[]).some((f) => f.refundId === q.refundId));
 });
 
-test("service plane for the Kiorex dental-care proxy: the platform's credential acts only for a linked, unrevoked account and gets the same answers as /v1/me; staff and unlinked accounts are refused", async () => {
+test("service plane for the Kiorly dental-care proxy: the platform's credential acts only for a linked, unrevoked account and gets the same answers as /v1/me; staff and unlinked accounts are refused", async () => {
   await flag(true);
   const svc = { userId: "kiorex-platform", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
   const as = (patientRef: string, marketplaceUserRef: string) => ({ patientRef, kiorexUserRef: marketplaceUserRef });
@@ -184,7 +184,7 @@ test("service plane for the Kiorex dental-care proxy: the platform's credential 
   assert.deepEqual([r.purpose, r.amountMinor, r.nextAction.type], ["PARTIAL", 50000, "redirect"]); const n = calls.length;
   assert.deepEqual(ok(await w.call(svc, "POST", `/v1/service/pay/invoices/${i.id}/payments`, { ...as("p-a", "kx-a"), method: "card", channel: "android", amountMinor: 50000 }, { key: "svc-start-1" })), r, "same key, same answer"); assert.equal(calls.length, n);
   for (const needle of ["kx-a", "p-a", "kiorex-platform"]) assert.ok(!calls.at(-1)!.body.includes(needle), `no ${needle} sent to the gateway`);
-  assert.equal((await w.db.system((c) => c.query("select created_by from online_payments where intent_id=$1", [r.intentId]))).rows[0].created_by, "kiorex-user:kx-a", "recorded as started by the linked Kiorex user");
+  assert.equal((await w.db.system((c) => c.query("select created_by from online_payments where intent_id=$1", [r.intentId]))).rows[0].created_by, "kiorex-user:kx-a", "recorded as started by the linked Kiorly user");
   await capture(r.intentId);
   const one = ok(await w.call(svc, "POST", `/v1/service/pay/payments/${r.intentId}`, as("p-a", "kx-a"))); assert.deepEqual([one.status, one.capturedMinor], ["SUCCEEDED", 50000]);
   assert.ok((ok(await w.call(svc, "POST", "/v1/service/pay/payments", as("p-a", "kx-a"))).payments as any[]).some((x) => x.intentId === r.intentId));

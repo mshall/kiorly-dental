@@ -25,7 +25,7 @@ export function reviewsApi(d: Deps, op: Op) {
     return { ...r, items, configured: true, ...(items.length !== r.items.length ? { otherPracticesHidden: r.items.length - items.length } : {}) };
   });
   const reply = op({ name: "kiorex-review-reply", perm: ["dental.admin"], write: true, flag: "dental.feedback", entity: "kiorex-review" }, async (x, i: Rec) => {
-    if (!k) throw new DomainError("NOT_CONFIGURED", "replies to Kiorex reviews are not configured on this deployment");
+    if (!k) throw new DomainError("NOT_CONFIGURED", "replies to Kiorly reviews are not configured on this deployment");
     const id = String(i.reviewId ?? ""); const own = await ownRefs(x); let found = false;
     for (let page = 1; page <= 10 && !found; page++) { // a reply only to a review of this practice (found in its own list)
       const r = await client.listReviews(x.orgId, { page }); const hit = r.items.find((it) => it.id === id);

@@ -334,7 +334,7 @@ test("imaging reuses the radiology engine: justification, pregnancy decision, de
 });
 
 // ---------------- marketplace, localization, config, events ----------------
-test("Kiorex dental category never duplicates a dentist listing", () => {
+test("Kiorly dental category never duplicates a dentist listing", () => {
   const ops = planDentalListings(
     [{ listingId: "L1", practitionerKey: "dr-a", clinicId: "c1", specialty: "DENTISTRY", serviceTypes: ["dental_consultation"] }],
     [

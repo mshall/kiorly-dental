@@ -57,7 +57,7 @@ if (cfg.kiorexWebhook) { const send = marketplaceSender(cfg.kiorexWebhook); setI
 if (cfg.credentialSweep) { const sweep = () => app.st.credentialSweep().catch((e) => console.error(`worker credential-sweep failed: ${(e as { code?: string }).code ?? "ERROR"}`)); setTimeout(sweep, 60_000).unref(); setInterval(sweep, 24 * 3_600_000).unref(); }
 const server = buildServer(app, tokens, {
   staff: staffSignIn(db, tokens, env),
-  devLogin: cfg.mode !== "production" && env.NODE_ENV !== "production", // production: Kiorex Passport only corsOrigins: cfg.corsOrigins, ...(cfg.metricsToken ? { metricsToken: cfg.metricsToken } : {}),
+  devLogin: cfg.mode !== "production" && env.NODE_ENV !== "production", // production: Kiorly Passport only corsOrigins: cfg.corsOrigins, ...(cfg.metricsToken ? { metricsToken: cfg.metricsToken } : {}),
   // ready = the database answers AND every migration in this image is applied
   log: (l) => console.log(l), ready: async () => (await db.readiness()).ready, scrapeGauges: gauges,
 });

@@ -4,8 +4,8 @@
  */
 export interface PortSpec { name: string; version: string; existingImplementation: string; contract: string; status: "EXISTS_REUSE" | "EXISTS_EXTEND" | "NOT_BUILT_DEFINE_PORT" }
 export const DENTAL_PORTS: readonly PortSpec[] = [
-  { name: "ClinicAppointmentPort", version: "1.0.0", existingImplementation: "Kiorly Clinic appointments (system of record, ADR-005), AppointmentSeries for multi-session plans", contract: "Clinic internal API; Kiorex holds via marketplace API", status: "EXISTS_REUSE" },
-  { name: "PatientPort", version: "1.0.0", existingImplementation: "Clinic patient registry + Kiorex Passport identity", contract: "Clinic internal", status: "EXISTS_REUSE" },
+  { name: "ClinicAppointmentPort", version: "1.0.0", existingImplementation: "Kiorly Clinic appointments (system of record, ADR-005), AppointmentSeries for multi-session plans", contract: "Clinic internal API; Kiorly marketplace holds via marketplace API", status: "EXISTS_REUSE" },
+  { name: "PatientPort", version: "1.0.0", existingImplementation: "Clinic patient registry + Kiorly Passport identity", contract: "Clinic internal", status: "EXISTS_REUSE" },
   { name: "ImagingPort", version: "1.0.0", existingImplementation: "Kiorly Radiology engine: RadiologyReferral, PacsAdapter, edge gateway", contract: "RadiologyReferralIssued/Cancelled/Superseded (contracts 1.19.0)", status: "EXISTS_REUSE" },
   { name: "PrescriptionPort", version: "1.0.0", existingImplementation: "Clinic eRx (erx-core snapshot, signing, QR, cancel/amend)", contract: "PrescriptionIssued / PrescriptionCancelled", status: "EXISTS_REUSE" },
   { name: "PathologyOrderPort", version: "1.0.0", existingImplementation: "Clinic electronic lab order to Kiorly Lab (biopsies only; never dental prosthetic work)", contract: "LabOrderIssued/Cancelled/Superseded (contracts 1.17.0)", status: "EXISTS_REUSE" },

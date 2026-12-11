@@ -21,7 +21,7 @@ export function agencyRequestsApi(d: Deps, op: Op) {
     const res = await (k!.fetch ?? fetch)(`${base}${path}`, { method, headers, ...(body ? { body } : {}), signal: AbortSignal.timeout(8_000) }).catch(() => null);
     if (res?.status === 404 && method === "POST") throw new DomainError("NOT_FOUND", "the request is no longer open for this practice");
     if (res?.status === 409) throw new DomainError("INVALID_TRANSITION", "the request has already moved on");
-    if (!res?.ok) throw new DomainError("KIOREX_UNAVAILABLE", "Kiorex could not be reached");
+    if (!res?.ok) throw new DomainError("KIOREX_UNAVAILABLE", "Kiorly could not be reached");
     return res.json();
   };
 

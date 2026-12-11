@@ -13,10 +13,10 @@ const SECRET = ["synthetic", "reference", "feed", "secret", "0123456789"].join("
 const feed: typeof fetch = async (input) => {
   const url = new URL(String(input)); const since = Number(url.searchParams.get("since") ?? 0);
   const page = signReferenceFeedPage(SECRET, { contract: "kiorex.reference-feed.v1", kind: "DENTAL_PROCEDURE_CURATED", since, snapshotSeq, items: items.filter((i: any) => i.snapshotSeq > since) as never, nextAfter: null, generatedAt: new Date().toISOString(),
-    catalogue: { kind: "DENTAL_PROCEDURE_CURATED", name: "Dental procedures (Kiorex curated)", nameAr: "إجراءات الأسنان", licenceCode: "KIOREX_CURATED", attributionText: "Kiorex curated list", exportAllowed: false, snapshotSeq, itemCount: items.length, asOf: "2026-12-04", sourceName: "Kiorex", sourceVersion: "1" } as never });
+    catalogue: { kind: "DENTAL_PROCEDURE_CURATED", name: "Dental procedures (Kiorly curated)", nameAr: "إجراءات الأسنان", licenceCode: "KIOREX_CURATED", attributionText: "Kiorly curated list", exportAllowed: false, snapshotSeq, itemCount: items.length, asOf: "2026-12-04", sourceName: "Kiorly", sourceVersion: "1" } as never });
   return new Response(JSON.stringify(tamper ? { ...page, items: [] } : page), { status: 200, headers: { "content-type": "application/json" } });
 };
-const item = (code: string, en: string, ar: string, seq: number) => ({ itemKey: code, version: 1, status: "ACTIVE", code, nameEn: en, nameAr: ar, snapshotSeq: seq, effectiveFrom: "2026-12-04", source: { name: "Kiorex", asOf: "2026-12-04", licenceCode: "KIOREX_CURATED", sourceVersion: "1" }, payload: { procedureCode: code, nameEn: en, nameAr: ar, category: "RESTORATIVE", toothScope: "SURFACE", surfacesRequired: true } });
+const item = (code: string, en: string, ar: string, seq: number) => ({ itemKey: code, version: 1, status: "ACTIVE", code, nameEn: en, nameAr: ar, snapshotSeq: seq, effectiveFrom: "2026-12-04", source: { name: "Kiorly", asOf: "2026-12-04", licenceCode: "KIOREX_CURATED", sourceVersion: "1" }, payload: { procedureCode: code, nameEn: en, nameAr: ar, category: "RESTORATIVE", toothScope: "SURFACE", surfacesRequired: true } });
 let w: World; let S: Site;
 before(async () => { w = await createWorld({ referenceFeed: { baseUrl: "https://kiorex.example.test/api/v1/reference/v1", key: "kiorly-dental-ref", secret: SECRET }, referenceFetch: feed }); S = await buildSite(w, { label: "term" }); });
 after(async () => { await w.close(); });

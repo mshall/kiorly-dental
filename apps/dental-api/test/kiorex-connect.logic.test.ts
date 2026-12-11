@@ -32,7 +32,7 @@ describe("dental kiorex-connect steps (Mode B)", () => {
   });
 });
 
-describe("Kiorex Connect key fails closed in production", () => {
+describe("Kiorly Connect key fails closed in production", () => {
   it("production without INTEGRATION_KEK, with a short one or with the development key: SECRETS_NOT_CONFIGURED; development keeps its fallback", () => {
     for (const k of [undefined, "short", "dev-kek-change-me-dev-kek-change-me!"]) assert.throws(() => connectKek({ KD_MODE: "production", ...(k ? { INTEGRATION_KEK: k } : {}) }), (e: { code?: string }) => e.code === "SECRETS_NOT_CONFIGURED");
     assert.equal(connectKek({ KD_MODE: "production", INTEGRATION_KEK: "k".repeat(32) }), "k".repeat(32));
