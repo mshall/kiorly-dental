@@ -73,4 +73,13 @@ test("staged quotation edited after a partial payment and a late lab case: histo
   assert.equal(items[0].priceMinor, 30000, "the billed stage shows its billed amount"); assert.equal(items[1].priceMinor, 90000); assert.equal(view.totalMinor, 210000);
   assert.ok(!JSON.stringify(home).includes("internal remark"));
   assert.equal(view.totalMinor, q2.totalMinor, "the patient total equals the current quotation");
+
+  // 7. K1-DE-02: the patient sees total, paid and remaining on the account, the same figures as the invoice, with Arabic and English labels
+  assert.deepEqual([view.account.totalMinor, view.account.paidMinor, view.account.remainingMinor], [inv.totalMinor, part.paidMinor, part.balanceMinor], "same figures as the invoice");
+  assert.deepEqual([view.account.totalMinor, view.account.paidMinor, view.account.remainingMinor], [30000, 10000, 20000]);
+  assert.equal(view.account.currency, "EGP"); assert.equal(view.account.labels.en.remaining, "Remaining balance"); assert.match(view.account.labels.ar.remaining, /المتبقي/);
+  ok(await w.call(bill, "POST", "/v1/invoices/inv1/payments", { amountMinor: 20000, method: "CASH" }));
+  const paid = ok(await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: S.patient, kiorexUserRef: "kx-user-1" })).plans[0].account;
+  assert.deepEqual([paid.totalMinor, paid.paidMinor, paid.remainingMinor], [30000, 30000, 0], "fully paid shows nothing remaining");
+  assert.deepEqual(Object.keys(paid).sort(), ["currency", "labels", "paidMinor", "remainingMinor", "totalMinor"], "no other invoice data is shared");
 });

@@ -1,6 +1,6 @@
 import { DomainError } from "@kiorly/vertical-framework";
-import { patientPlanView, openRecall, lockedLines } from "@kiorly/dental-domain";
-import type { PriceList, QuotationLine, TreatmentPlan, Appointment } from "@kiorly/dental-domain";
+import { patientPlanView, openRecall, lockedLines, invoiceTotal, paidNet, balance, invoiceState } from "@kiorly/dental-domain";
+import type { Invoice, PriceList, QuotationLine, TreatmentPlan, Appointment } from "@kiorly/dental-domain";
 import { dateOnly, GateError, clinicDay, ident, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 
@@ -9,6 +9,12 @@ import type { Ctx, Op, Rec } from "./core.ts";
  * The platform proves who the patient is; this side proves the link exists, is not revoked, and returns only what a patient may see.
  * Gated by dental.patient_app (needs counsel sign-off on sharing records with the app).
  */
+/** Words the patient app shows next to the account figures (Arabic and English); the figures themselves come from the invoices. */
+export const PATIENT_ACCOUNT_LABELS = {
+  en: { total: "Total", paid: "Paid", remaining: "Remaining balance" },
+  ar: { total: "الإجمالي", paid: "المدفوع", remaining: "الرصيد المتبقي" },
+} as const;
+
 export function serviceApi(op: Op) {
   const PERM = ["dental.patient_service"];
   async function link(x: Ctx, i: Rec): Promise<string> {
@@ -26,7 +32,11 @@ export function serviceApi(op: Op) {
       const plan = r.plan as TreatmentPlan;
       // K1: an item that is already invoiced or paid shows the amount it was quoted and billed at, not today's price list
       const prev = (await x.c.query("select lines from quotations where org_id=$1 and plan_id=$2 order by version desc limit 1", [x.orgId, plan.id])).rows[0]?.lines as QuotationLine[] | undefined;
-      plans.push(patientPlanView(plan, prices, Object.fromEntries(Object.values(lockedLines(plan, prev)).map((l) => [l.itemId, l.totalMinor]))));
+      const view = patientPlanView(plan, prices, Object.fromEntries(Object.values(lockedLines(plan, prev)).map((l) => [l.itemId, l.totalMinor])));
+      // K1-DE-02: what the patient owes on this plan, summed from the plan's issued invoices with the same functions the invoice uses (drafts and voided invoices do not count)
+      const invs = (await x.c.query("select invoice from invoices where org_id=$1 and patient_ref=$2 and plan_id=$3 order by created_at", [x.orgId, ref, plan.id])).rows.map((q) => q.invoice as Invoice).filter((v) => !["DRAFT", "VOID"].includes(invoiceState(v)));
+      const account = invs.length ? { currency: invs[0]!.currency, totalMinor: invs.reduce((a, v) => a + invoiceTotal(v), 0), paidMinor: invs.reduce((a, v) => a + paidNet(v), 0), remainingMinor: Math.max(0, invs.reduce((a, v) => a + balance(v), 0)), labels: PATIENT_ACCOUNT_LABELS } : null;
+      plans.push({ ...view, account } as never);
     }
     const appts = (await x.c.query("select appointment from appointments where org_id=$1 and patient_ref=$2 and state in ('BOOKED','CONFIRMED') and starts_at >= $3 order by starts_at limit 5", [x.orgId, ref, x.now])).rows.map((r) => { const a = r.appointment as Appointment; return { id: a.id, start: a.start, end: a.end, state: a.state.state, reason: a.reason }; });
     const recalls = (await x.c.query("select id, kind, due_on from recalls where org_id=$1 and patient_ref=$2 and state in ('DUE','CONTACTED') order by due_on limit 3", [x.orgId, ref])).rows.map((r) => ({ id: r.id, kind: r.kind, dueOn: dateOnly(r.due_on as Date) }));
