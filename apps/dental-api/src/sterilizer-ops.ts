@@ -3,6 +3,7 @@ import type { SterilizerCycle } from "@kiorly/dental-domain";
 import { bad, ident, num, row, str } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { vr, view } from "./vrecords.ts";
+import { sterilizationQuality } from "./sterilization-quality.ts";
 
 /**
  * The steps around a recorded cycle: a load that is running, its unload by a named person, and a READ-ONLY view of a connected sterilizer.
@@ -41,5 +42,9 @@ export function sterilizerOpsApi(op: Op, d: Deps) {
       return { configured: true, readOnly: true, devices: list.map((v) => { const stale = !(now - Date.parse(v.observedAt) <= STALE_MS); return { sterilizerId: v.sterilizerId, observedAt: v.observedAt, stale, phase: stale ? "UNKNOWN" : v.phase }; }) };
     } catch { return { configured: true, readOnly: true, devices: [], unavailable: true }; }
   });
-  return { loadStart, loadAbort, loadList, unload, devices };
+  const evidence = op({ name: "sterilization-evidence", perm: ["dental.view", "dental.sterilization.manage"] }, async (x: Ctx) => {
+    const rows = (await x.c.query("select cycle from sterilizer_cycles where org_id=$1 and (cycle->>'startedAt')::timestamptz > $2::timestamptz - interval '60 days'", [x.orgId, x.now])).rows;
+    return sterilizationQuality(rows.map((r) => r.cycle as SterilizerCycle), x.now.slice(0, 10));
+  });
+  return { loadStart, loadAbort, loadList, unload, devices, evidence };
 }

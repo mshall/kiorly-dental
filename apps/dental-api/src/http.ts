@@ -237,6 +237,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   r("/v1/me/layout", ({ p }) => app.getLayout(p, {}));
   w("/v1/me/layout", ({ p, body, key }) => app.setLayout(p, body, key), "PUT");
   r("/v1/sterilizer-loads", ({ p }) => app.loadList(p, {}));
+  r("/v1/sterilization-evidence", ({ p }) => app.evidence(p, {}));
   w("/v1/sterilizer-loads", ({ p, body, key }) => app.loadStart(p, body, key));
   w("/v1/sterilizer-loads/:id/abort", ({ p, params, body, key }) => app.loadAbort(p, { ...body, loadId: params[0] }, key));
   w("/v1/sterilizer-cycles/:id/unload", ({ p, params, body, key }) => app.unload(p, { ...body, cycleId: params[0] }, key));
