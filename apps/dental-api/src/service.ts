@@ -1,6 +1,6 @@
 import { DomainError } from "@kiorly/vertical-framework";
-import { patientPlanView, openRecall } from "@kiorly/dental-domain";
-import type { PriceList, TreatmentPlan, Appointment } from "@kiorly/dental-domain";
+import { patientPlanView, openRecall, lockedLines } from "@kiorly/dental-domain";
+import type { PriceList, QuotationLine, TreatmentPlan, Appointment } from "@kiorly/dental-domain";
 import { dateOnly, GateError, clinicDay, ident, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 
@@ -21,7 +21,13 @@ export function serviceApi(op: Op) {
     const ref = await link(x, i);
     const fee = (await x.c.query("select value from config where org_id=$1 and key='price_list' order by version desc limit 1", [x.orgId])).rows[0]?.value as PriceList | undefined;
     const prices: PriceList = fee ?? { currency: (await x.cfg()).currency, pricesMinor: {} };
-    const plans = (await x.c.query("select plan from plans where org_id=$1 and patient_ref=$2 and clinical_state in ('PRESENTED','ACCEPTED','IN_PROGRESS','COMPLETED') order by created_at desc limit 5", [x.orgId, ref])).rows.map((r) => patientPlanView(r.plan as TreatmentPlan, prices));
+    const plans: ReturnType<typeof patientPlanView>[] = [];
+    for (const r of (await x.c.query("select plan from plans where org_id=$1 and patient_ref=$2 and clinical_state in ('PRESENTED','ACCEPTED','IN_PROGRESS','COMPLETED') order by created_at desc limit 5", [x.orgId, ref])).rows) {
+      const plan = r.plan as TreatmentPlan;
+      // K1: an item that is already invoiced or paid shows the amount it was quoted and billed at, not today's price list
+      const prev = (await x.c.query("select lines from quotations where org_id=$1 and plan_id=$2 order by version desc limit 1", [x.orgId, plan.id])).rows[0]?.lines as QuotationLine[] | undefined;
+      plans.push(patientPlanView(plan, prices, Object.fromEntries(Object.values(lockedLines(plan, prev)).map((l) => [l.itemId, l.totalMinor]))));
+    }
     const appts = (await x.c.query("select appointment from appointments where org_id=$1 and patient_ref=$2 and state in ('BOOKED','CONFIRMED') and starts_at >= $3 order by starts_at limit 5", [x.orgId, ref, x.now])).rows.map((r) => { const a = r.appointment as Appointment; return { id: a.id, start: a.start, end: a.end, state: a.state.state, reason: a.reason }; });
     const recalls = (await x.c.query("select id, kind, due_on from recalls where org_id=$1 and patient_ref=$2 and state in ('DUE','CONTACTED') order by due_on limit 3", [x.orgId, ref])).rows.map((r) => ({ id: r.id, kind: r.kind, dueOn: dateOnly(r.due_on as Date) }));
     return { id: `home:${ref}`, clinic: { id: x.org.id, name: x.org.name }, plans, appointments: appts, recalls };
