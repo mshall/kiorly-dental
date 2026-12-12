@@ -1,4 +1,4 @@
-import { businessMetrics } from "@kiorex/engines";
+import { businessMetrics } from "@kiorly/engines";
 import { PROCEDURES, balance, invoiceTotal, lineTotal } from "@kiorly/dental-domain";
 import type { Claim, Invoice, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";

@@ -1,5 +1,5 @@
-import { fiActionCenter, fiActionStore, fiBriefing, fiCommandCenter, fiDetectors, fiMetrics as metricsEngine } from "@kiorex/engines";
-import type { fiMetrics, providerHost } from "@kiorex/engines";
+import { fiActionCenter, fiActionStore, fiBriefing, fiCommandCenter, fiDetectors, fiMetrics as metricsEngine } from "@kiorly/engines";
+import type { fiMetrics, providerHost } from "@kiorly/engines";
 import { invoiceTotal } from "@kiorly/dental-domain";
 import type { Claim, DentalConfig, Invoice, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
@@ -10,7 +10,7 @@ import { PAGE, ROW_LISTS, firstPage, rows } from "./fi-page.ts";
 import { addDays, localDate, openDayCount, periodBounds } from "./clinic-time.ts";
 
 /**
- * Dental on the shared Financial Intelligence and Business Action Center (@kiorex/engines 0.22.0). This file supplies the facts from the practice's own tables,
+ * Dental on the shared Financial Intelligence and Business Action Center (@kiorly/engines 0.22.0). This file supplies the facts from the practice's own tables,
  * maps the session's permissions to the shared ones and enforces the flag; metrics, detectors and the action state machine are the engine's. Record ids only
  * (no patient names or clinical text) in anything handed to the engine. Organisation-wide: Dental has no branch dimension.
  */

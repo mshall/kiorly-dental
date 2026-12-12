@@ -3,7 +3,7 @@
 //
 //   E2E_ADMIN_URL=postgres://postgres:postgres@127.0.0.1:<port>/postgres node scripts/e2e-private-stack.ts
 //
-// What is NOT exercised here: the real Kiorex platform, Passport sign-in, Kiorly Pay (see the opt-in joint run), push or notification providers.
+// What is NOT exercised here: the real Kiorly platform, Passport sign-in, Kiorly Pay (see the opt-in joint run), push or notification providers.
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { createServer } from "node:http";

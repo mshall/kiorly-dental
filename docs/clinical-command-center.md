@@ -47,7 +47,7 @@ patient's anatomy, has no third molars or primary teeth, and records nothing. It
 
 ## Messages
 Plan follow-up uses the hub's recall template (opt-in basis; the hub catalogue lists care-plan follow-up there). Its wording speaks of a check-up. When the hub sends, a
-patient with no Kiorex link is refused up front (`NOT_LINKED`). The simulated sender holds recall and follow-up outside opening hours.
+patient with no Kiorly link is refused up front (`NOT_LINKED`). The simulated sender holds recall and follow-up outside opening hours.
 
 ## Optional restriction
 `restrictChartReads` (off by default): tooth and gum charts need a clinical permission, not just view.

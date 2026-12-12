@@ -1,7 +1,7 @@
 /**
- * Kiorex dental service category WITHOUT duplicate dentist listings. A dentist already listed on Kiorex (a Clinic doctor whose
+ * Kiorly dental service category WITHOUT duplicate dentist listings. A dentist already listed on Kiorly (a Clinic doctor whose
  * specialty is DENTISTRY) keeps ONE practitioner listing; dental services are attached to it as service types. A new
- * practitioner listing is proposed only for a verified dentist with no listing at all. Kiorex executes the plan; this decides it.
+ * practitioner listing is proposed only for a verified dentist with no listing at all. Kiorly executes the plan; this decides it.
  */
 export interface ExistingListing { listingId: string; practitionerKey: string; clinicId: string; specialty: string; serviceTypes: string[] }
 export interface DentalProvider { practitionerKey: string; clinicId: string; verified: boolean; services: string[] }

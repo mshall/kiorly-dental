@@ -1,5 +1,5 @@
 // Architecture fitness for kiorly-dental (three-layer model, ADR-074): layer 1 the Dental domain engine -> layer 2 KVF (the versioned
-// @kiorly/vertical-framework package) -> (ports to) layer 3 shared engines (@kiorex/engines). Since the repository split, nothing here may reach
+// @kiorly/vertical-framework package) -> (ports to) layer 3 shared engines (@kiorly/engines). Since the repository split, nothing here may reach
 // into Radiology: shared code comes only from versioned packages.
 import test from "node:test";
 import assert from "node:assert/strict";

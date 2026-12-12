@@ -1,4 +1,4 @@
-// E22 clinical safety on the shared engine (@kiorex/engines safetyRules): versioned rule sets with clinical approval, checked before prescriptions and
+// E22 clinical safety on the shared engine (@kiorly/engines safetyRules): versioned rule sets with clinical approval, checked before prescriptions and
 // procedures. Safety invariants: no approved rule ships, so by default nothing is blocked or alerted; a draft never fires; only a verified clinician other
 // than the author approves; an approved BLOCK rule stops the prescription for the patient it matches; the newest approved version wins.
 import test, { after, before } from "node:test";

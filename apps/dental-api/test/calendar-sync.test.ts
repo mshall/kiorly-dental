@@ -17,7 +17,7 @@ function setup(rows: ReturnType<typeof row>[], answer: (path: string, body: Reco
 }
 
 test("off unless the address, key, secret and organisations are all set", () => {
-  const env = { KIOREX_PRO_CALENDAR_URL: "https://kx.test/", KIOREX_PRO_CALENDAR_PRODUCT_KEY: "k", KX_SECRET_PRO_CALENDAR: "s" };
+  const env = { KIORLY_PRO_CALENDAR_URL: "https://kx.test/", KIORLY_PRO_CALENDAR_PRODUCT_KEY: "k", KX_SECRET_PRO_CALENDAR: "s" };
   assert.equal(calendarSyncConfig(env), undefined);
   assert.deepEqual(calendarSyncConfig({ ...env, KD_PRO_CALENDAR_ORGS: "o1, o2" })?.orgs, ["o1", "o2"]);
 });

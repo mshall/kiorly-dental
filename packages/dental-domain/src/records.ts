@@ -90,7 +90,7 @@ export const STARTER_CONSENT_TEMPLATES: readonly Pick<ConsentTemplate, "kind" | 
 // ------------------------------------------------------------------------------------------------ prescriptions (record + print; not an electronic prescription)
 export interface RxItem {
   drug: string; strength?: string; form?: string; dose: string; route: "ORAL" | "TOPICAL" | "RINSE" | "OTHER"; frequency: string; durationDays: number; instructions?: string;
-  /** Catalogue or prescriber flag (additive). True blocks the item: controlled medicines are never issued (E16, @kiorex/erx-core). */
+  /** Catalogue or prescriber flag (additive). True blocks the item: controlled medicines are never issued (E16, @kiorly/erx-core). */
   controlled?: boolean;
   /** Catalogue schedule or class text (additive); anything other than "not scheduled" blocks the item. */
   schedule?: string;
@@ -99,7 +99,7 @@ export interface RxSafetyOptions {
   /** Organisation or market list of controlled ingredient names (DentalConfig.controlledIngredients). Empty means only flag and schedule are checked. */
   controlledIngredients?: readonly string[];
   /**
-   * Port to the shared controlled-medicine rule (layer 3, @kiorex/erx-core isControlled; the API injects it). Without it the domain is conservative:
+   * Port to the shared controlled-medicine rule (layer 3, @kiorly/erx-core isControlled; the API injects it). Without it the domain is conservative:
    * any item flagged controlled or carrying any schedule text is blocked.
    */
   isControlled?: (i: { controlled?: boolean | null; schedule?: string | null }) => boolean;
@@ -108,7 +108,7 @@ export const CONTROLLED_NOT_PERMITTED = "CONTROLLED_NOT_PERMITTED" as const;
 const conservativeRule = (i: { controlled?: boolean | null; schedule?: string | null }) => i.controlled === true || (typeof i.schedule === "string" && i.schedule.trim() !== "");
 const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
- * E16 safety P0: items that must stop a prescription. The flag and schedule rule is the shared one (@kiorex/erx-core, injected as a port); the ingredient list
+ * E16 safety P0: items that must stop a prescription. The flag and schedule rule is the shared one (@kiorly/erx-core, injected as a port); the ingredient list
  * matches the free-text drug name case-insensitively from a word start (so a brand that contains the ingredient is caught). An unknown drug is never an override.
  */
 export function rxControlledBlockers(items: readonly RxItem[], controlledIngredients: readonly string[] = [], isControlled: RxSafetyOptions["isControlled"] = conservativeRule): RxItem[] {

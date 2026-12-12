@@ -1,16 +1,17 @@
 /**
- * Mode B: standalone Dental asks to join Kiorex marketplace (ADR-040).
+ * Mode B: standalone Dental asks to join Kiorly marketplace (ADR-040).
  * Intake kind = DENTAL (no partner handshake credentials — marketplace listing path).
  */
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
-import { INTAKE_PATH, enrolmentIdOf, newIntakeNonce, signIntakeRequest } from "@kiorex/contracts";
-import { providerOnboarding } from "@kiorex/engines";
+import { INTAKE_PATH, enrolmentIdOf, newIntakeNonce, signIntakeRequest } from "@kiorly/contracts";
+import { providerOnboarding } from "@kiorly/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
-import { canRequest, computeDentalSteps, progressPct, type ConnectStatus, type ConnectStep } from "./kiorex-connect.logic.ts";
+import { canRequest, computeDentalSteps, progressPct, type ConnectStatus, type ConnectStep } from "./kiorly-connect.logic.ts";
+import { withKiorlyEnv } from "./env-alias.ts";
 
 /**
- * Provider policy advice from the shared engine (OB-30, @kiorex/engines 0.14.0 providerOnboarding.adviceFor): one mapping for every
+ * Provider policy advice from the shared engine (OB-30, @kiorly/engines 0.14.0 providerOnboarding.adviceFor): one mapping for every
  * product. Verification stays FIXTURE here (never approves a real provider), a human decision is always required, and the
  * government registry stays AWAITING_HUMAN_CONFIRMATION. Dentists map to the Dental Syndicate credential (N-5, NEEDS_COUNSEL_REVIEW).
  */
@@ -70,7 +71,7 @@ export const unseal = (enc: string): string | undefined => {
   return tag === p[3] ? s : undefined;
 };
 const isEnrolment = (code: unknown): code is string => typeof code === "string" && !!enrolmentIdOf(code);
-const marketplaceHost = () => (process.env.KIOREX_BASE_URL ?? process.env.KIOREX_API_URL ?? "http://localhost:4000").replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+const marketplaceHost = () => (withKiorlyEnv(process.env).KIORLY_BASE_URL ?? withKiorlyEnv(process.env).KIORLY_API_URL ?? "http://localhost:4000").replace(/\/+$/, "").replace(/\/api\/v1$/, "");
 const deriveStatusToken = (orgId: string) => createHmac("sha256", createHash("sha256").update(kek()).digest()).update(`kiorex-connect-status:${orgId}`).digest("base64url");
 
 export function marketplaceConnectApi(d: Deps, op: Op) {
@@ -101,7 +102,7 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
       licenceRecorded: !!doc.licenceRecorded,
       termsAccepted: !!doc.terms,
       payoutLabel: !!doc.payoutLabel,
-      liveOnKiorex: status === "APPROVED",
+      liveOnKiorly: status === "APPROVED",
     });
     return {
       status,
@@ -197,10 +198,10 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
   });
 
   return {
-    kiorexConnectGet: get,
-    kiorexConnectAcceptTerms: acceptTerms,
-    kiorexConnectSetPayout: setPayout,
-    kiorexConnectMarkLicence: markLicence,
-    kiorexConnectRequest: request,
+    kiorlyConnectGet: get,
+    kiorlyConnectAcceptTerms: acceptTerms,
+    kiorlyConnectSetPayout: setPayout,
+    kiorlyConnectMarkLicence: markLicence,
+    kiorlyConnectRequest: request,
   };
 }

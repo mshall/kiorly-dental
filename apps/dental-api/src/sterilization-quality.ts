@@ -1,4 +1,4 @@
-import { qualityMonitor as qm } from "@kiorex/engines";
+import { qualityMonitor as qm } from "@kiorly/engines";
 import type { SterilizerCycle } from "@kiorly/dental-domain";
 
 /**

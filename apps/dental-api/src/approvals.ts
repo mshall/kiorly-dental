@@ -1,6 +1,6 @@
 // ADR-113: a refund or write-off is asked for by one person and approved by a different one. No amount limits are set: every amount needs the second person.
 import { DomainError, postLedger } from "@kiorly/vertical-framework";
-import { makerChecker } from "@kiorex/engines";
+import { makerChecker } from "@kiorly/engines";
 import { PAYMENT_METHODS, balance, paidNet, writeOffInvoice } from "@kiorly/dental-domain";
 import type { Invoice } from "@kiorly/dental-domain";
 import { bad, ident, num, oneOf, row, str } from "./core.ts";

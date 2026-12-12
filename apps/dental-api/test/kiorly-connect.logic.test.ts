@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { canRequest, computeDentalSteps, progressPct } from "../src/kiorex-connect.logic.ts";
-import { connectKek, sealForTest, unseal } from "../src/kiorex-connect.ts";
+import { canRequest, computeDentalSteps, progressPct } from "../src/kiorly-connect.logic.ts";
+import { connectKek, sealForTest, unseal } from "../src/kiorly-connect.ts";
 
-describe("dental kiorex-connect steps (Mode B)", () => {
+describe("dental kiorly-connect steps (Mode B)", () => {
   it("blocks request until chairs, fees, licence, payout and terms are done", () => {
     const steps = computeDentalSteps({
       status: "CONSENTED",
@@ -12,7 +12,7 @@ describe("dental kiorex-connect steps (Mode B)", () => {
       licenceRecorded: false,
       termsAccepted: true,
       payoutLabel: true,
-      liveOnKiorex: false,
+      liveOnKiorly: false,
     });
     assert.equal(canRequest(steps, "CONSENTED"), false);
   });
@@ -25,7 +25,7 @@ describe("dental kiorex-connect steps (Mode B)", () => {
       licenceRecorded: true,
       termsAccepted: true,
       payoutLabel: true,
-      liveOnKiorex: false,
+      liveOnKiorly: false,
     });
     assert.equal(canRequest(steps, "CONSENTED"), true);
     assert.ok(progressPct(steps) >= 70);

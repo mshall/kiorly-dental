@@ -1,13 +1,13 @@
 import { DomainError } from "@kiorly/vertical-framework";
 import { localDate } from "./clinic-time.ts";
-import { credentialExpiry } from "@kiorex/engines";
+import { credentialExpiry } from "@kiorly/engines";
 import { loadConfig, clinicDay, effectiveFlags, ident, oneOf, str } from "./core.ts";
 import type { Deps, Op, Rec } from "./core.ts";
 import { clinicalStanding, emitCredentialStatus, staffCredentials } from "./credential-standing.ts";
 import { vr, view } from "./vrecords.ts";
 
 /**
- * S12 staff licences and certificates on the shared engine (@kiorex/engines credentialExpiry). The credential number is kept, but never put in an event or a log line.
+ * S12 staff licences and certificates on the shared engine (@kiorly/engines credentialExpiry). The credential number is kept, but never put in an event or a log line.
  * Verification is recorded by a named person, never inferred; self-verification and verifying an expired document are refused by the engine.
  * Only the alerts sit behind `dental.credential_alerts`; blocking an act on a missing or expired credential is a safety control and is never a flag (ADR-025).
  * OB-30: four eyes (the admin who entered a credential cannot verify it), revoke with a reason, a lapsed licence restricts that dentist's clinical writes

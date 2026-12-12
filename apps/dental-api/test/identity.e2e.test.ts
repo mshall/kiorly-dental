@@ -1,4 +1,4 @@
-// E10 patient identity on the shared package (@kiorex/patient-identity 0.1.x): duplicate warnings at registration (matchRecords / rankCandidates, never an
+// E10 patient identity on the shared package (@kiorly/patient-identity 0.1.x): duplicate warnings at registration (matchRecords / rankCandidates, never an
 // automatic merge), blind-index tokens for phone and national id (the raw national id is never stored; only a masked form), look-up by token within the
 // practice only. Identity invariants: no raw national id at rest, tokens are keyed per deployment, another practice's patients are never candidates.
 import test, { after, before } from "node:test";

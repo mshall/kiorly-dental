@@ -1,6 +1,6 @@
-// WS5 Kiorly Pay for Kiorly Dental, patient side (Kiorex patient app), end to end over HTTP. Patient tokens (role PATIENT, scoped by patientRef) reach only
+// WS5 Kiorly Pay for Kiorly Dental, patient side (Kiorly patient app), end to end over HTTP. Patient tokens (role PATIENT, scoped by patientRef) reach only
 // /v1/me/ routes. They cover: the patient's open invoices with their instalments, starting a payment that answers with the Kiorly Pay CheckoutAction,
-// payment status and refund status. The flag dental.kiorly_pay is off by default. The real @kiorex/pay-contract 1.3.0 client, signed with
+// payment status and refund status. The flag dental.kiorly_pay is off by default. The real @kiorly/pay-contract 1.3.0 client, signed with
 // signControlPlaneRequest, talks to a stand-in of the WS2 product API that checks the product-key HMAC and the Idempotency-Key. Callbacks are signed and
 // validated against the published contract events. Synthetic data only.
 import test, { before, after } from "node:test";
@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
-import { signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
-import { createPayClient } from "@kiorex/pay-contract/client";
+import { signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
+import { createPayClient } from "@kiorly/pay-contract/client";
 import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who, approvedRefund } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 import type { Principal } from "../src/auth.ts";
@@ -104,13 +104,13 @@ test("start: the patient pays their own invoice with a chosen method and gets th
     assert.equal((await w.call(A, "POST", `/v1/me/invoices/${i.id}/payments`, body)).body.code, code, JSON.stringify(body));
   assert.equal((await w.call(A, "POST", `/v1/me/invoices/${i.id}/payments`, { method: "card" }, { noKey: true })).body.code, "IDEMPOTENCY_KEY_REQUIRED");
   const before = calls.length;
-  const r = ok(await w.call(A, "POST", `/v1/me/invoices/${i.id}/payments`, { method: "card", channel: "ios", returnUrl: "https://app.kiorex.example/pay/done" }, { key: "pat-start-1" }));
+  const r = ok(await w.call(A, "POST", `/v1/me/invoices/${i.id}/payments`, { method: "card", channel: "ios", returnUrl: "https://app.kiorly.example/pay/done" }, { key: "pat-start-1" }));
   assert.equal(r.invoiceId, i.id); assert.equal(r.purpose, "FULL"); assert.equal(r.amountMinor, i.total); assert.equal(r.currency, "EGP"); assert.equal(r.status, "REQUIRES_ACTION");
   assert.deepEqual(r.nextAction, { type: "redirect", url: `https://pay.example/checkout/${r.intentId}` });
   assert.equal(calls.length, before + 1); const sent = JSON.parse(calls.at(-1)!.body); assert.match(calls.at(-1)!.path, /\/payment-intents$/);
   assert.deepEqual({ merchantRef: sent.merchantRef, subject: sent.subject, method: sent.method, channel: sent.channel, metadata: sent.metadata, captureMode: sent.captureMode }, { merchantRef: { orgId: S.orgId, merchantId: "m_dental_a" }, subject: { type: "dental_invoice", id: i.id }, method: "card", channel: "ios", metadata: { purpose: "FULL" }, captureMode: "AUTO" });
   for (const needle of ["Synthetic Patient", "p-a", "KD-EXAM", "KD-FILL", "tooth", "surfaces", "passport-"]) assert.ok(!calls.at(-1)!.body.includes(needle), `no ${needle} sent to the gateway`);
-  const again = ok(await w.call(A, "POST", `/v1/me/invoices/${i.id}/payments`, { method: "card", channel: "ios", returnUrl: "https://app.kiorex.example/pay/done" }, { key: "pat-start-1" }));
+  const again = ok(await w.call(A, "POST", `/v1/me/invoices/${i.id}/payments`, { method: "card", channel: "ios", returnUrl: "https://app.kiorly.example/pay/done" }, { key: "pat-start-1" }));
   assert.deepEqual(again, r, "same Idempotency-Key, same answer"); assert.equal(calls.length, before + 1, "and no second gateway call");
   assert.equal((await w.call(A, "POST", `/v1/me/invoices/${i.id}/payments`, { method: "card" })).body.code, "NOTHING_DUE", "the started payment counts");
   assert.equal((await invState(i.id)).balanceMinor, i.total, "a checkout action is not a payment");

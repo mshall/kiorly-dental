@@ -5,7 +5,7 @@ import { t, lang, digits } from "../i18n.js";
 import { enhanceCards } from "../../kiorly-cards.js";
 
 /**
- * Shared Financial Intelligence and Business Action Center (@kiorex/engines) on the shared card kit. The server computes every figure; this only shows it, with
+ * Shared Financial Intelligence and Business Action Center (@kiorly/engines) on the shared card kit. The server computes every figure; this only shows it, with
  * "not available" for what the practice does not record (never zero). Hidden entirely while the flag is off. Estimates and verified value stay apart.
  */
 const FLOW = { DETECTED: ["investigate", "dismiss"], INVESTIGATING: ["analyze", "dismiss"], ANALYZED: ["recommend", "dismiss"], RECOMMENDED: ["approve", "dismiss"], APPROVED: ["assign"], ASSIGNED: ["start"], EXECUTING: ["complete"], EXECUTED: ["measure"], MEASURED: ["verify"], VERIFIED: ["reopen"], DISMISSED: ["reopen"] };

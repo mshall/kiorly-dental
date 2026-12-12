@@ -1,4 +1,4 @@
-import type { fiCommandCenter } from "@kiorex/engines";
+import type { fiCommandCenter } from "@kiorly/engines";
 
 /**
  * The command center's figures are computed over every record; only the LISTS in the answer are cut to a first page, each with its true total, so the

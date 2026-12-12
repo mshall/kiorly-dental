@@ -152,7 +152,7 @@ export function scheduleApi(d: Deps, op: Op) {
       dueOn: dateOnly(r.due_on as Date), lastVisitAt: r.last_visit ? (r.last_visit as Date).toISOString() : null, lastReminder: r.last_state ? { state: r.last_state as string, reason: r.last_reason as string | null, at: (r.last_at as Date).toISOString() } : null })) };
   });
   /** Queue a recall reminder for the patient (never sent without an opt-in, never twice inside the cooldown). The worker below delivers whatever is due. */
-  /** When the hub sends, it reaches a patient only through their Kiorex link: say so now rather than "queued" and a silent skip later. */
+  /** When the hub sends, it reaches a patient only through their Kiorly link: say so now rather than "queued" and a silent skip later. */
   const notLinked = async (x: Ctx, patientRef: string) => (await commsModeOf(x.c, x.orgId)) === "primary" && !(await x.c.query("select 1 from patient_links where org_id=$1 and patient_ref=$2 and revoked_at is null", [x.orgId, patientRef])).rowCount;
   async function remindOne(x: Ctx, rid: string, channel: unknown) {
     const r = await row(x.c, "recalls", x.orgId, rid, true); const rec = r.recall as Recall;

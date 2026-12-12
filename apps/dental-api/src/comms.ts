@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { commsClient } from "@kiorex/engines";
-import { checkTemplateVariables, templateKeyFor } from "@kiorex/contracts";
+import { commsClient } from "@kiorly/engines";
+import { checkTemplateVariables, templateKeyFor } from "@kiorly/contracts";
 import { DomainError, SqlCommsOutboxStore, commsOutboxRow, receiveHubStatus } from "@kiorly/vertical-framework";
 import type { CommsOutboxRowShape } from "@kiorly/vertical-framework";
 import { audit } from "./db.ts";
@@ -8,10 +8,10 @@ import type { Db, Tx } from "./db.ts";
 import { effectiveFlags, loadConfig } from "./core.ts";
 
 /**
- * ADR-101 single communication layer, Dental side (brief E.2): appointment reminders and recalls through the Kiorex MessagingHub. `dental.comms_via_hub` (launch-locked,
+ * ADR-101 single communication layer, Dental side (brief E.2): appointment reminders and recalls through the Kiorly MessagingHub. `dental.comms_via_hub` (launch-locked,
  * depends on dental.enabled) selects the hub per organisation; the organisation's `comms_hub` mode is shadow (default: the existing notifier sends, the hub gets a
  * dryRun request) or primary (the request is queued in comms_outbox in the reminder's own transaction; the product never sends rendered text). `dental.messaging` keeps
- * meaning "messaging allowed at all": with it off nothing is queued for real sending. A patient is reachable only through their Kiorex link (patient_links).
+ * meaning "messaging allowed at all": with it off nothing is queued for real sending. A patient is reachable only through their Kiorly link (patient_links).
  */
 export const FLAG_COMMS = "dental.comms_via_hub";
 export type CommsMode = "off" | "shadow" | "primary";
@@ -33,7 +33,7 @@ export function dentalComms(d: { db: Db; now: () => string; commsCallbackSecrets
   /**
    * The hub request for one reminder row from the contracts 1.33.0 catalogue: `templateKeyFor("kiorly-dental", purpose)` (dental.appointment_reminder,
    * dental.recall_reminder), catalogue variables only (org; date and time of the appointment), ids only in `deepLink.ref`, checked with `checkTemplateVariables`.
-   * Null with a reason when the hub cannot take it (no Kiorex link, or an appointment reminder without an appointment time).
+   * Null with a reason when the hub cannot take it (no Kiorly link, or an appointment reminder without an appointment time).
    */
   async function reminderRequest(c: Tx, orgId: string, r: Record<string, any>, dryRun: boolean): Promise<{ req: commsClient.CommsRequest | null; reason?: string }> {
     const p = PURPOSE[r.kind as string] ?? { purpose: "APPOINTMENT_REMINDER", basis: "TRANSACTIONAL" as const };
@@ -82,7 +82,7 @@ export function dentalComms(d: { db: Db; now: () => string; commsCallbackSecrets
   }
   /**
    * Wave 2 messages through the hub (S02 waitlist offer, S07 recall, S08 review invitation), same rules as the reminders: the contracts catalogue template for
-   * the purpose (templateKeyFor), catalogue variables only, the patient reached only through their Kiorex link, consent basis OPTED_IN. Mode off: nothing is
+   * the purpose (templateKeyFor), catalogue variables only, the patient reached only through their Kiorly link, consent basis OPTED_IN. Mode off: nothing is
    * queued; shadow: a dryRun request is queued; primary: a real request is queued only when dental.messaging is on too. The caller's transaction carries it.
    */
   async function hubMessage(c: Tx, orgId: string, m: { purpose: "WAITLIST_OFFER" | "RECALL_REMINDER" | "REVIEW_INVITATION"; patientRef: string; key: string; at?: string; locale?: string; /** REVIEW_INVITATION: the signed sv1 survey token (contracts 1.63.0 linkToken). */ link?: string; deepLink?: { kind: "APPOINTMENT" | "NONE" | "SURVEY"; ref?: string } }): Promise<{ queued: "PRIMARY" | "SHADOW" | null; reason?: string }> {

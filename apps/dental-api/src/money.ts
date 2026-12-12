@@ -1,4 +1,4 @@
-import { csvWriter } from "@kiorex/engines";
+import { csvWriter } from "@kiorly/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import { PAYMENT_METHODS, PROCEDURES, balance, claimEvent, draftClaim, draftInvoice, invoiceState, invoiceTotal, issueInvoice, itemInsuranceEvent, itemPaymentEvent, lineLabel, linesFromPlan, paidNet, patientPlanView, procedure, recordReceipt, validateFeeSchedule, voidInvoice,
   workOrderOverview, planStatus } from "@kiorly/dental-domain";
@@ -45,7 +45,7 @@ export async function applyReceipt(x: Ctx, id: string, r: { kind: "PAYMENT" | "R
 }
 
 const INVOICE_CSV_HEAD = ["number", "date", "patient_ref", "status", "currency", "total_minor", "paid_minor", "balance_minor"] as const;
-/** Invoice rows to the accountant CSV through the shared @kiorex/engines writer (no local quoting): UTF-8 BOM, CRLF, RFC 4180 quoting, formula-neutralised text. Money stays integer minor units. */
+/** Invoice rows to the accountant CSV through the shared @kiorly/engines writer (no local quoting): UTF-8 BOM, CRLF, RFC 4180 quoting, formula-neutralised text. Money stays integer minor units. */
 export function invoicesCsv(rows: ReadonlyArray<{ number: string; created_at: Date; patient_ref: string; invoice: unknown }>, tz = "UTC"): string {
   const body = rows.map((r) => { const v = r.invoice as Invoice; return [r.number, localDate(v.issuedAt ?? r.created_at.toISOString(), tz), r.patient_ref, invoiceState(v), v.currency, invoiceTotal(v), paidNet(v), balance(v)]; });
   return csvWriter.csvDocument(INVOICE_CSV_HEAD, body);
@@ -199,7 +199,7 @@ export function moneyApi(op: Op) {
     return { from, to, planAcceptance: rate(accepted, presented), planCompletion: rate(completed, accepted), noShow: rate(ap.no_show, ap.total), appointments: ap, chairUtilisation: rate(Math.min(util.booked, capacity), capacity),
       labRemakeRate: rate(wo.filter((w) => w.remakes > 0).length, wo.length), labOverdue: wo.filter((w) => w.overdue).length, sterilizationReleaseRate: rate(ster.released, ster.total), revenue: { currency: cfg.currency, invoicedMinor: money.invoiced, collectedMinor: money.collected, excludedCurrencies: otherCurrencies } };
   });
-  /** CSV for the organisation's accountant (never submitted anywhere). Shared @kiorex/engines csvWriter: UTF-8 BOM, CRLF, formula-safe cells. */
+  /** CSV for the organisation's accountant (never submitted anywhere). Shared @kiorly/engines csvWriter: UTF-8 BOM, CRLF, formula-safe cells. */
   const csv = op({ name: "export-invoices-csv", perm: ["dental.billing.manage", "dental.admin"], audit: true, entity: "export" }, async (x, i: { from?: string; to?: string }) => {
     const tz = (await x.cfg()).timezone;
     const rows = (await x.c.query("select number, patient_ref, status, invoice, created_at from invoices where org_id=$1 and coalesce((invoice->>'issuedAt')::timestamptz, created_at) >= $2 and coalesce((invoice->>'issuedAt')::timestamptz, created_at) < $3 order by number", [x.orgId, bound(i.from ?? "1970-01-01", tz, "start"), bound(i.to ?? "2999-01-01", tz, "end")])).rows;
