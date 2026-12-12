@@ -50,10 +50,10 @@ export function checkTeeth(teeth: unknown): number[] {
 }
 /** What a patient sees of a plan: no internal notes, no history, no keys. Money is shown only when the organisation priced every item. */
 export interface PatientPlanView { id: string; version: number; state: string; phases: { phase: number; items: { id: string; procedureCode: string; tooth?: number; surfaces?: string[]; status: string; sessionsPlanned: number; sessionsDone: number; priceMinor: number | null }[] }[]; totalMinor: number | null; currency: string }
-export function patientPlanView(p: { id: string; version: number; clinical: { state: string }; items: { id: string; procedureCode: string; tooth?: number; surfaces?: string[]; status: string; sessionsPlanned: number; sessionsDone: number; phase: number }[] }, prices: { currency: string; pricesMinor: Record<string, number> }): PatientPlanView {
+export function patientPlanView(p: { id: string; version: number; clinical: { state: string }; items: { id: string; procedureCode: string; tooth?: number; surfaces?: string[]; status: string; sessionsPlanned: number; sessionsDone: number; phase: number }[] }, prices: { currency: string; pricesMinor: Record<string, number> }, lockedPriceMinor: Record<string, number> = {}): PatientPlanView {
   const phases = new Map<number, PatientPlanView["phases"][number]["items"]>(); let total = 0, complete = true;
   for (const it of p.items.filter((i) => i.status !== "CANCELLED")) {
-    const price = Number.isInteger(prices.pricesMinor[it.procedureCode]) ? (prices.pricesMinor[it.procedureCode] as number) : null; if (price === null) complete = false; else total += price;
+    const price = Number.isInteger(lockedPriceMinor[it.id]) ? (lockedPriceMinor[it.id] as number) : Number.isInteger(prices.pricesMinor[it.procedureCode]) ? (prices.pricesMinor[it.procedureCode] as number) : null; if (price === null) complete = false; else total += price;
     const arr = phases.get(it.phase) ?? []; arr.push({ id: it.id, procedureCode: it.procedureCode, ...(it.tooth !== undefined ? { tooth: it.tooth } : {}), ...(it.surfaces ? { surfaces: it.surfaces } : {}), status: it.status, sessionsPlanned: it.sessionsPlanned, sessionsDone: it.sessionsDone, priceMinor: price }); phases.set(it.phase, arr);
   }
   return { id: p.id, version: p.version, state: p.clinical.state, phases: [...phases.entries()].sort((a, b) => a[0] - b[0]).map(([phase, items]) => ({ phase, items })), totalMinor: complete ? total : null, currency: prices.currency };

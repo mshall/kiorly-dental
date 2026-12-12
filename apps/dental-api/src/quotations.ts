@@ -1,4 +1,5 @@
-import { ageYearsAt, buildQuotation, quotedPlanDigest } from "@kiorly/dental-domain";
+import { ageYearsAt, buildQuotation, lockedLines, quotedPlanDigest } from "@kiorly/dental-domain";
+import type { QuotationLine } from "@kiorly/dental-domain";
 import type { PriceList, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
 import { patientDob, bad, clinicDay, checkRev, dateOnly, ident, notFound, obj, oneOf, row, str } from "./core.ts";
@@ -24,7 +25,9 @@ export function quotationsApi(op: Op) {
     const prices: PriceList = fees ? (fees.value as PriceList) : { currency: (await x.cfg()).currency, pricesMinor: {} };
     const discounts = i.discounts === undefined ? {} : (obj(i.discounts, "discounts") as Record<string, number>);
     if (Object.values(discounts).some((v) => v !== 0) && !x.p.permissions.includes("dental.billing.manage") && !x.p.permissions.includes("dental.admin")) throw new DomainError("FORBIDDEN", "a discount needs dental.billing.manage or dental.admin");
-    const q = buildQuotation(plan, prices, discounts);
+    // K1: items already invoiced or paid keep the amount that was quoted and billed; only the open items are priced again from the current price list.
+    const prev = (await x.c.query("select lines from quotations where org_id=$1 and plan_id=$2 order by version desc limit 1", [x.orgId, planId])).rows[0]?.lines as QuotationLine[] | undefined;
+    const q = buildQuotation(plan, prices, discounts, lockedLines(plan, prev));
     const days = i.validDays === undefined ? DEFAULT_VALID_DAYS : Number(i.validDays);
     if (!Number.isInteger(days) || days < 1 || days > 365) throw bad("validDays is 1 to 365");
     const version = ((await x.c.query("select coalesce(max(version),0)::int v from quotations where org_id=$1 and plan_id=$2", [x.orgId, planId])).rows[0].v as number) + 1;
