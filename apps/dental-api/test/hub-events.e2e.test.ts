@@ -1,5 +1,5 @@
-// Wave 2 messages through the Kiorex MessagingHub (S02 waitlist offer, S08 review invitation, S07 recall queue) and the cross-product vertical events behind
-// dental.vertical_events (launch-locked OFF). Every event is validated against @kiorex/contracts 1.60.0 (KX_CONTRACT_STRICT=1 in the tests). Synthetic data only.
+// Wave 2 messages through the Kiorly MessagingHub (S02 waitlist offer, S08 review invitation, S07 recall queue) and the cross-product vertical events behind
+// dental.vertical_events (launch-locked OFF). Every event is validated against @kiorly/contracts 1.60.0 (KX_CONTRACT_STRICT=1 in the tests). Synthetic data only.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { buildSite, createWorld, iso, ok, who } from "./helpers.ts";
@@ -46,7 +46,7 @@ test("vertical events: OFF by default (nothing emitted); ON, holds, forms and pr
   ok(await w.call(f, "POST", "/v1/booking/holds", { holdId: "vh0", serviceRef: "dental_consultation", chairId: sl.chairId, startsAt: sl.startsAt }));
   assert.equal((await events("VerticalBookingHeld")).length, 0, "flag OFF: no event");
   const { dentalManifest } = await import("@kiorly/dental-domain"); const fl = dentalManifest.featureFlags.find((x) => x.key === "dental.vertical_events")!; assert.equal(fl.defaultOn, false); assert.equal(fl.launchLocked, true);
-  const { FLAG_CATALOGUE } = await import("@kiorex/contracts") as unknown as { FLAG_CATALOGUE: { key: string; launchLocked: boolean; gateIds?: string[] }[] | Record<string, { key: string; launchLocked: boolean; gateIds?: string[] }> };
+  const { FLAG_CATALOGUE } = await import("@kiorly/contracts") as unknown as { FLAG_CATALOGUE: { key: string; launchLocked: boolean; gateIds?: string[] }[] | Record<string, { key: string; launchLocked: boolean; gateIds?: string[] }> };
   const cat = (Array.isArray(FLAG_CATALOGUE) ? FLAG_CATALOGUE : Object.values(FLAG_CATALOGUE)).find((x) => x.key === "dental.vertical_events");
   assert.ok(cat, "contracts 1.64.0 catalogues dental.vertical_events"); assert.equal(cat!.launchLocked, true); assert.deepEqual(cat!.gateIds, ["VE-WC"]);
   await setFlag("dental.vertical_events", true);

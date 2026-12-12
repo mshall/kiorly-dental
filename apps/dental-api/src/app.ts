@@ -42,7 +42,7 @@ import { materialsApi } from "./materials.ts";
 import { commandCenterApi } from "./command-center.ts";
 import { actionCenterApi } from "./action-center.ts";
 import { financialIntelligenceApi } from "./fi.ts";
-import { marketplaceConnectApi } from "./kiorex-connect.ts";
+import { marketplaceConnectApi } from "./kiorly-connect.ts";
 
 /** Application facade: one object, used by HTTP, workers and tests. Every rule lives in @kiorly/dental-domain; this layer gates, persists and records. */
 export function buildApp(d: Deps) {

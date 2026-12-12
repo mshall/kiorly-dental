@@ -1,5 +1,5 @@
 // E46 inbound side for Dental on the shared engine (same semantics as Radiology): gates, dedupe, consent revocation consumer, dead letter, audited replay,
-// isolation; plus the outbound rule that no Dental event waits for a Kiorex receiver that does not exist.
+// isolation; plus the outbound rule that no Dental event waits for a Kiorly receiver that does not exist.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -23,7 +23,7 @@ before(async () => {
 after(async () => { await w.close(); });
 
 test("every Dental domain event is a published contract event with an aggregate mapping", () => {
-  for (const name of Object.keys(DENTAL_EVENTS)) { assert.ok(contractPort.dataFields(name), `${name} in @kiorex/contracts`); assert.ok(DENTAL_AGGREGATES[name], `${name} aggregate`); }
+  for (const name of Object.keys(DENTAL_EVENTS)) { assert.ok(contractPort.dataFields(name), `${name} in @kiorly/contracts`); assert.ok(DENTAL_AGGREGATES[name], `${name} aggregate`); }
 });
 
 test("gates: only the platform service identity with the permission delivers, and only with dental.marketplace on", async () => {

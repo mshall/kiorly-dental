@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { pdfDocument } from "@kiorex/engines";
+import { pdfDocument } from "@kiorly/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import { balance, invoiceTotal, lineTotal, paidNet, procedure, writtenOff } from "@kiorly/dental-domain";
 import type { Invoice, PriceList, TreatmentPlan } from "@kiorly/dental-domain";
@@ -11,7 +11,7 @@ import { vr } from "./vrecords.ts";
 import { planView } from "./vertical.ts";
 
 /**
- * S17 on the shared engine (@kiorex/engines pdfDocument): invoices and treatment estimates as real PDFs in Arabic (shaped, right to left) or English, sealed
+ * S17 on the shared engine (@kiorly/engines pdfDocument): invoices and treatment estimates as real PDFs in Arabic (shaped, right to left) or English, sealed
  * with a verification code and its QR. Issuing records the document's content hash under the code; the public check answers only whether the code is genuine,
  * the document type, the issue time and the hash (no patient data). The PDF is rendered again from the stored content on each download, so it never changes.
  * Needs the deployment's TrueType font (KD_PDF_FONT_PATH: a licensed or OFL Arabic font, a human/infrastructure step); without it a download is refused

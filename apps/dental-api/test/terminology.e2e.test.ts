@@ -1,9 +1,9 @@
-// E20 procedure terminology on the shared engine (@kiorex/engines terminology) fed by the Kiorex reference catalogue DENTAL_PROCEDURE_CURATED (contracts
+// E20 procedure terminology on the shared engine (@kiorly/engines terminology) fed by the Kiorly reference catalogue DENTAL_PROCEDURE_CURATED (contracts
 // 1.70.0): the signed feed is pulled into a read-only mirror (bad signature or invalid code = nothing applied), the curated list shows "being licensed"
 // while empty, and look-ups go through the engine for Dental's working codes (KD) and the curated codes (KXD).
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
-import { signReferenceFeedPage } from "@kiorex/contracts";
+import { signReferenceFeedPage } from "@kiorly/contracts";
 import { buildSite, createWorld, ok, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 
@@ -18,7 +18,7 @@ const feed: typeof fetch = async (input) => {
 };
 const item = (code: string, en: string, ar: string, seq: number) => ({ itemKey: code, version: 1, status: "ACTIVE", code, nameEn: en, nameAr: ar, snapshotSeq: seq, effectiveFrom: "2026-12-04", source: { name: "Kiorly", asOf: "2026-12-04", licenceCode: "KIOREX_CURATED", sourceVersion: "1" }, payload: { procedureCode: code, nameEn: en, nameAr: ar, category: "RESTORATIVE", toothScope: "SURFACE", surfacesRequired: true } });
 let w: World; let S: Site;
-before(async () => { w = await createWorld({ referenceFeed: { baseUrl: "https://kiorex.example.test/api/v1/reference/v1", key: "kiorly-dental-ref", secret: SECRET }, referenceFetch: feed }); S = await buildSite(w, { label: "term" }); });
+before(async () => { w = await createWorld({ referenceFeed: { baseUrl: "https://kiorly.example.test/api/v1/reference/v1", key: "kiorly-dental-ref", secret: SECRET }, referenceFetch: feed }); S = await buildSite(w, { label: "term" }); });
 after(async () => { await w.close(); });
 
 test("empty curated list: 'being licensed'; Dental's working codes are still found through the engine", async () => {

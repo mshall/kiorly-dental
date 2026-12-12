@@ -1,4 +1,4 @@
-import { outboxRunner } from "@kiorex/engines";
+import { outboxRunner } from "@kiorly/engines";
 import { randomUUID } from "node:crypto";
 import { DENTAL_EVENTS } from "@kiorly/dental-domain";
 import type { DentalEventName } from "@kiorly/dental-domain";
@@ -12,7 +12,7 @@ import { VERTICAL_EVENT_AGGREGATES } from "./vevents.ts";
 /**
  * Transactional outbox: the event row commits with the business change. Payloads are limited to the fields declared in DENTAL_EVENTS
  * (ids, versions, codes, hashes): anything else is dropped here, so a name, note or finding can never reach the outbox.
- * Queued for Kiorex (PENDING) only when the organisation is connected AND a Kiorex receiver accepts the type (KIOREX_ROUTED, empty today); everything else is the
+ * Queued for Kiorly (PENDING) only when the organisation is connected AND a Kiorly receiver accepts the type (KIOREX_ROUTED, empty today); everything else is the
  * local audit trail of domain events (SENT / LOCAL_ONLY).
  */
 export async function emit(c: Tx, orgId: string, name: DentalEventName, payload: Record<string, unknown>, idempotencyKey: string, at: string): Promise<void> {
@@ -23,10 +23,10 @@ export async function emit(c: Tx, orgId: string, name: DentalEventName, payload:
 }
 
 export type { DispatchResult } from "@kiorly/vertical-framework";
-/** Delivery through the shared outbox state machine (@kiorex/engines outboxRunner over the vertical-framework SQL store, G-P1-04). */
+/** Delivery through the shared outbox state machine (@kiorly/engines outboxRunner over the vertical-framework SQL store, G-P1-04). */
 export const dispatchOutbox = (db: Db, send: (ev: unknown) => Promise<void>, now = new Date()) => dispatchSqlOutbox(db, send, outboxRunner, now);
 /**
- * VE-WC outbound: the signed sender to the Kiorex Dental webhook (POST /api/v1/webhooks/dental, the DENTAL partner registration's client key and webhook
+ * VE-WC outbound: the signed sender to the Kiorly Dental webhook (POST /api/v1/webhooks/dental, the DENTAL partner registration's client key and webhook
  * secret). Only the types the source accepts are posted; any other PENDING row is dead at once (NOT_ROUTED) rather than sent to be refused.
  */
 export function marketplaceSender(o: { url: string; clientKey: string; secret: string; fetch?: typeof fetch }): (ev: unknown) => Promise<void> {

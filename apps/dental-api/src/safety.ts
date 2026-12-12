@@ -1,4 +1,4 @@
-import { safetyRules } from "@kiorex/engines";
+import { safetyRules } from "@kiorly/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import { GateError, arr, ident, oneOf, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
@@ -7,7 +7,7 @@ import { audit } from "./db.ts";
 import { vr } from "./vrecords.ts";
 
 /**
- * E22 clinical safety on the shared engine (@kiorex/engines safetyRules): versioned rule sets with clinical approval (maker-checker), checked before a
+ * E22 clinical safety on the shared engine (@kiorly/engines safetyRules): versioned rule sets with clinical approval (maker-checker), checked before a
  * prescription and before a treatment session. NO rule set ships: until a dental lead authors rules and another verified clinician approves them, nothing is
  * blocked or alerted (a draft never fires). Rules match tokens built from the patient's record and the planned action:
  *   allergy:<name>  condition:<name>  medication:<name>  anticoagulant  drug:<name>  procedure:<code>

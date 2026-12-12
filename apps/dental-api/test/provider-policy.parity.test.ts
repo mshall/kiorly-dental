@@ -1,10 +1,10 @@
-// OB-30 parity: Dental's provider policy now comes from @kiorex/engines providerOnboarding.adviceFor. This test keeps the removed local
+// OB-30 parity: Dental's provider policy now comes from @kiorly/engines providerOnboarding.adviceFor. This test keeps the removed local
 // mapping (pack -> requirements -> seeded tasks -> risk -> gates) as the reference and proves the engine helper gives the same answer for
 // every Dental Connect state on the same engine version. Only the policy version label differs: the engine names the resolved pack
 // ("EG/*/*/*/*@1.1.0+EG/DENTAL/*/*/*@1.1.0") where the copy used the static pack name ("eg-provider-onboarding-1.1.0"); both are 1.1.0.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { providerOnboarding as po } from "@kiorex/engines";
+import { providerOnboarding as po } from "@kiorly/engines";
 
 const MARKETPLACE = ["REQUESTED", "CHANGES_REQUESTED", "APPROVED", "PAUSED"];
 function removedLocalCopy(status: string, licenceRecorded: boolean, termsAccepted: boolean) {

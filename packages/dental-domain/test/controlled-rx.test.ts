@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isControlled } from "@kiorex/erx-core";
+import { isControlled } from "@kiorly/erx-core";
 import { draftRx, issueRx, rxControlledBlockers, DENTAL_CONFIG_DEFAULTS, validateDentalConfig } from "../src/index.ts";
 
-/** E16 safety P0 in Dental: controlled and narcotic medicines are never issued as a prescription record or handed to eRx (shared rule @kiorex/erx-core assessControlled). */
+/** E16 safety P0 in Dental: controlled and narcotic medicines are never issued as a prescription record or handed to eRx (shared rule @kiorly/erx-core assessControlled). */
 const T = "2027-02-10T08:00:00.000Z";
 const base = { dose: "50 mg", route: "ORAL" as const, frequency: "every 8 hours", durationDays: 3 };
 const mk = (items: Parameters<typeof draftRx>[0]["items"], opts?: { controlledIngredients?: string[] }) => draftRx({ id: "r", patientRef: "p", prescriberId: "d", items, indication: "post-extraction pain", at: T }, { isControlled, ...opts });

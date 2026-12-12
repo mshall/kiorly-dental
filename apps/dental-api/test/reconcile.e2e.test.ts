@@ -1,4 +1,4 @@
-// E32 reconciliation on the shared engine (@kiorex/engines reconcile): Kiorly Pay payouts (which captured online payments they settle, gross, fees, net)
+// E32 reconciliation on the shared engine (@kiorly/engines reconcile): Kiorly Pay payouts (which captured online payments they settle, gross, fees, net)
 // matched against the practice's bank lines. Money invariants: a payout's gross equals what Dental captured for its payments (net of refunds), no payment
 // is in two payouts, whole minor units only, each bank line matched at most once; differences stay visible as exceptions, nothing is adjusted silently.
 import test, { after, before } from "node:test";

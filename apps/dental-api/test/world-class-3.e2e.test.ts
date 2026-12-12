@@ -1,6 +1,6 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
-import type { objectStore, providerMalware } from "@kiorex/engines";
+import type { objectStore, providerMalware } from "@kiorly/engines";
 import { buildSite, createWorld, ok, who } from "./helpers.ts";
 import type { World } from "./helpers.ts";
 

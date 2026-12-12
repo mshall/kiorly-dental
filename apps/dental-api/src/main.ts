@@ -8,15 +8,16 @@ import { dispatchOutbox, marketplaceSender } from "./outbox.ts";
 import { buildServer } from "./http.ts";
 import type { Notifier } from "./core.ts";
 import { readFileSync } from "node:fs";
-import { commsClient, pdfDocument } from "@kiorex/engines";
-import { createPayClient } from "@kiorex/pay-contract/client";
-import { signControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
+import { commsClient, pdfDocument } from "@kiorly/engines";
+import { createPayClient } from "@kiorly/pay-contract/client";
+import { signControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
 import { loadDentalConfig, simulatedImaging, simulatedNotifier, unconfiguredImaging, unconfiguredNotifier } from "./production.ts";
 import { calendarReserve, calendarSync, calendarSyncConfig } from "./calendar-sync.ts";
+import { withKiorlyEnv } from "./env-alias.ts";
 
 // Fails closed: refuses to start with any configuration problem (all listed at once). KD_MODE=simulated runs the in-process imaging and messaging simulators
 // (local development, nothing leaves the system) and is refused on pilot and prod; KD_MODE=production runs no simulator: unconfigured dependencies fail closed.
-const env = process.env;
+const env = withKiorlyEnv(process.env);
 const cfg = loadDentalConfig(env);
 const db = new Db(cfg.databaseUrl);
 await db.migrate();
@@ -25,11 +26,11 @@ const imaging: ImagingPort = production ? unconfiguredImaging : simulatedImaging
 const notifier: Notifier = production ? unconfiguredNotifier : simulatedNotifier;
 const tokens = new TokenService(cfg.tokenSecret || undefined);
 const calendar = calendarSyncConfig(env);
-const app = buildApp({ db, tokens, ...(calendar ? { calendarReserve: calendarReserve(calendar) } : {}), imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), ...(env.KIOREX_API_URL && env.KD_KIOREX_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { kiorexReviews: { baseUrl: env.KIOREX_API_URL, clientKey: env.KD_KIOREX_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), ...(env.KD_KIOREX_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { surveySigning: { clientKey: env.KD_KIOREX_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
+const app = buildApp({ db, tokens, ...(calendar ? { calendarReserve: calendarReserve(calendar) } : {}), imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), ...(env.KIORLY_API_URL && env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { kiorexReviews: { baseUrl: env.KIORLY_API_URL, clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), ...(env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { surveySigning: { clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
   payClient: cfg.pay ? createPayClient({ baseUrl: cfg.pay.url, productKey: cfg.pay.productKey, productSecret: cfg.pay.productSecret, signer: signControlPlaneRequest as never }) as never : null, payCallbackSecrets: cfg.pay?.callbackSecrets ?? [], payVerify: verifyWebhook, now: () => new Date().toISOString(), kiorexReachable: () => true, commsCallbackSecrets: [env.KX_SECRET_COMMS_CALLBACK, env.KX_SECRET_COMMS_CALLBACK_PREVIOUS].filter((x): x is string => !!x) });
-// E20: the Kiorex-curated procedure list, pulled every 6 hours when the reference feed credential is configured (any failure keeps the previous version)
+// E20: the Kiorly-curated procedure list, pulled every 6 hours when the reference feed credential is configured (any failure keeps the previous version)
 if (feedConn()) { const tick = () => app.referenceSync().catch(() => undefined); setTimeout(tick, 10_000).unref(); setInterval(tick, 6 * 3_600_000).unref(); }
-// ADR-101: comms_outbox dispatcher to the Kiorex MessagingHub; off unless KIOREX_COMMS_URL, KIOREX_COMMS_PRODUCT_KEY and KX_SECRET_COMMS_PRODUCT are all set (rows wait durably)
+// ADR-101: comms_outbox dispatcher to the Kiorly MessagingHub; off unless KIORLY_COMMS_URL, KIORLY_COMMS_PRODUCT_KEY and KX_SECRET_COMMS_PRODUCT are all set (rows wait durably)
 if (cfg.comms) {
   const http: commsClient.CommsHttp = async (r) => { const res = await fetch(r.url, { method: r.method, headers: r.headers, ...(r.body ? { body: r.body } : {}), signal: AbortSignal.timeout(r.timeoutMs) }); return { status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() }; };
   const dispatcher = new commsClient.CommsDispatcher(app.commsStore as unknown as commsClient.CommsOutboxStore, new commsClient.CommsClient({ baseUrl: cfg.comms.url, productKey: cfg.comms.productKey, secret: cfg.comms.secret, http }));
@@ -49,8 +50,8 @@ if (calendar) { const tick = calendarSync(db, calendar); setInterval(() => { tic
 if (cfg.auditSealMinutes) setInterval(() => { app.auditSealTick().then((r) => { if (r.broken.length) console.error(JSON.stringify({ name: "audit_chain_broken", orgs: r.broken })); }).catch((e) => console.error(`worker audit-seal failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, cfg.auditSealMinutes * 60_000).unref();
 // E46: background retry of failed inbound events (consent revocations), off unless KD_INBOX_TICK=on; the inbox itself needs dental.marketplace and the service identity.
 if (cfg.inboxTick) setInterval(() => { app.inboxTick().catch((e) => console.error(`worker inbox failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, 30_000).unref();
-// VE-WC outbound: signed delivery of the outbox to the Kiorex Dental webhook (POST /api/v1/webhooks/dental), as Radiology does. Off unless KD_KIOREX_WEBHOOK_URL,
-// KD_KIOREX_CLIENT_KEY and KX_SECRET_DENTAL_WEBHOOK (the DENTAL partner registration) are all set. Only rows queued PENDING are sent: the four vertical events
+// VE-WC outbound: signed delivery of the outbox to the Kiorly Dental webhook (POST /api/v1/webhooks/dental), as Radiology does. Off unless KD_KIORLY_WEBHOOK_URL,
+// KD_KIORLY_CLIENT_KEY and KX_SECRET_DENTAL_WEBHOOK (the DENTAL partner registration) are all set. Only rows queued PENDING are sent: the four vertical events
 // of a CONNECTED practice with dental.vertical_events on; any other type dead-letters at once (NOT_ROUTED). 4xx refusals dead-letter; replay: the outbound replay route.
 if (cfg.kiorexWebhook) { const send = marketplaceSender(cfg.kiorexWebhook); setInterval(() => { dispatchOutbox(db, send).catch((e) => console.error(`worker outbox failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, cfg.outboxIntervalMs).unref(); }
 // OB-30: daily credential sweep (EXPIRING and EXPIRED events, each once), off unless KD_CREDENTIAL_SWEEP=on; it emits only for practices with dental.credential_events on.

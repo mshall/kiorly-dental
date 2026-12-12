@@ -37,7 +37,7 @@ export interface DentalConfig {
   sterilization?: SterilizationPolicy;
   /**
    * NEEDS_HUMAN (market pack / regulator list): controlled ingredient names that block a free-text prescription item (E16). Default empty: Kiorly never invents
-   * a regulator list. Items flagged controlled or carrying a schedule are blocked regardless (@kiorex/erx-core).
+   * a regulator list. Items flagged controlled or carrying a schedule are blocked regardless (@kiorly/erx-core).
    */
   controlledIngredients: string[];
   /** ADR-101: with dental.comms_via_hub on, shadow (the existing notifier sends, the hub gets dryRun requests) or primary (the hub sends). Default shadow. */

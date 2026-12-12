@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
-import { signControlPlaneRequest, verifyControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
-import { createPayClient } from "@kiorex/pay-contract/client";
+import { signControlPlaneRequest, verifyControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
+import { createPayClient } from "@kiorly/pay-contract/client";
 import { ALL_FLAGS, buildSite, createWorld, giveConsent, ok, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 

@@ -4,10 +4,10 @@ import type { Ctx } from "./core.ts";
 import { MARKETPLACE_DENTAL_SOURCE, contractPort } from "./wire.ts";
 
 /**
- * Cross-product vertical events (contracts 1.56.0 schemas; Kiorex consumes them under kiorex.vertical_events, kiorex-platform 25899904): VerticalBookingHeld,
+ * Cross-product vertical events (contracts 1.56.0 schemas; Kiorly consumes them under kiorex.vertical_events, kiorex-platform 25899904): VerticalBookingHeld,
  * VerticalBookingHoldResolved, FormSubmitted and InsuranceClaimStateChanged. Emitted only when the practice's `dental.vertical_events` is on (contracts 1.64.0 catalogued switch, launch-locked,
- * OFF; gate VE-WC: wc-e2e proves the Kiorex consumers, plus founder approval). Ids, states, organisation-local patient keys and hashes only; never names, answers or notes.
- * Queued for Kiorex (PENDING) only for a CONNECTED practice; otherwise kept as the local trail (LOCAL_ONLY). Validated against the contract in tests.
+ * OFF; gate VE-WC: wc-e2e proves the Kiorly consumers, plus founder approval). Ids, states, organisation-local patient keys and hashes only; never names, answers or notes.
+ * Queued for Kiorly (PENDING) only for a CONNECTED practice; otherwise kept as the local trail (LOCAL_ONLY). Validated against the contract in tests.
  */
 export const FLAG_VERTICAL_EVENTS = "dental.vertical_events";
 export type VerticalEventName = "VerticalBookingHeld" | "VerticalBookingHoldResolved" | "FormSubmitted" | "InsuranceClaimStateChanged";

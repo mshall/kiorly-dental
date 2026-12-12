@@ -22,7 +22,7 @@ route("practice", async (main, parts) => {
     r.nearExpiry.length ? banner(`${t("px.nearExpiry")}: ${digits(r.nearExpiry.length)}`, "warn") : null));
   if (cur === "waitlist") await mount(host, () => get("/v1/waitlist"), (r) => h("div", { class: "stack" }, off("dental.waitlist"),
     table([{ label: t("patient"), render: (x) => x.patientRef }, { label: t("px.service"), render: (x) => x.serviceRef }, { label: t("px.priority"), render: (x) => badge(t(`px.pr.${x.priority}`), x.priority === "URGENT" ? "bad" : "") }, { label: t("px.joined"), render: (x) => dOnly(x.joinedAt) }], r.entries, { caption: t("px.waitlist") })));
-  // S08: patients' Kiorex reviews of this practice; the manager replies once per review (editable). Kiorex filters the text; nothing is stored here.
+  // S08: patients' Kiorly reviews of this practice; the manager replies once per review (editable). Kiorly filters the text; nothing is stored here.
   if (cur === "reviews") await mount(host, () => get("/v1/reviews"), (r, again) => h("div", { class: "stack" }, off("dental.feedback"),
     !r.configured ? banner(t("rv.notConfigured"), "info") : !r.items.length ? empty(t("rv.none"), null, null, "reports") :
     h("ul", { class: "list stack" }, r.items.map((it) => { const ta = h("textarea", { rows: "3", maxlength: "1000", "aria-label": `${t("rv.reply")}: ${it.author ?? t("rv.anonymous")}` }); ta.value = it.reply?.text ?? "";

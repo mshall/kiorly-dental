@@ -8,7 +8,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import type { App } from "./app.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
-import { csvWriter, ledgerExport, requestStats, xlsxWriter } from "@kiorex/engines";
+import { csvWriter, ledgerExport, requestStats, xlsxWriter } from "@kiorly/engines";
 import { WORKSPACE_HEADER, workspaceGateOn, workspaceStale } from "./workspace-gate.ts";
 
 const STATUS: Record<string, number> = { CREDENTIAL_LAPSED: 403, FOUR_EYES_REQUIRED: 403, NOT_QUALIFIED: 403, APPROVAL_REQUIRED: 409, APPROVAL_MISMATCH: 409, APPROVAL_USED: 409, WRITE_OFF_TOO_LARGE: 409, GATE_RECORDER_REQUIRED: 403, GATE_EVIDENCE_REQUIRED: 400, IDENTITY_NOT_CONFIGURED: 503, SAFETY_BLOCK: 409, CLINICAL_APPROVER_REQUIRED: 403, PAYOUT_GROSS_MISMATCH: 409, PAYMENT_NOT_CAPTURED: 409, ALREADY_PAID_OUT: 409, AMOUNT_MISMATCH: 409, ALREADY_MATCHED: 409, MAKER_CANNOT_CHECK: 403, CHECKER_LACKS_ROLE: 403, NOT_PENDING: 409, ALREADY_APPROVED: 409, ALREADY_ON_ORDER: 409, NOTHING_TO_ORDER: 409, NOT_APPROVED: 409, REVIEW_NOT_FOUND: 404, KIOREX_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, SECRETS_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
@@ -66,7 +66,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
 
   r("/v1/mobile/bootstrap", ({ p }) => app.mobileBootstrap(p));
   r("/v1/mobile/work-orders", ({ p }) => app.mobileWorkOrders(p));
-  // Staff sign-in through Kiorex Passport (staff-signin.ts): the sign-in page reads what is available; the code exchange answers a product session; admins manage staff links
+  // Staff sign-in through Kiorly Passport (staff-signin.ts): the sign-in page reads what is available; the code exchange answers a product session; admins manage staff links
   add("GET", "/v1/auth/config", async () => (opts.staff ? opts.staff.config(!!opts.devLogin) : { passport: { enabled: false, reason: "NOT_CONFIGURED" }, devLogin: !!opts.devLogin }), { auth: false, read: true });
   if (opts.staff) {
     const st = opts.staff;
@@ -108,14 +108,14 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/invoices/:id/online-payments", ({ p, params, body, key }) => app.kpStart(p, { ...body, invoiceId: params[0] }, key));
   r("/v1/invoices/:id/online-payments", ({ p, params }) => app.kpList(p, { invoiceId: params[0] }));
   w("/v1/invoices/:id/online-payments/:intentId/refunds", ({ p, params, body, key }) => app.kpRefund(p, { ...body, invoiceId: params[0], intentId: params[1] }, key));
-  // WS5 patient side (Kiorex patient app, patient token scoped by patientRef, flag dental.kiorly_pay): own open invoices and instalments, start a payment
+  // WS5 patient side (Kiorly patient app, patient token scoped by patientRef, flag dental.kiorly_pay): own open invoices and instalments, start a payment
   // (the Kiorly Pay CheckoutAction), payment and refund status. Payment and refund status stay readable with the flag off (payments already made stay serviceable).
   r("/v1/me/invoices", ({ p }) => app.kpPatientInvoices(p, {}));
   w("/v1/me/invoices/:id/payments", ({ p, params, body, key }) => app.kpPatientStart(p, { ...body, invoiceId: params[0] }, key));
   r("/v1/me/payments", ({ p }) => app.kpPatientPayments(p, {}));
   r("/v1/me/payments/:intentId", ({ p, params }) => app.kpPatientPayment(p, { intentId: params[0] }));
   r("/v1/me/refunds", ({ p }) => app.kpPatientRefunds(p, {}));
-  // the same operations for the Kiorex platform's dental-care proxy (service credential with dental.patient_service, linked patient named in the body, dental.patient_app on)
+  // the same operations for the Kiorly platform's dental-care proxy (service credential with dental.patient_service, linked patient named in the body, dental.patient_app on)
   add("POST", "/v1/service/pay/invoices", ({ p, body }) => app.kpPatientInvoices(p, svcWho(body)), { read: true });
   w("/v1/service/pay/invoices/:id/payments", ({ p, params, body, key }) => app.kpPatientStart(p, { ...body, invoiceId: params[0] }, key));
   add("POST", "/v1/service/pay/payments", ({ p, body }) => app.kpPatientPayments(p, svcWho(body)), { read: true });
@@ -326,7 +326,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/pay-links/:id/revoke", ({ p, params, body, key }) => app.payLinkRevoke(p, { ...body, linkId: params[0] }, key));
   add("GET", "/v1/public/pay-links/:org/:token", ({ params }) => app.payLinkShow(params[0]!, params[1]!), { auth: false, read: true });
   add("POST", "/v1/public/pay-links/:org/:token/start", ({ params, body }) => app.payLinkStart(params[0]!, params[1]!, body ?? {}), { auth: false, read: true });
-  // S08 provider replies to Kiorex reviews (KVF 1.11): list this practice's reviews, reply once per review (editable)
+  // S08 provider replies to Kiorly reviews (KVF 1.11): list this practice's reviews, reply once per review (editable)
   r("/v1/reviews", ({ p, query }) => app.reviewsList(p, { page: query.get("page") ?? 1, unreplied: query.get("unreplied") === "true" }));
   w("/v1/reviews/:id/reply", ({ p, params, body, key }) => app.reviewReply(p, { ...body, reviewId: params[0] }, key), "PUT");
   // Medical travel agency requests (flag dental.agency_requests, launch-locked off): list and answer
@@ -337,7 +337,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/bank-lines", ({ p, body, key }) => app.bankLines(p, body, key));
   w("/v1/reconciliations", ({ p, body, key }) => app.reconRun(p, body, key));
   w("/v1/reconciliations/matches", ({ p, body, key }) => app.reconManualMatch(p, body, key));
-  // E20 procedure terminology (engines terminology over Dental's working codes and the Kiorex-curated catalogue mirror)
+  // E20 procedure terminology (engines terminology over Dental's working codes and the Kiorly-curated catalogue mirror)
   r("/v1/procedures/terminology", ({ p, query }) => app.procedureSearch(p, { q: query.get("q") ?? "", lang: query.get("lang") ?? "en", system: query.get("system") ?? "" }));
   r("/v1/procedures/lookup", ({ p, query }) => app.procedureLookup(p, { system: query.get("system") ?? "KD", code: query.get("code") ?? "" }));
   w("/v1/reference/sync", async ({ p }) => { if (p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "platform operations only: the reference list serves every practice"); return app.referenceSync(); });
@@ -434,12 +434,17 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/admin/organizations/:id/activation", ({ p, params, body, key }) => app.activateOrganization(p, { ...body, orgId: params[0] }, key));
   r("/v1/admin/organizations", ({ p }) => app.listOrganizations(p));
   r("/v1/onboarding", ({ p }) => app.onboardingStatus(p, { orgId: p.orgId }));
-  // Mode B: Connect to Kiorex (shared ADR-040 intake; kind DENTAL)
-  r("/v1/kiorex-connect", ({ p }) => app.kiorexConnectGet(p, {}));
-  w("/v1/kiorex-connect/terms", ({ p, body, key }) => app.kiorexConnectAcceptTerms(p, body ?? {}, key));
-  w("/v1/kiorex-connect/payout", ({ p, body, key }) => app.kiorexConnectSetPayout(p, body ?? {}, key), "PUT");
-  w("/v1/kiorex-connect/licence", ({ p, key }) => app.kiorexConnectMarkLicence(p, {}, key));
-  w("/v1/kiorex-connect/request", ({ p, body, key }) => app.kiorexConnectRequest(p, body ?? {}, key));
+  // Mode B: Connect to Kiorly (shared ADR-040 intake; kind DENTAL)
+  r("/v1/kiorly-connect", ({ p }) => app.kiorlyConnectGet(p, {}));
+  r("/v1/kiorex-connect", ({ p }) => app.kiorlyConnectGet(p, {}));  // legacy path, kept so an older web build keeps working
+  w("/v1/kiorly-connect/terms", ({ p, body, key }) => app.kiorlyConnectAcceptTerms(p, body ?? {}, key));
+  w("/v1/kiorex-connect/terms", ({ p, body, key }) => app.kiorlyConnectAcceptTerms(p, body ?? {}, key));  // legacy path, kept so an older web build keeps working
+  w("/v1/kiorly-connect/payout", ({ p, body, key }) => app.kiorlyConnectSetPayout(p, body ?? {}, key), "PUT");
+  w("/v1/kiorex-connect/payout", ({ p, body, key }) => app.kiorlyConnectSetPayout(p, body ?? {}, key), "PUT");  // legacy path, kept so an older web build keeps working
+  w("/v1/kiorly-connect/licence", ({ p, key }) => app.kiorlyConnectMarkLicence(p, {}, key));
+  w("/v1/kiorex-connect/licence", ({ p, key }) => app.kiorlyConnectMarkLicence(p, {}, key));  // legacy path, kept so an older web build keeps working
+  w("/v1/kiorly-connect/request", ({ p, body, key }) => app.kiorlyConnectRequest(p, body ?? {}, key));
+  w("/v1/kiorex-connect/request", ({ p, body, key }) => app.kiorlyConnectRequest(p, body ?? {}, key));  // legacy path, kept so an older web build keeps working
   w("/v1/service/link/redeem", ({ p, body, key }) => app.redeem(p, body, key));
   w("/v1/service/link/revoke", ({ p, body, key }) => app.revokeLink(p, body, key));
   add("POST", "/v1/service/patient-home", ({ p, body }) => app.patientHome(p, body), { read: true });

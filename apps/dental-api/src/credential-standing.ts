@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { credentialExpiry } from "@kiorex/engines";
+import { credentialExpiry } from "@kiorly/engines";
 import { emitOutboxEvent } from "@kiorly/vertical-framework";
 import type { Tx } from "./db.ts";
 import { contractPort } from "./wire.ts";
 
 /**
- * OB-30: a dentist's standing in the practice's own credential register (S12, @kiorex/engines credentialExpiry), as Radiology's credentialStanding does.
+ * OB-30: a dentist's standing in the practice's own credential register (S12, @kiorly/engines credentialExpiry), as Radiology's credentialStanding does.
  * A lapsed licence restricts only that dentist's clinical writes; reads, front desk, billing and every other person carry on. The block is a safety control
  * (ADR-025): never behind a flag. Transition-safe: the register restricts only when it holds a licence that was verified and is now expired, suspended or
  * revoked with no valid one beside it; a dentist with no licence recorded yet, or only an unverified one, is unchanged (the session's credential still applies).
@@ -34,7 +34,7 @@ export function clinicalStanding(creds: credentialExpiry.Credential[], orgId: st
  */
 export const FLAG_CREDENTIAL_EVENTS = "dental.credential_events";
 const KIND: Record<credentialExpiry.CredentialKind, string> = { PROFESSIONAL_LICENCE: "PROFESSIONAL_LICENCE", SYNDICATE_REGISTRATION: "SYNDICATE_REGISTRATION", SPECIALTY_CERTIFICATE: "SPECIALTY_CERTIFICATE", RADIATION_SAFETY: "RADIATION_SAFETY", CPR_BLS: "OTHER", OTHER: "OTHER" };
-// Kept local (LOCAL_ONLY): the Kiorex Dental webhook source accepts only the vertical events today (403 EVENT_NOT_PERMITTED for anything else), so routing
+// Kept local (LOCAL_ONLY): the Kiorly Dental webhook source accepts only the vertical events today (403 EVENT_NOT_PERMITTED for anything else), so routing
 // this type would only dead-letter. It becomes routed once kiorex-platform adds it to DENTAL_SOURCE_EVENTS.
 const ROUTED: ReadonlySet<string> = new Set<string>();
 const AGGREGATES = { ProviderCredentialStatusChanged: ["ProviderCredential", "evidenceId"] as [string, string] };

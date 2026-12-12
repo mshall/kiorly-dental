@@ -1,6 +1,6 @@
 # kiorly-dental API production image. Build from the repository root:
 #   docker build -f apps/dental-api/Dockerfile -t kiorly-dental-api .
-# Node runs the TypeScript sources directly (type stripping, Node 24); the vendored tarballs (@kiorex/*, @kiorly/vertical-framework) ship compiled JS.
+# Node runs the TypeScript sources directly (type stripping, Node 24); the vendored tarballs (@kiorly/*, @kiorly/vertical-framework) ship compiled JS.
 # The image contains no web assets: the staff web is its own image (apps/dental-web/Dockerfile) that serves /app and proxies the API on the same origin.
 # Boot: migrations run on start (Db.migrate, additive SQL files in ./migrations), then the HTTP server listens on $PORT (4700). Probes: GET /healthz, GET /readyz.
 FROM node:24-bookworm-slim AS deps

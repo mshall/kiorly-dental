@@ -7,14 +7,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { dentalManifest } from "@kiorly/dental-domain";
 import { DEV_ROLES, MOBILE_MODULES } from "../src/mobile.ts";
-import { policy } from "@kiorex/engines";
+import { policy } from "@kiorly/engines";
 
 const PERMS = dentalManifest.permissions.map((p) => p.key);
 const roleTable = Object.fromEntries(Object.entries(DEV_ROLES).map(([role, r]) => [role, new Set(r.permissions)]));
 /** The live primitive in core.ts: an operation is allowed when the principal holds any of the listed permissions. */
 const live = (perms: string[], need: string) => perms.includes(need);
 
-test("shared policy engine (@kiorex/engines policy.parityMismatches): the role table and the engine agree for every role x permission, unknown permissions are denied, another tenant is always denied", () => {
+test("shared policy engine (@kiorly/engines policy.parityMismatches): the role table and the engine agree for every role x permission, unknown permissions are denied, another tenant is always denied", () => {
   assert.deepEqual(policy.parityMismatches(roleTable, PERMS), []);
   for (const [role, r] of Object.entries(DEV_ROLES)) for (const perm of PERMS) assert.equal(live(r.permissions, perm), roleTable[role]!.has(perm), `${role} ${perm}`);
 });

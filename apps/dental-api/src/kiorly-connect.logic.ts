@@ -1,4 +1,4 @@
-/** Kiorly Dental — Connect to Kiorex (ADR-040 Mode B). Pure step model; shared kinds with Clinic/Pharmacy/Lab/Radiology. */
+/** Kiorly Dental — Connect to Kiorly (ADR-040 Mode B). Pure step model; shared kinds with Clinic/Pharmacy/Lab/Radiology. */
 export type ConnectStatus = "STANDALONE" | "CONSENTED" | "REQUESTED" | "CHANGES_REQUESTED" | "REJECTED" | "APPROVED" | "PAUSED";
 export type StepStatus = "done" | "action_needed" | "waiting_kiorex" | "blocked";
 export interface ConnectStep { key: string; status: StepStatus; optional?: boolean; link?: string; detail?: Record<string, unknown> }
@@ -10,7 +10,7 @@ export interface DentalConnectFacts {
   licenceRecorded: boolean;
   termsAccepted: boolean;
   payoutLabel: boolean;
-  liveOnKiorex: boolean;
+  liveOnKiorly: boolean;
 }
 
 export function computeDentalSteps(f: DentalConnectFacts): ConnectStep[] {
@@ -23,7 +23,7 @@ export function computeDentalSteps(f: DentalConnectFacts): ConnectStep[] {
   const prereq = s.every((x) => x.status === "done");
   const requested: StepStatus = f.status === "APPROVED" ? "done" : ["REQUESTED", "PAUSED"].includes(f.status) ? "waiting_kiorex" : prereq ? "action_needed" : "blocked";
   s.push({ key: "request", status: f.status === "CHANGES_REQUESTED" || f.status === "REJECTED" ? (prereq ? "action_needed" : "blocked") : requested, detail: { connectStatus: f.status } });
-  s.push({ key: "live", status: f.status === "APPROVED" && f.liveOnKiorex ? "done" : "blocked", detail: {} });
+  s.push({ key: "live", status: f.status === "APPROVED" && f.liveOnKiorly ? "done" : "blocked", detail: {} });
   return s;
 }
 

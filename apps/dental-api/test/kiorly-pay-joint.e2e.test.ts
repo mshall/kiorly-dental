@@ -5,8 +5,8 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { signControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
-import { createPayClient } from "@kiorex/pay-contract/client";
+import { signControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
+import { createPayClient } from "@kiorly/pay-contract/client";
 import type { World, Site } from "./helpers.ts";
 import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who, approvedRefund } from "./helpers.ts";
 

@@ -5,7 +5,7 @@ import { dateOnly, GateError, clinicDay, ident, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 
 /**
- * Patient app backend (called by the Kiorex platform with its service token on behalf of a patient who linked their account with a one-time code).
+ * Patient app backend (called by the Kiorly platform with its service token on behalf of a patient who linked their account with a one-time code).
  * The platform proves who the patient is; this side proves the link exists, is not revoked, and returns only what a patient may see.
  * Gated by dental.patient_app (needs counsel sign-off on sharing records with the app).
  */

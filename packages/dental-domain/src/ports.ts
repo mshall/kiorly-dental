@@ -10,9 +10,9 @@ export const DENTAL_PORTS: readonly PortSpec[] = [
   { name: "PrescriptionPort", version: "1.0.0", existingImplementation: "Clinic eRx (erx-core snapshot, signing, QR, cancel/amend)", contract: "PrescriptionIssued / PrescriptionCancelled", status: "EXISTS_REUSE" },
   { name: "PathologyOrderPort", version: "1.0.0", existingImplementation: "Clinic electronic lab order to Kiorly Lab (biopsies only; never dental prosthetic work)", contract: "LabOrderIssued/Cancelled/Superseded (contracts 1.17.0)", status: "EXISTS_REUSE" },
   { name: "ReferralPort", version: "1.0.0", existingImplementation: "Clinic referrals (PT04 pattern, ReferralIssued by consent)", contract: "ReferralIssued", status: "EXISTS_REUSE" },
-  { name: "PayPort", version: "1.0.0", existingImplementation: "Kiorly Pay / @kiorex/pay-contract (ledger, idempotent charges, PSP mocks)", contract: "@kiorex/pay-contract", status: "EXISTS_REUSE" },
+  { name: "PayPort", version: "1.0.0", existingImplementation: "Kiorly Pay / @kiorly/pay-contract (ledger, idempotent charges, PSP mocks)", contract: "@kiorly/pay-contract", status: "EXISTS_REUSE" },
   { name: "InventoryPort", version: "1.0.0", existingImplementation: "Lab/Pharmacy inventory engine pattern (lots, FEFO, consumption)", contract: "to be published (EXTEND)", status: "EXISTS_EXTEND" },
-  { name: "NotificationPort", version: "1.0.0", existingImplementation: "KX-24 messaging (mock providers until go-live)", contract: "@kiorex/contracts/notify", status: "EXISTS_REUSE" },
+  { name: "NotificationPort", version: "1.0.0", existingImplementation: "KX-24 messaging (mock providers until go-live)", contract: "@kiorly/contracts/notify", status: "EXISTS_REUSE" },
   { name: "InsurancePort", version: "1.0.0", existingImplementation: "None (insurance engine is Phase 1); KDE keeps its own pre-authorisation status only", contract: "none", status: "NOT_BUILT_DEFINE_PORT" },
   { name: "AuditPort", version: "1.0.0", existingImplementation: "Product audit chain (radiology api audit pattern, Clinic AuditLog)", contract: "internal", status: "EXISTS_REUSE" },
 ];

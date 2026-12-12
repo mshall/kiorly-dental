@@ -205,7 +205,7 @@ export function clinicOpsApi(d: Deps, op: Op) {
     studies: await studiesFor(x, i.patientRef),
   }));
 
-  // ---------------------------------------------------------------- Kiorex marketplace listing plan (flag dental.marketplace + connectivity)
+  // ---------------------------------------------------------------- Kiorly marketplace listing plan (flag dental.marketplace + connectivity)
   const listingPlan = op({ name: "plan-marketplace-listings", perm: ["dental.admin"], write: true, flag: "dental.marketplace", entity: "marketplace-plan" }, async (x, i: Rec) => {
     const sw = !!x.org.marketplace_enabled;
     const dec = marketplaceDecision(dentalManifest, { structure: x.org.structure, kiorex: x.org.kiorex, country: x.org.country, grantedEntitlements: [], enabledFlags: [...x.flags], marketplaceSwitches: { organization: sw, branch: sw, department: sw, service: sw }, kiorexReachable: d.kiorexReachable() });

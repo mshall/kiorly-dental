@@ -1,4 +1,4 @@
-// Shared Financial Intelligence + Business Action Center (@kiorex/engines 0.22.0) on Dental's own records: flag, permissions, tenant scope (real RLS),
+// Shared Financial Intelligence + Business Action Center (@kiorly/engines 0.22.0) on Dental's own records: flag, permissions, tenant scope (real RLS),
 // reconciliation against a hand-computed fixture, and every action command allowed and refused.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";

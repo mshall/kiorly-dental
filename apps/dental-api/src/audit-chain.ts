@@ -1,4 +1,4 @@
-import { auditChain } from "@kiorex/engines";
+import { auditChain } from "@kiorly/engines";
 import { DEFAULT_SEAL_MARGIN_MS, sealAuditChainWith, verifyAuditChainWith } from "@kiorly/vertical-framework";
 import type { AuditChainEngine } from "@kiorly/vertical-framework";
 import type { Op } from "./core.ts";
@@ -6,12 +6,12 @@ import { verifyAuditChain } from "./db.ts";
 import type { Db, Tx } from "./db.ts";
 
 /**
- * E48 on the shared engine: sealing and verification are @kiorex/engines `auditChain` (sealAudit, verifyAudit). This file is only the storage adapter for the
+ * E48 on the shared engine: sealing and verification are @kiorly/engines `auditChain` (sealAudit, verifyAudit). This file is only the storage adapter for the
  * audit_log and audit_chain_seals tables and the permission gate. A seal covers rows older than the margin (default 5 minutes), so a transaction still in flight is never sealed.
  * Before sealing, the per-row hash chain written by audit() is checked too: a broken chain is never sealed.
  */
 export { DEFAULT_SEAL_MARGIN_MS } from "@kiorly/vertical-framework";
-/** S24: the storage adapter is KVF `SqlAuditChainStore` (same audit_log and audit_chain_seals table contract); the engine is @kiorex/engines auditChain. */
+/** S24: the storage adapter is KVF `SqlAuditChainStore` (same audit_log and audit_chain_seals table contract); the engine is @kiorly/engines auditChain. */
 const ENGINE = { verifyAudit: auditChain.verifyAudit, sealAudit: auditChain.sealAudit } as unknown as AuditChainEngine<Awaited<ReturnType<typeof auditChain.verifyAudit>>, Awaited<ReturnType<typeof auditChain.sealAudit>>>;
 export const verifyChain = (c: Tx, orgId: string) => verifyAuditChainWith(ENGINE, verifyAuditChain as never, c as never, orgId);
 export const sealChain = (c: Tx, orgId: string, by: string, marginMs: number) => sealAuditChainWith(ENGINE, verifyAuditChain as never, c as never, orgId, by, marginMs);

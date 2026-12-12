@@ -1,4 +1,4 @@
-// WS5 Kiorly Pay for Kiorly Dental (G5), end to end over HTTP: the real @kiorex/pay-contract 1.2.0 client signed with @kiorex/contracts signControlPlaneRequest,
+// WS5 Kiorly Pay for Kiorly Dental (G5), end to end over HTTP: the real @kiorly/pay-contract 1.2.0 client signed with @kiorly/contracts signControlPlaneRequest,
 // a stand-in of the WS2 product API that checks the product-key HMAC and Idempotency-Key, and signed product callbacks validated against the published contract
 // events. Treatment-plan invoices paid in full, in part and in instalments; refunds; nothing posted before the gateway's signed word. Synthetic data only.
 import test, { before, after } from "node:test";
@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
-import { signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorex/contracts";
-import { createPayClient } from "@kiorex/pay-contract/client";
+import { signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
+import { createPayClient } from "@kiorly/pay-contract/client";
 import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who, approvedRefund } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 

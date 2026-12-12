@@ -1,4 +1,4 @@
-// Invoice CSV export goes through the shared @kiorex/engines csvWriter (R12): formula injection, RFC 4180 escaping, UTF-8 + BOM, exact money.
+// Invoice CSV export goes through the shared @kiorly/engines csvWriter (R12): formula injection, RFC 4180 escaping, UTF-8 + BOM, exact money.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { draftInvoice, issueInvoice } from "@kiorly/dental-domain";

@@ -59,7 +59,7 @@ export const dentalManifest: VerticalManifest = {
     { key: "dental.marketplace", description: "Kiorly dental service category and listing attachment", defaultOn: false, launchLocked: true },
     /** ADR-110 Final Closure: evaluate-only marketplace acquisition scaffold; launch-locked OFF; never sends. TODO(contracts): add to shared catalogue. */
     { key: "dental.marketplace_acquisition", description: "Consent-based Kiorly marketplace invitation eligibility evaluate after local patient create (evaluate-only; never sends)", defaultOn: false, launchLocked: true },
-    /** Shared Financial Intelligence + Business Action Center (@kiorex/engines 0.22.0). Local key until the contracts catalogue carries it. */
+    /** Shared Financial Intelligence + Business Action Center (@kiorly/engines 0.22.0). Local key until the contracts catalogue carries it. */
     { key: "dental.financial_intelligence", description: "Financial intelligence cards, findings and the shared business action center (management figures, not accounting statements)", defaultOn: false, launchLocked: true },
     { key: "dental.imaging", description: "Imaging requests through the Radiology engine", defaultOn: false, launchLocked: true },
     { key: "dental.lab_work_orders", description: "Dental laboratory work orders to outside labs (an ordinary capability: on once the organisation has the entitlement)", defaultOn: true, launchLocked: false },
@@ -123,7 +123,7 @@ export const dentalManifest: VerticalManifest = {
     { id: "cbct-opg", kind: "Device via edge gateway (DICOM PX/CT)", required: false, validationStatus: "NOT_VALIDATED" },
     { id: "intraoral-scanner", kind: "STL/PLY file upload to secure documents", required: false, validationStatus: "NOT_VALIDATED" },
     { id: "external-dental-lab", kind: "Work-order portal or e-mail (mock)", required: false, validationStatus: "SIMULATED" },
-    { id: "kiorly-pay", kind: "PayPort (@kiorex/pay-contract)", required: false, validationStatus: "SIMULATED" },
+    { id: "kiorly-pay", kind: "PayPort (@kiorly/pay-contract)", required: false, validationStatus: "SIMULATED" },
     { id: "clinic-erx", kind: "PrescriptionPort (PrescriptionIssued)", required: false, validationStatus: "SIMULATED" },
     { id: "kiorly-lab-pathology", kind: "PathologyOrderPort (LabOrderIssued; biopsies only)", required: false, validationStatus: "SIMULATED" },
   ],

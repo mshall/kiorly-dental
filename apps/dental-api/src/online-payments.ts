@@ -2,7 +2,7 @@ import { DomainError, FINAL_INTENT, merchantFor, payClientOf, payError, payKey, 
 import type { OnlinePayOrgConfig, OperatingModel, PayClientPort } from "@kiorly/vertical-framework";
 import { claimApproval } from "./approvals.ts";
 import { balance, invoiceTotal, paidNet } from "@kiorly/dental-domain";
-import { validateCheckoutAction } from "@kiorex/pay-contract/client";
+import { validateCheckoutAction } from "@kiorly/pay-contract/client";
 import { createHash } from "node:crypto";
 import type { Invoice } from "@kiorly/dental-domain";
 import { audit } from "./db.ts";
@@ -14,8 +14,8 @@ import { applyReceipt } from "./money.ts";
  * Kiorly Pay online payments for Kiorly Dental (WS5, mandate 18, 32, 33), behind the launch-locked flag dental.kiorly_pay (off).
  *  - An issued invoice (from a treatment plan or not) is paid online in full, in part, or in instalments: each payment is its own Kiorly Pay intent on the
  *    invoice, never more than the balance left after the intents already open.
- *  - Model A (STANDALONE, the practice's own merchant, no Kiorex commission). Model B (MARKETPLACE) is kept apart in the configuration and the ledger
- *    (PSP:MARKETPLACE) but is not offered yet: Kiorly Dental takes no Kiorex bookings today, so no invoice qualifies.
+ *  - Model A (STANDALONE, the practice's own merchant, no Kiorly commission). Model B (MARKETPLACE) is kept apart in the configuration and the ledger
+ *    (PSP:MARKETPLACE) but is not offered yet: Kiorly Dental takes no Kiorly bookings today, so no invoice qualifies.
  *  - Receipts, plan items and the ledger move ONLY on the platform's signed callback (vertical-framework receivePayCallback), through the same receipt path the
  *    billing desk uses (applyReceipt), with method KIORLY_PAY and the ledger account PSP:<model>. Refunds post when the refund's own event says SUCCEEDED.
  *  - Nothing clinical leaves: the subject is the invoice id; metadata carries only the purpose.
@@ -44,7 +44,7 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
     return { version: v };
   });
 
-  /** Model for an invoice: STANDALONE today (see the module note); MARKETPLACE only for an invoice that came from a Kiorex booking. */
+  /** Model for an invoice: STANDALONE today (see the module note); MARKETPLACE only for an invoice that came from a Kiorly booking. */
   const modelFor = (inv: Invoice & { source?: string }): OperatingModel => (inv.source === "KIOREX" ? "MARKETPLACE" : "STANDALONE");
 
   /** What one online payment on an invoice would be (amount, model, merchant, purpose); `patientRef` limits it to that patient's own invoices. */
@@ -115,9 +115,9 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
       },
     } }, { body: raw, headers });
   }
-  // ───────────── patient side (Kiorex patient app): only that patient's own invoices, payments and refunds ─────────────
-  // Two ways in, same operations: a PATIENT token scoped by its patientRef (/v1/me/*), or the Kiorex platform's service credential (dental.patient_service)
-  // acting for a Kiorex user who linked their account with a one-time code (/v1/service/pay/*, the dental-care proxy): the link must exist, be unrevoked,
+  // ───────────── patient side (Kiorly patient app): only that patient's own invoices, payments and refunds ─────────────
+  // Two ways in, same operations: a PATIENT token scoped by its patientRef (/v1/me/*), or the Kiorly platform's service credential (dental.patient_service)
+  // acting for a Kiorly user who linked their account with a one-time code (/v1/service/pay/*, the dental-care proxy): the link must exist, be unrevoked,
   // and dental.patient_app must be on, exactly as for /v1/service/patient-home.
   const PAT = ["@PATIENT", "dental.patient_service"];
   const me = async (x: Ctx, i: Rec): Promise<string> => {

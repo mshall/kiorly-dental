@@ -17,7 +17,7 @@ async function readiness(host) {
   host.append(banner(r.ready ? t("ready.yes") : t("ready.no"), r.ready ? "ok" : "warn"), h("div", { class: "card" }, h("ol", { class: "stack" }, r.steps.map((s) => h("li", {}, h("div", { class: "row between" }, h("b", {}, t(`step.${s.key}`)), s.done ? badge(t("done"), "ok") : badge(`${t("owner")}: ${owners[s.owner]}`, "warn")), h("div", { class: "muted small" }, s.detail))))), h("p", { class: "hint" }, t("ready.hint")));
 }
 const STAFF_ROLES = ["dentist", "hygienist", "assistant", "frontdesk", "billing", "admin"];
-/** Staff sign-in through Kiorex Passport: invite by mobile number and role; the first Passport sign-in with that verified number links the person. */
+/** Staff sign-in through Kiorly Passport: invite by mobile number and role; the first Passport sign-in with that verified number links the person. */
 async function staff(host) {
   const { staff: rows } = await get("/v1/staff");
   const invite = async () => {
@@ -98,14 +98,14 @@ async function credentials(host) {
       rows, { caption: t("settings.credentials"), emptyNode: empty(t("cred.none"), t("cred.addHint")) }));
 }
 const CX_TONE = { done: "ok", action_needed: "warn", waiting_kiorex: "", blocked: "" };
-/** OB-30: Connect to Kiorex (Mode B). Steps, the provider policy Kiorex will check (engines providerOnboarding.adviceFor), and the practice's own actions. */
+/** OB-30: Connect to Kiorly (Mode B). Steps, the provider policy Kiorly will check (engines providerOnboarding.adviceFor), and the practice's own actions. */
 async function connect(host) {
-  const v = await get("/v1/kiorex-connect"); const pp = v.providerPolicy;
+  const v = await get("/v1/kiorly-connect"); const pp = v.providerPolicy;
   const act = (fn, msg) => async () => { try { await fn(); toast(t(msg), "ok"); reload(); } catch (e) { toast(e.friendly, "bad"); } };
-  const payout = async () => { const r = await formDialog({ title: t("cx.payout"), intro: t("cx.payoutHint"), fields: [{ name: "label", label: t("cx.payoutLabel"), required: true, value: v.payoutLabel ?? "" }] }); if (r) await act(() => put("/v1/kiorex-connect/payout", r), "saved")(); };
-  const request = async () => { let body = {}; if (v.enrolmentCodeRequired) { const r = await formDialog({ title: t("cx.request"), intro: t("cx.codeHint"), submitLabel: t("cx.request"), fields: [{ name: "enrolmentCode", label: t("cx.code"), required: true, attrs: { dir: "ltr", autocomplete: "off" } }] }); if (!r) return; body = r; } await act(() => post("/v1/kiorex-connect/request", body), "cx.requested")(); };
-  const action = { terms: !v.terms && h("button", { class: "btn ghost sm", onClick: act(() => post("/v1/kiorex-connect/terms", { version: v.termsVersion }), "cx.termsAccepted") }, t("cx.acceptTerms")), payout: h("button", { class: "btn ghost sm", onClick: payout }, t(v.payoutLabel ? "edit" : "cx.setPayout")),
-    licence: !v.licenceRecorded && h("button", { class: "btn ghost sm", onClick: act(() => post("/v1/kiorex-connect/licence", {}), "saved") }, t("cx.markLicence")), request: v.canRequest && h("button", { class: "btn sm", onClick: request }, t("cx.request")) };
+  const payout = async () => { const r = await formDialog({ title: t("cx.payout"), intro: t("cx.payoutHint"), fields: [{ name: "label", label: t("cx.payoutLabel"), required: true, value: v.payoutLabel ?? "" }] }); if (r) await act(() => put("/v1/kiorly-connect/payout", r), "saved")(); };
+  const request = async () => { let body = {}; if (v.enrolmentCodeRequired) { const r = await formDialog({ title: t("cx.request"), intro: t("cx.codeHint"), submitLabel: t("cx.request"), fields: [{ name: "enrolmentCode", label: t("cx.code"), required: true, attrs: { dir: "ltr", autocomplete: "off" } }] }); if (!r) return; body = r; } await act(() => post("/v1/kiorly-connect/request", body), "cx.requested")(); };
+  const action = { terms: !v.terms && h("button", { class: "btn ghost sm", onClick: act(() => post("/v1/kiorly-connect/terms", { version: v.termsVersion }), "cx.termsAccepted") }, t("cx.acceptTerms")), payout: h("button", { class: "btn ghost sm", onClick: payout }, t(v.payoutLabel ? "edit" : "cx.setPayout")),
+    licence: !v.licenceRecorded && h("button", { class: "btn ghost sm", onClick: act(() => post("/v1/kiorly-connect/licence", {}), "saved") }, t("cx.markLicence")), request: v.canRequest && h("button", { class: "btn sm", onClick: request }, t("cx.request")) };
   host.append(h("div", { class: "row between" }, h("h2", {}, t("settings.connect")), badge(t(`cx.status.${v.status}`), v.status === "APPROVED" ? "ok" : "")), banner(t("cx.how"), "info"),
     h("div", { class: "card" }, h("p", {}, t("cx.progress", { n: v.progress })), h("ol", { class: "stack" }, v.steps.map((s) => h("li", {}, h("div", { class: "row between" }, h("b", {}, t(`cx.step.${s.key}`)), h("div", { class: "row" }, badge(t(`cx.ss.${s.status}`), CX_TONE[s.status] ?? ""), action[s.key] || null)))))),
     h("div", { class: "card" }, h("h2", {}, t("cx.policy")), h("p", { class: "hint" }, t("cx.policyHint")),
