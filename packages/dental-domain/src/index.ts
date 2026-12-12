@@ -19,6 +19,7 @@ export * from "./appointments.ts";
 export * from "./records.ts";
 export * from "./billing.ts";
 export * from "./economics.ts";
+export * from "./presentation.ts";
 export * from "./quotation.ts";
 export * from "./recall.ts";
 export * from "./attachments.ts";
