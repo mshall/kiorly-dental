@@ -10,7 +10,7 @@ import type { Principal } from "../src/auth.ts";
 import { buildApp } from "../src/app.ts";
 import type { App } from "../src/app.ts";
 import { buildServer } from "../src/http.ts";
-process.env.KX_CONTRACT_STRICT ??= "1"; // every emitted event is validated against @kiorex/contracts in the tests (src/outbox.ts)
+process.env.KX_CONTRACT_STRICT ??= "1"; // every emitted event is validated against @kiorly/contracts in the tests (src/outbox.ts)
 
 const ADMIN_URL = process.env.KD_TEST_ADMIN_URL ?? "postgres://postgres:postgres@localhost:5433/postgres";
 export const T0 = "2027-02-10T08:00:00.000Z";

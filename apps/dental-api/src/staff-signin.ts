@@ -5,7 +5,7 @@ import { DEV_ROLES } from "./mobile.ts";
 import { GateError } from "./core.ts";
 
 /**
- * Kiorly Dental staff sign-in through Kiorex Passport (4 Dec 2026). Passport proves who the person is (OIDC code + PKCE, exchanged and verified here);
+ * Kiorly Dental staff sign-in through Kiorly Passport (4 Dec 2026). Passport proves who the person is (OIDC code + PKCE, exchanged and verified here);
  * the practice decides access through staff_links (invite by phone and role, first sign-in binds the Passport subject, revoke ends it). The session is
  * the same short-lived product token the rest of the API already verifies. Configuration: KD_PASSPORT_ISSUER (+ optional KD_PASSPORT_WEB_CLIENT_ID,
  * KD_PASSPORT_JWKS_URL); without it the sign-in page shows Passport as unavailable and nothing here accepts a code.

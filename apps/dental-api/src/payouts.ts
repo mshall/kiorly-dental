@@ -1,4 +1,4 @@
-import { reconcile } from "@kiorex/engines";
+import { reconcile } from "@kiorly/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import { arr, ident, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
@@ -6,7 +6,7 @@ import { audit } from "./db.ts";
 import { vr, view } from "./vrecords.ts";
 
 /**
- * E32 reconciliation on the shared engine (@kiorex/engines reconcile). Billing staff record each Kiorly Pay payout (which captured online payments it settles,
+ * E32 reconciliation on the shared engine (@kiorly/engines reconcile). Billing staff record each Kiorly Pay payout (which captured online payments it settles,
  * its gross, fees and net) and the practice's bank lines; the engine matches payouts to bank lines by reference or by amount and date, and leaves anything
  * ambiguous for a person, who may then match it by hand (same amount only, audited). Money invariants: whole minor units; a payout's gross equals what Dental
  * captured for its payments, net of refunds; a payment is in at most one payout; a bank line is matched at most once. Nothing is adjusted silently.

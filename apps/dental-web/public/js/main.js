@@ -66,7 +66,7 @@ function loginFoot() {
 }
 const friendly = (code) => { const k = `err.${code}`; const m = t(k); return m === k ? t("err.PASSPORT_ERROR") : m; };
 
-/** Return from Kiorex Passport: exchange the code (the API verifies the ID token); several practices: choose one with the signed ticket. */
+/** Return from Kiorly Passport: exchange the code (the API verifies the ID token); several practices: choose one with the signed ticket. */
 async function finishPassport(ret) {
   $("#root").hidden = true; $("#login").hidden = false; const box = clear($("#loginMain"));
   const card = loginCard(); const status = h("p", { class: "lead", role: "status" }, t("login.working")); card.append(status); box.append(card, loginFoot());

@@ -1,9 +1,9 @@
-// Medical travel agency requests against a stand-in of the Kiorex partner API that checks the signature and the practice header.
+// Medical travel agency requests against a stand-in of the Kiorly partner API that checks the signature and the practice header.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { verifyKiorlyRequest } from "@kiorex/contracts";
+import { verifyKiorlyRequest } from "@kiorly/contracts";
 import { buildSite, createWorld, ok, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 

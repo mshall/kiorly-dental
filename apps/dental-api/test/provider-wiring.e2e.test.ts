@@ -1,7 +1,7 @@
 // E47 / E34 on the shared provider layer (Dental): OFF by default and the old paths unchanged, settings and secrets, fail-closed attachment scanning, claims that only a sandbox or live payer answer can move. No real provider is contacted.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import { ALL_FLAGS, buildSite, createWorld, ok, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 

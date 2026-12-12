@@ -2,7 +2,7 @@
 // a hold confirmed into an appointment, forms due and filled from the app, plans with the estimate digest and remote acceptance; refusals as the contract says.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
-import { signKiorlyRequest } from "@kiorex/contracts";
+import { signKiorlyRequest } from "@kiorly/contracts";
 import { buildSite, createWorld, giveConsent, ok, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 
@@ -97,7 +97,7 @@ test("worded forms (KVF 1.10, contracts 1.69.0): legal review needed to publish;
   // the response is checked against the published contracts 1.69.0 form-template schema (JSON Schema, compiled with Ajv)
   const { createRequire } = await import("node:module"); const req = createRequire(import.meta.url);
   const { readFileSync } = await import("node:fs"); const { dirname, join } = await import("node:path");
-  const schema = JSON.parse(readFileSync(join(dirname(req.resolve("@kiorex/contracts/package.json")), "types/form-template.schema.json"), "utf8")); const Ajv = (req("ajv/dist/2020") as { default?: unknown }).default ?? req("ajv/dist/2020");
+  const schema = JSON.parse(readFileSync(join(dirname(req.resolve("@kiorly/contracts/package.json")), "types/form-template.schema.json"), "utf8")); const Ajv = (req("ajv/dist/2020") as { default?: unknown }).default ?? req("ajv/dist/2020");
   const ajv = new (Ajv as new (o: object) => { compile(s: object): ((d: unknown) => boolean) & { errors?: unknown } })({ strict: false, allErrors: true });
   const check = ajv.compile(schema); assert.equal(check(t.body), true, JSON.stringify(check.errors));
 });

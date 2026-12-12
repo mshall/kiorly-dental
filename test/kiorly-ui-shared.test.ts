@@ -12,7 +12,7 @@ const SHARED = ["kiorly-ui.css", "kiorly-tokens.css", "kiorly-brand.css", "theme
 
 test("the shared files are not copied here; the pinned package carries them", () => {
   for (const f of SHARED) { assert.ok(!existsSync(den(f)), `apps/dental-web/public/${f} must come from @kiorly/vertical-framework, not a copy`); assert.ok(existsSync(kvf(f)), `package web/${f}`); }
-  // KVF 1.12.0: Kiorly surfaces use Jost (brand/fonts) and IBM Plex Sans Arabic; Plus Jakarta Sans is the Kiorex face and is no longer shipped here
+  // KVF 1.12.0: Kiorly surfaces use Jost (brand/fonts) and IBM Plex Sans Arabic; Plus Jakarta Sans is the Kiorly face and is no longer shipped here
   for (const f of ["ibm-plex-sans-arabic-400", "ibm-plex-sans-arabic-600"]) assert.ok(existsSync(kvf(`fonts/${f}.woff2`)), f);
   for (const f of ["Jost_400Regular", "Jost_500Medium", "Jost_600SemiBold"]) assert.ok(existsSync(kvf(`brand/fonts/${f}.ttf`)), f);
   assert.ok(existsSync(kvf("fonts/OFL.txt")));

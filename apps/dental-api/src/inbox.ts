@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { eventInbox, inboxRunner } from "@kiorex/engines";
+import { eventInbox, inboxRunner } from "@kiorly/engines";
 import { PermanentError, SqlInboxStore, inboxApi as kvfInboxApi } from "@kiorly/vertical-framework";
 import type { InboundEnvelope, InboundOutcome, InboxHandler } from "@kiorly/vertical-framework";
 import type { Principal } from "./auth.ts";
@@ -8,9 +8,9 @@ import type { Db, Tx } from "./db.ts";
 import { effectiveFlags } from "./core.ts";
 
 /**
- * E46 inbound side for Kiorly Dental, on the same shared engine as Radiology (@kiorex/engines inboxRunner over vertical-framework SqlInboxStore): dedupe by
+ * E46 inbound side for Kiorly Dental, on the same shared engine as Radiology (@kiorly/engines inboxRunner over vertical-framework SqlInboxStore): dedupe by
  * (organisation, source, eventId) in the same transaction as the effect, full-jitter retry, dead letter, and an audited, permissioned replay.
- * Gate: the platform service identity with dental.inbox.deliver, and the organisation's launch-locked dental.marketplace flag (inbound events only come from Kiorex).
+ * Gate: the platform service identity with dental.inbox.deliver, and the organisation's launch-locked dental.marketplace flag (inbound events only come from Kiorly).
  */
 export const INBOX_FLAG = "dental.marketplace";
 export { PermanentError } from "@kiorly/vertical-framework"; // the KVF class, so the shared runner's instanceof check dead-letters it
@@ -25,8 +25,8 @@ export const NON_CLINICAL_PURPOSES = ["MARKETING", "ANALYTICS", "NEWSLETTER", "P
 
 export const HANDLERS: Record<string, Handler> = {
   /**
-   * contracts 1.21.0 PatientConsentRevoked: `patientId` is the Kiorex reference the patient linked with (patient_links.kiorex_user_ref). The link that lets the
-   * Kiorex patient app read this practice's records is revoked; the practice's own records are untouched (they are the practice's legal record).
+   * contracts 1.21.0 PatientConsentRevoked: `patientId` is the Kiorly reference the patient linked with (patient_links.kiorex_user_ref). The link that lets the
+   * Kiorly patient app read this practice's records is revoked; the practice's own records are untouched (they are the practice's legal record).
    */
   async PatientConsentRevoked(c, orgId, source, e, now) {
     const d = e.data; const patientId = s(d.patientId, "patientId", 128); const purpose = s(d.purposeCode, "purposeCode", 64); s(d.consentId, "consentId", 128);

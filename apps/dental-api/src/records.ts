@@ -2,9 +2,9 @@ import { DomainError } from "@kiorly/vertical-framework";
 import { ATTACHMENT_KINDS, CONSENT_KINDS, STARTER_CONSENT_TEMPLATES, advanceAligner, approveTemplate, cancelRx, checkAttachment, checkTeeth, consentSupports, draftNote, draftRx, editNote, implantEvent, issueRx, openOrthoCase, orthoEvent,
   placeImplant, planImplant, safeFilename, signConsent, signNote, validateEndo, validatePediatricVisit, validateSurgery, verifyNoteSeal, withdrawConsent, RX_NOTICE, ageYearsAt, isMinor, rxControlledBlockers } from "@kiorly/dental-domain";
 import type { ClinicalNote, ConsentRecord, ConsentTemplate, DentalExam, EndoRecord, ImplantEvent, ImplantFixture, ImplantSite, NoteKind, OrthoCase, OrthoEvent, PediatricVisit, Prescription, RxItem, SurgeryRecord } from "@kiorly/dental-domain";
-import { objectStore } from "@kiorex/engines";
+import { objectStore } from "@kiorly/engines";
 import type { AttachmentKind } from "@kiorly/dental-domain";
-import { isControlled } from "@kiorex/erx-core"; // E16 shared rule, injected into the domain as a port
+import { isControlled } from "@kiorly/erx-core"; // E16 shared rule, injected into the domain as a port
 import { emit } from "./outbox.ts";
 import { enforceSafety } from "./safety.ts";
 import { requireCredential } from "./charts.ts";

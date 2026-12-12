@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Kiorly Dental: the Kiorly Dental Engine (KDE) domain core, the Dental API and the Dental staff web. Split out of kiorly-radiology (ADR on the dental repository split, supersedes the ADR-095 placement). Shared pieces come from versioned packages: @kiorex/engines, @kiorex/contracts, @kiorex/pay-contract, @kiorex/erx-core and @kiorly/vertical-framework (packed from kiorly-radiology).",
+  "description": "Kiorly Dental: the Kiorly Dental Engine (KDE) domain core, the Dental API and the Dental staff web. Split out of kiorly-radiology (ADR on the dental repository split, supersedes the ADR-095 placement). Shared pieces come from versioned packages: @kiorly/engines, @kiorly/contracts, @kiorly/pay-contract, @kiorly/erx-core and @kiorly/vertical-framework (packed from kiorly-radiology).",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -22,9 +22,9 @@
     "compat:pay": "kiorly-pay-compat --package apps/dental-api/package.json --require ^1.3.0"
   },
   "devDependencies": {
-    "@kiorex/engines": "file:vendor/kiorex-engines-0.25.0.tgz"
+    "@kiorly/engines": "file:vendor/kiorly-engines-0.26.0.tgz"
   },
   "overrides": {
-    "@kiorly/vertical-framework": "file:vendor/kiorly-vertical-framework-1.14.6.tgz"
+    "@kiorly/vertical-framework": "file:vendor/kiorly-vertical-framework-1.15.0.tgz"
   }
 }

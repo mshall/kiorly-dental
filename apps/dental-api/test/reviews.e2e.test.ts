@@ -1,10 +1,10 @@
-// S08 provider replies to Kiorex reviews (KVF 1.11 reviewsClient) against a stand-in of the Kiorex partner API that checks the signature and the practice
+// S08 provider replies to Kiorly reviews (KVF 1.11 reviewsClient) against a stand-in of the Kiorly partner API that checks the signature and the practice
 // header: only this practice's reviews are shown and answered; each reply is audited by id and length only; not configured is an answer, not an error.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { verifyKiorlyRequest } from "@kiorex/contracts";
+import { verifyKiorlyRequest } from "@kiorly/contracts";
 import { buildSite, createWorld, ok, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 

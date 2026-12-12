@@ -1,8 +1,8 @@
-// contracts 1.63.0 survey links: a review invitation carries a signed sv1 token (opaque survey reference, the practice's public name, no patient); Kiorex's
+// contracts 1.63.0 survey links: a review invitation carries a signed sv1 token (opaque survey reference, the practice's public name, no patient); Kiorly's
 // one review form sends the 0-10 score back to POST /vertical/v1/surveys/{surveyRef}/responses, recorded as the visit's feedback (low score = complaint).
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
-import { signKiorlyRequest, verifySurveyToken } from "@kiorex/contracts";
+import { signKiorlyRequest, verifySurveyToken } from "@kiorly/contracts";
 import { buildSite, createWorld, iso, ok, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
 

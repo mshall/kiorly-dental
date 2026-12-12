@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { localDate } from "./clinic-time.ts";
-import { verifyKiorlyRequest } from "@kiorex/contracts";
+import { verifyKiorlyRequest } from "@kiorly/contracts";
 import { DomainError, canonicalJson, depositFor, handleVerticalRequest } from "@kiorly/vertical-framework";
 import type { DepositPolicy, FormDue, FormTemplate, Hold, Service, Slot, VerticalPorts, VerticalRequest } from "@kiorly/vertical-framework";
 import { acceptPlan, ageYearsAt, consentSupports, procedure, signConsent } from "@kiorly/dental-domain";
@@ -17,8 +17,8 @@ import type { practiceWcApi } from "./wc-practice.ts";
 
 /**
  * Kiorly Dental on the shared `/vertical/v1` API (contracts 1.57.0; the router is KVF 1.5.0 `handleVerticalRequest`, the same one Radiology serves). This file
- * only binds the router to Dental: the marketplace HMAC of a registered Kiorex client (@kiorex/contracts verifyKiorlyRequest, replayed nonces refused), which
- * practices a client may reach (connected to Kiorex and open to the marketplace), the organisation's flags, and one port per route Dental serves: providers,
+ * only binds the router to Dental: the marketplace HMAC of a registered Kiorly client (@kiorly/contracts verifyKiorlyRequest, replayed nonces refused), which
+ * practices a client may reach (connected to Kiorly and open to the marketplace), the organisation's flags, and one port per route Dental serves: providers,
  * services, free slots and booking holds (S01), forms due, form templates and submissions (S03), and treatment plans with their estimate digest and the
  * acceptance wording, plus remote acceptance (S16). Programmes and the family view are not Dental's (ROUTE_NOT_SERVED). Organisation-local patient keys only.
  * Plans sit behind `dental.patient_app` (launch-locked OFF): the founder's patient-app gate stays in force until it is opened per organisation.
@@ -167,8 +167,8 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
       });
     },
     /**
-     * contracts 1.67.0 (KVF 1.9.0 route POST /ratings): the practice's public Kiorex rating after it changed. Ids and numbers only. Idempotent on eventId; an
-     * older updatedAt is acknowledged and ignored; the latest per ratingId is kept. A new 1-2 star review (lowScoreReviewRef, an opaque Kiorex id) opens an
+     * contracts 1.67.0 (KVF 1.9.0 route POST /ratings): the practice's public Kiorly rating after it changed. Ids and numbers only. Idempotent on eventId; an
+     * older updatedAt is acknowledged and ignored; the latest per ratingId is kept. A new 1-2 star review (lowScoreReviewRef, an opaque Kiorly id) opens an
      * internal complaint for the practice manager. providerRef must be this practice or one of its branches.
      */
     async recordProviderRating(orgRef, r) {
@@ -187,7 +187,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
         return { recorded: true };
       });
     },
-    /** contracts 1.63.0 (KVF 1.6.0 route): the 0-10 score from the Kiorex review form, recorded as the visit's feedback; the same responseId replays. */
+    /** contracts 1.63.0 (KVF 1.6.0 route): the 0-10 score from the Kiorly review form, recorded as the visit's feedback; the same responseId replays. */
     async recordSurveyResponse(orgRef, surveyRef, r, caller) {
       const sv = await d.db.tenant(orgRef, async (c) => (await c.query("select state, data from vertical_records where org_id=$1 and kind='survey' and id=$2", [orgRef, surveyRef])).rows[0]);
       if (sv?.state === "ANSWERED" && sv.data.responseId === r.responseId) return { recorded: true, replayed: true };

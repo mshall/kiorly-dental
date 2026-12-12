@@ -1,6 +1,6 @@
 /**
  * Dental domain events. Ids, versions, codes and hashes only: never names, notes, findings or measurements (no PHI).
- * Phase 0: emitted to the product outbox only; they are not in @kiorex/contracts until a consumer exists (no Kiorex consumer yet).
+ * Phase 0: emitted to the product outbox only; they are not in @kiorly/contracts until a consumer exists (no Kiorly consumer yet).
  */
 export const DENTAL_EVENTS = {
   DentalExamSigned: { version: "1.0.0", fields: ["examId", "chartId", "patientRef", "version", "sealSha256", "signedAt"] },

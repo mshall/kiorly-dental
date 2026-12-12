@@ -1,4 +1,4 @@
-// E27 procurement on the shared engine (@kiorex/engines procurement + makerChecker): purchase orders from the stock reorder list. Money invariants:
+// E27 procurement on the shared engine (@kiorly/engines procurement + makerChecker): purchase orders from the stock reorder list. Money invariants:
 // integer minor units, the maker never approves, approvals by value tier, nothing ordered twice, receipt into stock, ordered vs received vs invoiced.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";

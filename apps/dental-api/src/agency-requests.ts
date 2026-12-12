@@ -1,7 +1,7 @@
-// Medical travel agencies ask the practice for a visit through Kiorex; the patient has agreed before the practice can see it.
-// Kiorex keeps the requests: this lists and answers them over the signed partner API (the same pair as the review replies), naming the practice in
+// Medical travel agencies ask the practice for a visit through Kiorly; the patient has agreed before the practice can see it.
+// Kiorly keeps the requests: this lists and answers them over the signed partner API (the same pair as the review replies), naming the practice in
 // X-Kiorly-Org-Ref. Nothing is stored here; each answer is audited by request id and status only. dental.agency_requests is launch-locked off.
-import { signKiorlyRequest } from "@kiorex/contracts";
+import { signKiorlyRequest } from "@kiorly/contracts";
 import { DomainError } from "@kiorly/vertical-framework";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { audit } from "./db.ts";

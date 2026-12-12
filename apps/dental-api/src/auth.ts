@@ -4,16 +4,16 @@ import { DomainError } from "@kiorly/vertical-framework";
 export type Role = "STAFF" | "SERVICE" | "PATIENT" | "KIORLY_ADMIN";
 export interface Principal {
   userId: string; orgId: string; role: Role; permissions: string[];
-  /** Identity claims come from the identity engine (Kiorex Passport), never from request bodies. */
+  /** Identity claims come from the identity engine (Kiorly Passport), never from request bodies. */
   credentialStatus?: "VERIFIED" | "UNVERIFIED" | "EXPIRED" | "SUSPENDED";
   /** PATIENT tokens only: the practice's patient reference this token speaks for (set by the identity engine, never by a request body). A patient token reaches only /v1/me/ routes. */
   patientRef?: string;
-  /** Set only by the server for a signed Kiorex `/vertical/v1` call (vertical.ts): Kiorex has verified the patient, so no Dental account link is needed. */
+  /** Set only by the server for a signed Kiorly `/vertical/v1` call (vertical.ts): Kiorly has verified the patient, so no Dental account link is needed. */
   via?: "KIOREX_VERTICAL";
 }
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
-/** Short-lived HMAC dev token. Production uses Kiorex Passport OIDC tokens behind the same `Principal` shape. */
+/** Short-lived HMAC dev token. Production uses Kiorly Passport OIDC tokens behind the same `Principal` shape. */
 export class TokenService {
   private readonly secret: string;
   constructor(secret: string | undefined) {

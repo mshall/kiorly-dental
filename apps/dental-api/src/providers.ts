@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import { claimEvent, invoiceTotal } from "@kiorly/dental-domain";
 import type { Claim, ClaimEvent, Invoice } from "@kiorly/dental-domain";
@@ -7,7 +7,7 @@ import { clinicDay, ident, effectiveFlags, notFound, row } from "./core.ts";
 import type { Deps, Op, Rec } from "./core.ts";
 
 /**
- * Provider wiring on the shared provider layer (@kiorex/engines `providers`, hosted by @kiorly/provider-host). Everything is OFF until the clinic switches the launch-locked flag on and FIXTURE_TESTED only:
+ * Provider wiring on the shared provider layer (@kiorly/engines `providers`, hosted by @kiorly/provider-host). Everything is OFF until the clinic switches the launch-locked flag on and FIXTURE_TESTED only:
  * no real scanner or payer was contacted. The old paths (manual claim tracking, attachment upload) are unchanged with the flags off.
  *   E47 attachment malware scan, fail closed     dental.upload_scan
  *   E34 insurance eligibility and claim submit   dental.provider_insurance

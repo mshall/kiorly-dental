@@ -1,11 +1,11 @@
-import { blindIndex, hasArabicLetters, maskNationalId, normalizePhone, rankCandidates } from "@kiorex/patient-identity";
-import type { PatientRecord } from "@kiorex/patient-identity";
+import { blindIndex, hasArabicLetters, maskNationalId, normalizePhone, rankCandidates } from "@kiorly/patient-identity";
+import type { PatientRecord } from "@kiorly/patient-identity";
 import { DomainError } from "@kiorly/vertical-framework";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import type { Tx } from "./db.ts";
 
 /**
- * E10 patient identity on the shared package @kiorex/patient-identity (0.1.x). At registration the practice's existing patients are ranked against the new
+ * E10 patient identity on the shared package @kiorly/patient-identity (0.1.x). At registration the practice's existing patients are ranked against the new
  * one (rankCandidates: national id, phone, date of birth, Arabic and Latin name similarity) and likely duplicates are RETURNED for the front desk to review;
  * nothing is merged automatically. Identifiers are kept as blind-index tokens (blindIndex, HMAC-SHA256 with the deployment's key KD_IDENTITY_KEY): the raw
  * national id is never stored (only its masked form for display), and look-up by national id or phone goes through the tokens, within the practice only.

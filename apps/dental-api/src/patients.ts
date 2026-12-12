@@ -3,7 +3,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import { DOB_PRECISIONS, alertsOf, ageYearsAt, dobFromAge, latestDob, storedDob, validateProfile } from "@kiorly/dental-domain";
 import type { DobPrecision, PatientProfile } from "@kiorly/dental-domain";
 import { clinicDay, GateError, bad, checkRev, dateOnly, effectiveFlags, ident, isoDate, notFound, obj, oneOf, row, str } from "./core.ts";
-import { DEFAULT_ONBOARDING_POLICIES, assessCompleteness, hasArabicLetters } from "@kiorex/patient-identity";
+import { DEFAULT_ONBOARDING_POLICIES, assessCompleteness, hasArabicLetters } from "@kiorly/patient-identity";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { identity } from "./identity.ts";
 
@@ -36,7 +36,7 @@ export function patientsApi(op: Op, d: Deps) {
     // two desks registering the same person at once must see each other's record, so the duplicate warning is not lost to timing
     await x.c.query("select pg_advisory_xact_lock(hashtext($1))", [`register:${x.orgId}`]);
     const idn = ident_.prepare(i); const profile = i.profile ? { ...cleanProfile(i.profile), ...(idn.masked ? { nationalIdMasked: idn.masked } : {}) } : (idn.masked ? { nationalIdMasked: idn.masked } : null);
-    // Registration completeness on the shared policy (@kiorex/patient-identity, dental). An integrated department keeps only the reference: the host system of record
+    // Registration completeness on the shared policy (@kiorly/patient-identity, dental). An integrated department keeps only the reference: the host system of record
     // owns registration. No mobile or national id is required by default, and nothing is filled in with a placeholder.
     let completeness: { workflow: string; level: string; provisional: boolean; missing: string[] } | undefined;
     if (x.org.structure === "INDEPENDENT_ORGANIZATION") {
@@ -113,7 +113,7 @@ export function patientsApi(op: Op, d: Deps) {
       recalls: recalls.map((r) => ({ id: r.id, kind: r.kind, dueOn: dateOnly(r.due_on as Date), state: r.state })), balanceDueMinor: bal?.due ?? 0, balanceCurrency: currency, ...(bal?.other?.length ? { excludedCurrencies: bal.other } : {}), counts };
   });
 
-  // ---- patient app link: staff issue a one-time code, the patient enters it in the Kiorex app, the platform redeems it with its service token
+  // ---- patient app link: staff issue a one-time code, the patient enters it in the Kiorly app, the platform redeems it with its service token
   const linkCode = op({ name: "issue-link-code", perm: FD, write: true, flag: "dental.patient_app", entity: "patient-link" }, async (x, i: Rec) => {
     const ref = ident(i.patientRef, "patientRef"); await row(x.c, "patients", x.orgId, ref);
     const code = randomBytes(5).toString("hex").toUpperCase(); const exp = new Date(Date.parse(x.now) + 15 * 60_000).toISOString();

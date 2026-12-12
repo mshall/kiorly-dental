@@ -1,8 +1,8 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { DomainError, answerOffer, candidatesFor, checkAnswers, checkinToken, closeDowntime, computeKpis, diffAnswers, freeSlots, issueReferrerLink, maintenanceDue, makeInstalmentPlan, makeOffers, moveReferral, openDowntime, openReferrerLink, placeHold, publishTemplate, readCheckinToken, receiveReferral, recordMaintenance, referrerView, resolveHold, holdsToExpire, instalmentStatus, submitForm, toCsv, depositFor, checkTemplate, nextVersion } from "@kiorly/vertical-framework";
 import type { BookingHold, Downtime, Equipment, FormSubmission, FormTemplate, Interval, Referral, ReferrerLink, SlotOffer, VisitFact, Capacity, WaitlistEntry } from "@kiorly/vertical-framework";
-import { dataProtection, feedback, followupReminders, insuranceCore, inventoryCore, ledgerExport, makerChecker, procurement, telehealthSession } from "@kiorex/engines";
-import { signSurveyToken, templateKeyFor } from "@kiorex/contracts";
+import { dataProtection, feedback, followupReminders, insuranceCore, inventoryCore, ledgerExport, makerChecker, procurement, telehealthSession } from "@kiorly/engines";
+import { signSurveyToken, templateKeyFor } from "@kiorly/contracts";
 import { bookAppointment, ageYearsAt, paidNet, writtenOff } from "@kiorly/dental-domain";
 import type { Invoice } from "@kiorly/dental-domain";
 import { clinicDay, arr, bad, ident, isoDate, num, obj, oneOf, patientDob, str } from "./core.ts";
@@ -12,7 +12,7 @@ import { dentalComms } from "./comms.ts";
 import { emitVertical } from "./vevents.ts";
 import { periodBounds, addDays, bound, localDate } from "./clinic-time.ts";
 
-/** Wave 2 practice rows built on KVF 1.4.0 and @kiorex/engines 0.12.0 (no shared logic is re-implemented here; this file gates, persists and maps). */
+/** Wave 2 practice rows built on KVF 1.4.0 and @kiorly/engines 0.12.0 (no shared logic is re-implemented here; this file gates, persists and maps). */
 const FD = ["dental.front_desk", "dental.admin"]; const BILL = ["dental.billing.manage", "dental.admin"];
 /** Bookable services (marketplace service types of the manifest) with their default length. */
 export const BOOKABLE: Record<string, number> = { dental_consultation: 30, dental_cleaning: 45, dental_emergency: 30, orthodontic_consultation: 30, implant_consultation: 30, pediatric_dental_visit: 30 };
@@ -167,7 +167,7 @@ export function practiceWcApi(d: Deps, op: Op) {
       const prior = (await x.c.query("select id, data from vertical_records where org_id=$1 and kind='survey' and data->>'appointmentId'=$2", [x.orgId, a.id])).rows[0];
       const expiresAt = prior?.data.expiresAt ?? new Date(Date.parse(x.now) + 14 * 86_400_000).toISOString(); surveyRef = prior?.id ?? `sv-${randomBytes(9).toString("base64url")}`;
       if (!prior) await vr.put(x, "survey", surveyRef!, { appointmentId: a.id, expiresAt, issuedAt: x.now }, { patientRef: a.patient_ref, state: "OPEN" });
-      // contracts 1.68.0: Arabic names fit (512 characters) and orgName is optional; if a name still does not fit, sign without it (Kiorex shows the listing
+      // contracts 1.68.0: Arabic names fit (512 characters) and orgName is optional; if a name still does not fit, sign without it (Kiorly shows the listing
       // name), and if signing fails for any other reason send the invitation without a link rather than fail the request
       const claims = { product: "DENTAL" as const, clientKey: d.surveySigning.clientKey, orgRef: x.orgId, surveyRef: surveyRef!, expiresAt, locale: locale as "ar" | "en" };
       try { link = signSurveyToken(d.surveySigning.secret, { ...claims, orgName: String(x.org.name ?? x.orgId).trim().slice(0, 60) }); }
@@ -176,7 +176,7 @@ export function practiceWcApi(d: Deps, op: Op) {
     return { id: a.id, ...(surveyRef ? { surveyRef } : {}), ...(await comms.hubMessage(x.c, x.orgId, { purpose: "REVIEW_INVITATION", patientRef: a.patient_ref, key: `review:${a.id}`, locale, ...(link ? { link, deepLink: { kind: "SURVEY" } } : {}) })) };
   });
   /**
-   * contracts 1.63.0 POST /vertical/v1/surveys/{surveyRef}/responses: the answer a patient gave on the Kiorex review form (0-10 score, optional comment). One
+   * contracts 1.63.0 POST /vertical/v1/surveys/{surveyRef}/responses: the answer a patient gave on the Kiorly review form (0-10 score, optional comment). One
    * answer per survey: the same responseId replays, another one is ALREADY_ANSWERED. Recorded as the visit's feedback (a low score opens a complaint).
    */
   const surveyResponse = op({ name: "survey-response", perm: ["dental.patient_service"], write: true, flag: "dental.feedback", entity: "feedback" }, async (x, i: Rec) => {
@@ -191,7 +191,7 @@ export function practiceWcApi(d: Deps, op: Op) {
 
   // ------------------------------------------------------------------ S08 feedback (engines feedback): survey, NPS, low score opens a complaint
   const SURVEY: Omit<feedback.Survey, "orgRef"> = { surveyId: "dental-visit", version: 1, questions: [{ id: "nps", kind: "NPS", required: true, label: { en: "How likely are you to recommend us?", ar: "ما مدى احتمال أن توصي بنا؟" } }, { id: "comment", kind: "TEXT", required: false, label: { en: "Anything we should improve?", ar: "هل هناك ما نحسّنه؟" } }], lowScore: { nps: 6 } };
-  /** Staff-side feedback only: patients rate through the one Kiorex review form (ADR-108), whose 0-10 score arrives as a survey response. */
+  /** Staff-side feedback only: patients rate through the one Kiorly review form (ADR-108), whose 0-10 score arrives as a survey response. */
   const fbSubmit = op({ name: "feedback-submit", perm: ["dental.front_desk"], write: true, flag: "dental.feedback", entity: "feedback" }, async (x, i: Rec) => {
     const s: feedback.Survey = { ...SURVEY, orgRef: x.orgId }; const r: feedback.SurveyResponse = { responseId: ident(i.responseId, "responseId"), surveyId: "dental-visit", surveyVersion: 1, orgRef: x.orgId, visitRef: ident(i.appointmentId, "appointmentId"), subjectRef: ident(i.patientRef, "patientRef"), answers: obj(i.answers, "answers") as feedback.SurveyResponse["answers"], submittedAt: x.now };
     return { id: r.responseId, lowScore: await recordFeedback(x, s, r, "STAFF") };

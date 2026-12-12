@@ -86,4 +86,4 @@ Signed records are never edited: corrections are amendments or addenda with a re
 
 ## Rotate the token secret
 
-Set a new `KD_TOKEN_SECRET` and restart; staff sign in again. Production sign-in is Kiorex Passport OIDC (not yet integrated: needs the Passport client registered by the founder); the HMAC token is the development and staging mechanism.
+Set a new `KD_TOKEN_SECRET` and restart; staff sign in again. Production sign-in is Kiorly Passport OIDC (not yet integrated: needs the Passport client registered by the founder); the HMAC token is the development and staging mechanism.

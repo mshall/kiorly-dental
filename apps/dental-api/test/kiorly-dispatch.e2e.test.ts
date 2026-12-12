@@ -1,10 +1,10 @@
 // VE-WC (close-e2e defect, 4 Dec 2026): with dental.vertical_events on, the vertical events were queued PENDING but nothing sent them. The outbox dispatcher
-// posts them, signed with the DENTAL partner registration, to the Kiorex Dental webhook; only the types that source accepts are ever posted. Synthetic data only.
+// posts them, signed with the DENTAL partner registration, to the Kiorly Dental webhook; only the types that source accepts are ever posted. Synthetic data only.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { verifyWebhook } from "@kiorex/contracts";
+import { verifyWebhook } from "@kiorly/contracts";
 import { PermanentDeliveryError } from "@kiorly/vertical-framework";
 import { buildSite, createWorld, ok, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";

@@ -1,14 +1,15 @@
-import { REFERENCE_FEED_DEFAULT_PAGE, REFERENCE_FEED_PATH, KIORLY_HEADERS, signKiorlyRequest, validateReferenceFeedPage, verifyReferenceFeedPage, isValidDentalProcedureCode } from "@kiorex/contracts";
-import type { ReferenceFeedItem, ReferenceFeedPage } from "@kiorex/contracts";
-import { terminology } from "@kiorex/engines";
+import { REFERENCE_FEED_DEFAULT_PAGE, REFERENCE_FEED_PATH, KIORLY_HEADERS, signKiorlyRequest, validateReferenceFeedPage, verifyReferenceFeedPage, isValidDentalProcedureCode } from "@kiorly/contracts";
+import type { ReferenceFeedItem, ReferenceFeedPage } from "@kiorly/contracts";
+import { terminology } from "@kiorly/engines";
 import { PROCEDURES } from "@kiorly/dental-domain";
 import type { Db } from "./db.ts";
 import type { Op } from "./core.ts";
+import { withKiorlyEnv } from "./env-alias.ts";
 
 /**
- * E20 (engine adoption gap): procedure codes through the shared engines `terminology`, fed by the Kiorex reference catalogue. Two code systems:
+ * E20 (engine adoption gap): procedure codes through the shared engines `terminology`, fed by the Kiorly reference catalogue. Two code systems:
  *  - KD: Kiorly Dental's own working codes (the treatment plan and billing codes in use today), OPEN;
- *  - KXD: the Kiorex-curated DENTAL_PROCEDURE_CURATED list (contracts 1.70.0), mirrored read-only from the signed platform feed (each page validated and
+ *  - KXD: the Kiorly-curated DENTAL_PROCEDURE_CURATED list (contracts 1.70.0), mirrored read-only from the signed platform feed (each page validated and
  *    its signature verified; one transaction per snapshot; any failure keeps the previous version). Not CDT (paid ADA licence) and not SNOMED CT (no
  *    Egypt affiliate licence): those mappings are refused by the platform and never shown here.
  * The KXD list is empty until the founder records the dataset and a dentist reviews it (launch guide LG-REF-12): the screen then says "being licensed".
@@ -17,11 +18,12 @@ import type { Op } from "./core.ts";
 export const KIND = "DENTAL_PROCEDURE_CURATED" as const;
 const MAX_PAGES = 200, MAX_ITEMS = 50_000;
 export interface FeedConn { baseUrl: string; key: string; secret: string }
-export function feedConn(env: NodeJS.ProcessEnv = process.env): FeedConn | null {
-  const key = env.KIOREX_REFERENCE_FEED_CLIENT_KEY?.trim(), secret = env.KIOREX_REFERENCE_FEED_CLIENT_SECRET?.trim();
+export function feedConn(raw: NodeJS.ProcessEnv = process.env): FeedConn | null {
+  const env = withKiorlyEnv(raw);
+  const key = env.KIORLY_REFERENCE_FEED_CLIENT_KEY?.trim(), secret = env.KIORLY_REFERENCE_FEED_CLIENT_SECRET?.trim();
   if (!key || !secret || key.length < 8 || secret.length < 32) return null;
-  let base = env.KIOREX_REFERENCE_FEED_URL?.trim();
-  if (!base) { const api = env.KIOREX_API_URL?.trim(); if (!api) return null; try { base = `${new URL(api).origin}${REFERENCE_FEED_PATH}`; } catch { return null; } }
+  let base = env.KIORLY_REFERENCE_FEED_URL?.trim();
+  if (!base) { const api = env.KIORLY_API_URL?.trim(); if (!api) return null; try { base = `${new URL(api).origin}${REFERENCE_FEED_PATH}`; } catch { return null; } }
   return { baseUrl: base.replace(/\/$/, ""), key, secret };
 }
 export async function fetchSnapshot(conn: FeedConn, since: number, fetchImpl: typeof fetch = fetch) {

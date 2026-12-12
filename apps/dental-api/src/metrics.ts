@@ -1,4 +1,4 @@
-import { requestStats } from "@kiorex/engines";
+import { requestStats } from "@kiorly/engines";
 
 /** Minimal Prometheus text exposition: request counts by route pattern and status class, a latency histogram, and gauges read at scrape time. No labels carry ids or PHI. */
 export class Metrics {

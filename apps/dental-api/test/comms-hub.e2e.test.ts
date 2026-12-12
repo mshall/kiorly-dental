@@ -1,9 +1,9 @@
-// ADR-101 brief E.2: Dental reminders through the Kiorex MessagingHub. OFF = unchanged; shadow = existing notifier plus a dryRun request; primary = queued in the
+// ADR-101 brief E.2: Dental reminders through the Kiorly MessagingHub. OFF = unchanged; shadow = existing notifier plus a dryRun request; primary = queued in the
 // reminder's own transaction, nothing rendered is sent, dental.messaging still gates messaging at all, unreachable patients are skipped with a reason; callbacks signed.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
-import { checkTemplateVariables } from "@kiorex/contracts";
+import { checkTemplateVariables } from "@kiorly/contracts";
 import { buildSite, createWorld, iso, ok, who, T0 } from "./helpers.ts";
 import type { World } from "./helpers.ts";
 
