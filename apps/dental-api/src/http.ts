@@ -511,7 +511,14 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
       }
       if (url.pathname.startsWith("/api/v1/marketplace/v1/")) {
         if (opts.db) {
-          const partner = await handlePartnerMarketplaceRead(opts.db, { method: req.method ?? "GET", path: url.pathname, headers: req.headers, query: url.searchParams });
+          // R10-15: POST /plans/prices signs over the raw body (GET billing/plans use empty body).
+          let rawBody = "";
+          if ((req.method ?? "GET").toUpperCase() !== "GET" && (req.method ?? "").toUpperCase() !== "HEAD") {
+            const chunks: Buffer[] = []; let size = 0;
+            for await (const ch of req) { size += (ch as Buffer).length; if (size > 1_000_000) return send(res, 413, { code: "TOO_LARGE", message: "body too large" }); chunks.push(ch as Buffer); }
+            rawBody = Buffer.concat(chunks).toString();
+          }
+          const partner = await handlePartnerMarketplaceRead(opts.db, { method: req.method ?? "GET", path: url.pathname, headers: req.headers, query: url.searchParams, rawBody });
           if (partner) return send(res, partner.status, partner.body);
         }
       }

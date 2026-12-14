@@ -1,12 +1,14 @@
 /**
- * CLOSE-017 / CLOSE-020 / FINAL-GAP-12 — signed Marketplace partner reads (billing + adoption) for Dental.
- * Uses KIORLY_PLANS_ADMIN_* HMAC (same door family as Pharmacy/Lab plan administration).
+ * CLOSE-017 / CLOSE-020 / FINAL-GAP-12 / R10-15 — signed Marketplace partner doors for Dental.
+ * Uses KIORLY_PLANS_ADMIN_* HMAC (same door family as Pharmacy/Lab PlatformAdmin plan administration).
  * Billing SoT: org_subscriptions × plan_prices via commerce-kernel (authoritative). Adoption: completed visits only.
+ * Commercial admin (R10-15): GET/POST /api/v1/marketplace/v1/plans[+ /prices] — never invents Egypt production amounts.
  */
 import { verifyKiorlyRequest, KIORLY_HEADERS } from "@kiorly/contracts";
 import { timingSafeEqual } from "node:crypto";
 import type { Db } from "./db.ts";
 import { assembleDentalBillingReadSnapshot, type DentalOrgBillingFact } from "./billing-projection.core.ts";
+import { plansOverview, plansPriceRequest } from "./partner-plans-admin.ts";
 
 function plansAdminCred(env: NodeJS.ProcessEnv): { key: string; secret: string } | null {
   const key = (env.KIORLY_PLANS_ADMIN_CLIENT_KEY ?? env.KD_PLANS_ADMIN_CLIENT_KEY ?? "").trim();
@@ -17,13 +19,13 @@ function plansAdminCred(env: NodeJS.ProcessEnv): { key: string; secret: string }
 
 const nonces = new Map<string, number>();
 
-function verifyPlansAdmin(req: { headers: Record<string, string | string[] | undefined>; method: string; path: string }): boolean {
+function verifyPlansAdmin(req: { headers: Record<string, string | string[] | undefined>; method: string; path: string; body?: string }): boolean {
   const cred = plansAdminCred(process.env);
   if (!cred) return false;
   const h = (n: string) => { const v = req.headers[n.toLowerCase()]; return Array.isArray(v) ? v[0] ?? "" : v ?? ""; };
   const key = h(KIORLY_HEADERS.clientKey);
   if (!key || key.length !== cred.key.length || !timingSafeEqual(Buffer.from(key), Buffer.from(cred.key))) return false;
-  const v = verifyKiorlyRequest({ headers: req.headers as Record<string, string>, method: req.method, path: req.path, body: "", secret: cred.secret });
+  const v = verifyKiorlyRequest({ headers: req.headers as Record<string, string>, method: req.method, path: req.path, body: req.body ?? "", secret: cred.secret });
   if (!v.ok) return false;
   const nonce = h(KIORLY_HEADERS.nonce);
   const now = Date.now();
@@ -39,15 +41,41 @@ function utcDay(d: Date): string {
 
 export async function handlePartnerMarketplaceRead(
   db: Db,
-  req: { method: string; path: string; headers: Record<string, string | string[] | undefined>; query: URLSearchParams },
+  req: { method: string; path: string; headers: Record<string, string | string[] | undefined>; query: URLSearchParams; rawBody?: string },
 ): Promise<{ status: number; body: unknown } | null> {
-  if (req.method !== "GET" || !req.path.startsWith("/api/v1/marketplace/v1/")) return null;
-  if (!verifyPlansAdmin({ ...req, path: req.path.split("?")[0]! })) {
+  if (!req.path.startsWith("/api/v1/marketplace/v1/")) return null;
+  const path = req.path.split("?")[0]!;
+  const method = req.method.toUpperCase();
+  const isPlansGet = method === "GET" && path === "/api/v1/marketplace/v1/plans";
+  const isPlansPost = method === "POST" && path === "/api/v1/marketplace/v1/plans/prices";
+  const isBillingGet = method === "GET" && path.startsWith("/api/v1/marketplace/v1/billing-subscriptions");
+  const isAdoptionGet = method === "GET" && path.startsWith("/api/v1/marketplace/v1/adoption-signals");
+  if (!isPlansGet && !isPlansPost && !isBillingGet && !isAdoptionGet) {
+    if (method === "GET" || method === "POST") {
+      // Known marketplace prefix but unknown route: still enforce HMAC when configured (no open probing).
+      if (!verifyPlansAdmin({ ...req, path, body: req.rawBody ?? "" })) {
+        return plansAdminCred(process.env) ? { status: 401, body: { code: "HMAC_REJECTED" } } : { status: 404, body: { code: "NOT_FOUND" } };
+      }
+      return { status: 404, body: { code: "NOT_FOUND" } };
+    }
+    return null;
+  }
+
+  const bodyForSig = isPlansPost ? (req.rawBody ?? "") : "";
+  if (!verifyPlansAdmin({ ...req, path, body: bodyForSig })) {
     return plansAdminCred(process.env) ? { status: 401, body: { code: "HMAC_REJECTED" } } : { status: 404, body: { code: "NOT_FOUND" } };
   }
+
+  if (isPlansGet) {
+    return { status: 200, body: await plansOverview(db) };
+  }
+  if (isPlansPost) {
+    return plansPriceRequest(db, req.rawBody ?? "");
+  }
+
   const market = (req.query.get("market") ?? "EG").trim().toUpperCase();
   const asOf = new Date();
-  if (req.path.startsWith("/api/v1/marketplace/v1/billing-subscriptions")) {
+  if (isBillingGet) {
     const rows = await db.system(async (c) =>
       (await c.query(
         `select s.org_id, s.status, s.billing_interval, o.market_code, o.edition,
@@ -84,7 +112,7 @@ export async function handlePartnerMarketplaceRead(
     }));
     return { status: 200, body: assembleDentalBillingReadSnapshot({ market, facts, asOf }) };
   }
-  if (req.path.startsWith("/api/v1/marketplace/v1/adoption-signals")) {
+  if (isAdoptionGet) {
     const w = Math.min(90, Math.max(1, Math.trunc(Number(req.query.get("windowDays")) || 90)));
     const windowStart = new Date(asOf.getTime() - w * 86_400_000);
     const rows = await db.system(async (c) =>
