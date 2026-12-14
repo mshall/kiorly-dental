@@ -55,14 +55,14 @@ export const dentalManifest: VerticalManifest = {
     { key: "dental.marketplace", description: "Publish dental services on Kiorly", plans: [] },
   ],
   featureFlags: [
-    { key: "dental.enabled", description: "Master switch for Kiorly Dental", defaultOn: false, launchLocked: true },
+    { key: "dental.enabled", description: "Master switch for Kiorly Dental", defaultOn: true, launchLocked: false },
     { key: "dental.marketplace", description: "Kiorly dental service category and listing attachment", defaultOn: false, launchLocked: true },
     /** ADR-110 Final Closure: evaluate-only marketplace acquisition scaffold; launch-locked OFF; never sends. TODO(contracts): add to shared catalogue. */
     { key: "dental.marketplace_acquisition", description: "Consent-based Kiorly marketplace invitation eligibility evaluate after local patient create (evaluate-only; never sends)", defaultOn: false, launchLocked: true },
     /** Shared Financial Intelligence + Business Action Center (@kiorly/engines 0.22.0). Local key until the contracts catalogue carries it. */
-    { key: "dental.financial_intelligence", description: "Financial intelligence cards, findings and the shared business action center (management figures, not accounting statements)", defaultOn: false, launchLocked: true },
-    { key: "dental.procedure_economics", description: "V6: per-procedure contribution economics on the FI plane (unknown costs stay unknown)", defaultOn: false, launchLocked: true },
-    { key: "dental.treatment_presentation", description: "V6: patient-readable treatment presentation built from an issued quotation", defaultOn: false, launchLocked: true },
+    { key: "dental.financial_intelligence", description: "Financial intelligence cards, findings and the shared business action center (management figures, not accounting statements)", defaultOn: true, launchLocked: false },
+    { key: "dental.procedure_economics", description: "V6: per-procedure contribution economics on the FI plane (unknown costs stay unknown)", defaultOn: true, launchLocked: false },
+    { key: "dental.treatment_presentation", description: "V6: patient-readable treatment presentation built from an issued quotation", defaultOn: true, launchLocked: false },
     { key: "dental.imaging", description: "Imaging requests through the Radiology engine", defaultOn: false, launchLocked: true },
     { key: "dental.lab_work_orders", description: "Dental laboratory work orders to outside labs (an ordinary capability: on once the organisation has the entitlement)", defaultOn: true, launchLocked: false },
     { key: "dental.staff_app", description: "Dental module in the Kiorly staff app (on once the organisation has the entitlement)", defaultOn: true, launchLocked: false },
