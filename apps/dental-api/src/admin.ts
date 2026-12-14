@@ -23,8 +23,9 @@ export function adminApi(d: Deps, op: Op) {
     if (p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "platform admin only");
     const id = ident(i.id, "id");
     return d.db.system(async (c) => {
-      await c.query("insert into organizations(id,name,structure,kiorex,host_verticals,country,marketplace_enabled) values($1,$2,$3,$4,$5,$6,$7)",
-        [id, str(i.name, "name", 120), oneOf(i.structure, "structure", ["INDEPENDENT_ORGANIZATION", "INTEGRATED_DEPARTMENT"]), oneOf(i.kiorex, "kiorex", ["CONNECTED", "DISCONNECTED"]), arr<string>(i.hostVerticals ?? [], "hostVerticals").map((v) => ident(v, "hostVerticals")), i.country ? str(i.country, "country", 2) : "EG", i.marketplaceEnabled === true]);
+      const country = i.country ? str(i.country, "country", 2).toUpperCase() : "EG";
+      await c.query("insert into organizations(id,name,structure,kiorex,host_verticals,country,marketplace_enabled,edition,market_code) values($1,$2,$3,$4,$5,$6,$7,'LITE',$6)",
+        [id, str(i.name, "name", 120), oneOf(i.structure, "structure", ["INDEPENDENT_ORGANIZATION", "INTEGRATED_DEPARTMENT"]), oneOf(i.kiorex, "kiorex", ["CONNECTED", "DISCONNECTED"]), arr<string>(i.hostVerticals ?? [], "hostVerticals").map((v) => ident(v, "hostVerticals")), country, i.marketplaceEnabled === true]);
       await audit(c, id, p.userId, "provision-organization", "organization", id, { structure: i.structure, kiorex: i.kiorex });
       return { id };
     });
