@@ -233,7 +233,7 @@ export function financialIntelligenceApi(op: Op) {
       matCost.set(k, add === null || prev === null ? null : prev + add);
     }
     const labs = await x.c.query("select plan_id, item_id, cost_minor, currency from case_costs where org_id=$1", [x.orgId]);
-    const labCost = new Map(labs.rows.map((l) => [`${l.plan_id}:${l.item_id}`, l.cost_minor === null || l.currency !== cur ? null : Number(l.cost_minor)] as const));
+    const labCost = new Map<string, number | null>(labs.rows.map((l) => [`${l.plan_id}:${l.item_id}`, l.cost_minor === null || l.currency !== cur ? null : Number(l.cost_minor)]));
     const rows: Array<{ p: CostedProcedure; e: ReturnType<typeof procedureEconomics> }> = [];
     for (const plan of plans) {
       for (const it of plan.items) {
@@ -250,7 +250,7 @@ export function financialIntelligenceApi(op: Op) {
         rows.push({ p: cp, e: procedureEconomics(cp, policy) });
       }
     }
-    return { policy, by, groups: groupEconomics(rows, by), procedures: rows.map(({ p, e }) => ({ itemId: p.itemId, code: p.code, ...e })) };
+    return { policy, by, groups: groupEconomics(rows, by), procedures: rows.map(({ e }) => e) };
   });
 
   return { fiBriefing: briefing, fiCommandCenter: commandCenter, fiCommandCenterRows: centerRows, fiDetect: detect, fiActions: actions, fiActionEvents: events, fiActionCommand: command, fiProcedureEconomics: procedureEcon };

@@ -1,5 +1,5 @@
 import { ageYearsAt, buildPresentation, buildQuotation, lockedLines, quotedPlanDigest } from "@kiorly/dental-domain";
-import type { QuotationContent } from "@kiorly/dental-domain";
+import type { ApprovedExplanation, QuotationContent } from "@kiorly/dental-domain";
 import type { QuotationLine } from "@kiorly/dental-domain";
 import type { PriceList, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
@@ -74,7 +74,17 @@ export function quotationsApi(op: Op) {
     const r = (await x.c.query("select * from quotations where org_id=$1 and id=$2 and plan_id=$3", [x.orgId, qid, planId])).rows[0] as Rec | undefined;
     if (!r) throw notFound("quotation");
     if (r.status === "WITHDRAWN" || r.status === "SUPERSEDED") throw new DomainError("QUOTE_CLOSED", `quotation is ${r.status}`);
-    const explanations = obj(i.explanations, "explanations") as Record<string, { text: string; alternatives?: { text: string; quotationDigest?: string }[]; visits?: number }>;
+    const rawExplanations = obj(i.explanations, "explanations") as Record<string, { text: string; alternatives?: { text: string; quotationDigest?: string }[]; visits?: number }>;
+    const explanations: Record<string, ApprovedExplanation> = Object.fromEntries(
+      Object.entries(rawExplanations).map(([code, e]) => [
+        code,
+        {
+          text: e.text,
+          alternatives: e.alternatives ?? [],
+          ...(e.visits !== undefined ? { visits: e.visits } : {}),
+        } satisfies ApprovedExplanation,
+      ]),
+    );
     const issuedBy = str(i.issuedBy ?? x.p.userId, "issuedBy", 80);
     const content: QuotationContent = {
       lines: r.lines as QuotationContent["lines"],
