@@ -1,4 +1,5 @@
-import { ageYearsAt, buildQuotation, lockedLines, quotedPlanDigest } from "@kiorly/dental-domain";
+import { ageYearsAt, buildPresentation, buildQuotation, lockedLines, quotedPlanDigest } from "@kiorly/dental-domain";
+import type { QuotationContent } from "@kiorly/dental-domain";
 import type { QuotationLine } from "@kiorly/dental-domain";
 import type { PriceList, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
@@ -7,6 +8,7 @@ import type { Ctx, Op, Rec } from "./core.ts";
 import { addDays } from "./clinic-time.ts";
 
 const DEFAULT_VALID_DAYS = 30;
+export const PRESENTATION_FLAG = "dental.treatment_presentation";
 
 /** Financial quotations (the money offer), separate from clinical acceptance and consent. Versions are immutable (also enforced by the database). */
 export function quotationsApi(op: Op) {
@@ -66,5 +68,23 @@ export function quotationsApi(op: Op) {
     return { quotations: (await x.c.query("select * from quotations where org_id=$1 and plan_id=$2 order by version desc", [x.orgId, i.planId])).rows.map((r) => view(r as Rec, on, plan)) };
   });
 
-  return { quotationIssue: issue, quotationDecide: decide, quotationList: list };
+  const presentation = op({ name: "plan-presentation", perm: ["dental.plan", "dental.front_desk"], flag: PRESENTATION_FLAG, entity: "quotation" }, async (x, i: Rec) => {
+    const planId = ident(i.planId, "planId");
+    const qid = ident(i.quotationId, "quotationId");
+    const r = (await x.c.query("select * from quotations where org_id=$1 and id=$2 and plan_id=$3", [x.orgId, qid, planId])).rows[0] as Rec | undefined;
+    if (!r) throw notFound("quotation");
+    if (r.status === "WITHDRAWN" || r.status === "SUPERSEDED") throw new DomainError("QUOTE_CLOSED", `quotation is ${r.status}`);
+    const explanations = obj(i.explanations, "explanations") as Record<string, { text: string; alternatives?: { text: string; quotationDigest?: string }[]; visits?: number }>;
+    const issuedBy = str(i.issuedBy ?? x.p.userId, "issuedBy", 80);
+    const content: QuotationContent = {
+      lines: r.lines as QuotationContent["lines"],
+      totalMinor: Number(r.total_minor),
+      currency: r.currency as string,
+      planDigest: r.plan_digest as string,
+      digest: r.digest as string,
+    };
+    return buildPresentation(content, explanations, issuedBy);
+  });
+
+  return { quotationIssue: issue, quotationDecide: decide, quotationList: list, planPresentation: presentation };
 }

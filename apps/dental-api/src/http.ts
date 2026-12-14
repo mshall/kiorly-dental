@@ -162,6 +162,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   // financial quotations (money offer only: separate from clinical acceptance and consent)
   w("/v1/plans/:id/quotations", ({ p, params, body, key }) => app.quotationIssue(p, { ...body, planId: params[0] }, key));
   r("/v1/plans/:id/quotations", ({ p, params }) => app.quotationList(p, { planId: params[0]! }));
+  w("/v1/plans/:id/presentation", ({ p, params, body }) => app.planPresentation(p, { ...body, planId: params[0] }));
   w("/v1/quotations/:id/decision", ({ p, params, body, key }) => app.quotationDecide(p, { ...body, quotationId: params[0] }, key));
   // material traceability and the lab price of a case
   w("/v1/material-lots", ({ p, body, key }) => app.materialReceive(p, body, key));
@@ -182,6 +183,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   const period = (query: URLSearchParams) => ({ ...(query.get("from") ? { from: query.get("from")! } : {}), ...(query.get("to") ? { to: query.get("to")! } : {}) });
   r("/v1/fi/briefing", ({ p, query }) => app.fiBriefing(p, { cadence: query.get("cadence") ?? "daily", locale: query.get("locale") ?? "en" }));
   r("/v1/fi/command-center", ({ p, query }) => app.fiCommandCenter(p, { ...period(query), locale: query.get("locale") ?? "en" }));
+  r("/v1/fi/procedure-economics", ({ p, query }) => app.fiProcedureEconomics(p, { by: query.get("by") ?? "code" }));
   r("/v1/fi/command-center/rows", ({ p, query }) => app.fiCommandCenterRows(p, { ...period(query), locale: query.get("locale") ?? "en", list: query.get("list"), id: query.get("id"), offset: query.get("offset"), limit: query.get("limit") }));
   w("/v1/fi/detect", ({ p, body, key }) => app.fiDetect(p, body, key));
   r("/v1/fi/actions", ({ p }) => app.fiActions(p, {}));

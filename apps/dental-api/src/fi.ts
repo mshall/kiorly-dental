@@ -1,6 +1,6 @@
 import { fiActionCenter, fiActionStore, fiBriefing, fiCommandCenter, fiDetectors, fiMetrics as metricsEngine } from "@kiorly/engines";
 import type { fiMetrics, providerHost } from "@kiorly/engines";
-import { invoiceTotal } from "@kiorly/dental-domain";
+import { groupEconomics, invoiceTotal, procedureEconomics, type CostedProcedure } from "@kiorly/dental-domain";
 import type { Claim, DentalConfig, Invoice, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
 import { bad, clinicDay, dateOnly, ident, notFound, obj, oneOf, str } from "./core.ts";
@@ -15,6 +15,7 @@ import { addDays, localDate, openDayCount, periodBounds } from "./clinic-time.ts
  * (no patient names or clinical text) in anything handed to the engine. Organisation-wide: Dental has no branch dimension.
  */
 export const FI_FLAG = "dental.financial_intelligence";
+export const PROCEDURE_ECONOMICS_FLAG = "dental.procedure_economics";
 const FLAG_PERM = ["dental.billing.view", "dental.admin"];
 
 type Permission = fiActionCenter.Permission;
@@ -204,6 +205,54 @@ export function financialIntelligenceApi(op: Op) {
     const b = fiBriefing.buildBriefing({ cadence, locale, scope, metrics: metricsEngine.computeMetrics(scope, data.facts, data.coverage), findings: found.findings.map((q) => (locale === "ar" ? { ...q, ...q.ar } : q)), actions: await adapter.actions(scope) });
     return { ...b, sending: { available: false, reason: "TEMPLATE_NOT_REGISTERED" } };
   });
-  return { fiBriefing: briefing, fiCommandCenter: commandCenter, fiCommandCenterRows: centerRows, fiDetect: detect, fiActions: actions, fiActionEvents: events, fiActionCommand: command };
+  const procedureEcon = op({ name: "fi-procedure-economics", perm: FLAG_PERM, audit: true, snapshot: true, entity: "financial-intelligence" }, async (x, i: Rec) => {
+    gate(x);
+    if (!x.flags.has(PROCEDURE_ECONOMICS_FLAG)) throw notFound("procedure economics");
+    const by = oneOf(i.by ?? "code", "by", ["code", "practitionerId", "chairId"] as const);
+    const pe = (await x.c.query("select value from config where org_id=$1 and key='procedure_economics' order by version desc limit 1", [x.orgId])).rows[0]?.value as { chairCostPerMinuteMinor?: number | null } | undefined;
+    const policy = { chairCostPerMinuteMinor: pe?.chairCostPerMinuteMinor ?? null };
+    const plans = (await x.c.query("select plan from plans where org_id=$1", [x.orgId])).rows.map((r) => r.plan as TreatmentPlan);
+    const quotes = await x.c.query("select plan_id, version, status, lines from quotations where org_id=$1 order by plan_id, version", [x.orgId]);
+    const quoteByItem = new Map<string, CostedProcedure["quotedMinor"]>();
+    for (const q of quotes.rows) {
+      const key = `${q.plan_id}`;
+      for (const l of q.lines as { itemId: string; totalMinor: number }[]) {
+        const k = `${key}:${l.itemId}`;
+        const cur = quoteByItem.get(k) ?? [];
+        cur.push({ quotationId: `${q.plan_id}:v${q.version}`, netMinor: l.totalMinor, status: q.status as "ACCEPTED" });
+        quoteByItem.set(k, cur);
+      }
+    }
+    const mats = await x.c.query("select plan_id, item_id, qty, unit_cost_minor, currency from material_usages where org_id=$1", [x.orgId]);
+    const matCost = new Map<string, number | null>();
+    const cur = (await x.cfg()).currency;
+    for (const m of mats.rows) {
+      const k = `${m.plan_id}:${m.item_id}`;
+      const add = m.unit_cost_minor === null || m.currency !== cur ? null : Number(m.unit_cost_minor) * Number(m.qty);
+      const prev = matCost.has(k) ? matCost.get(k)! : 0;
+      matCost.set(k, add === null || prev === null ? null : prev + add);
+    }
+    const labs = await x.c.query("select plan_id, item_id, cost_minor, currency from case_costs where org_id=$1", [x.orgId]);
+    const labCost = new Map(labs.rows.map((l) => [`${l.plan_id}:${l.item_id}`, l.cost_minor === null || l.currency !== cur ? null : Number(l.cost_minor)] as const));
+    const rows: Array<{ p: CostedProcedure; e: ReturnType<typeof procedureEconomics> }> = [];
+    for (const plan of plans) {
+      for (const it of plan.items) {
+        const k = `${plan.id}:${it.id}`;
+        const cp: CostedProcedure = {
+          itemId: it.id, code: it.procedureCode, practitionerId: "unassigned", chairId: "unassigned",
+          completed: it.status === "DONE",
+          quotedMinor: quoteByItem.get(k) ?? [],
+          materialsMinor: matCost.has(k) ? matCost.get(k)! : (it.status === "DONE" ? null : 0),
+          labMinor: labCost.has(k) ? labCost.get(k)! : null,
+          chairMinutes: it.sessionsPlanned ? it.sessionsPlanned * 30 : null,
+          compensationMinor: null,
+        };
+        rows.push({ p: cp, e: procedureEconomics(cp, policy) });
+      }
+    }
+    return { policy, by, groups: groupEconomics(rows, by), procedures: rows.map(({ p, e }) => ({ itemId: p.itemId, code: p.code, ...e })) };
+  });
+
+  return { fiBriefing: briefing, fiCommandCenter: commandCenter, fiCommandCenterRows: centerRows, fiDetect: detect, fiActions: actions, fiActionEvents: events, fiActionCommand: command, fiProcedureEconomics: procedureEcon };
 }
 const minor = (v: unknown, name: string) => { if (!Number.isSafeInteger(v) || (v as number) < 0) throw bad(`${name} is a whole number of minor units`); return v as number; };
