@@ -15,6 +15,8 @@ async function practice(label: string, entitlements = ALL_ENTITLEMENTS) {
   const orgId = `${label}_${Math.random().toString(36).slice(2, 10)}`; const K = who.kiorly(orgId);
   ok(await w.call(K, "POST", "/v1/admin/organizations", { id: orgId, name: orgId, structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED", hostVerticals: [] }));
   ok(await w.call(K, "PUT", `/v1/admin/organizations/${orgId}/entitlements`, { keys: entitlements }));
+  // dental.enabled is GA default-ON (manifest, programme flag register). A practice is HELD at the GDN1 gate by an explicit Kiorly-admin override of the master flag.
+  ok(await w.call(K, "PUT", `/v1/admin/organizations/${orgId}/flags`, { flags: { "dental.enabled": false }, gateEvidence: {} }));
   return orgId;
 }
 const fd = (org: string) => ({ userId: "fd-1", orgId: org, role: "STAFF" as const, permissions: ["dental.view", "dental.front_desk", "dental.plan"] });
@@ -34,13 +36,14 @@ test("a new entitled practice is PENDING_CLINICAL_SAFETY_REVIEW: settings can be
   assert.ok(boot.flags["dental.queue"], "the waiting-room queue is on by default (GA pass)");
 });
 
-test("only a Kiorly admin records GDN1: a practice administrator cannot switch the master flag on, even with an evidence text", async () => {
+test("only a Kiorly admin records GDN1 and launch-locked gates: a practice administrator cannot record either, even with an evidence text", async () => {
   const org = await practice("self");
-  const r = await w.call(who.admin(org), "PUT", `/v1/admin/organizations/${org}/flags`, { flags: { "dental.enabled": true }, gateEvidence: { "dental.enabled": "self-declared" } });
+  // dental.enabled is GA default-ON and no longer launch-locked, so the practice flag switch is not the gate recorder; launch-locked flags still are.
+  const r = await w.call(who.admin(org), "PUT", `/v1/admin/organizations/${org}/flags`, { flags: { "dental.erx_handoff": true }, gateEvidence: { "dental.erx_handoff": "self-declared" } });
   assert.deepEqual([r.status, r.body.code], [403, "GATE_RECORDER_REQUIRED"]);
   const a = await w.call(who.admin(org), "POST", `/v1/admin/organizations/${org}/activation`, { gateEvidence: "self-declared" });
   assert.equal(a.status, 403);
-  assert.equal(ok(await w.call(who.admin(org), "GET", "/v1/mobile/bootstrap")).activation.state, "PENDING_CLINICAL_SAFETY_REVIEW");
+  assert.equal(ok(await w.call(who.admin(org), "GET", "/v1/mobile/bootstrap")).activation.state, "PENDING_CLINICAL_SAFETY_REVIEW", "no GDN1 evidence is recorded by a practice administrator");
   ok(await w.call(who.admin(org), "PUT", `/v1/admin/organizations/${org}/flags`, { flags: { "dental.lab_work_orders": false } }), 200);
 });
 

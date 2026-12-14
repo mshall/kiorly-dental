@@ -30,6 +30,8 @@ test("fixture: one invoice with a discount and a part payment; a completed item 
 });
 
 test("flag OFF: the feature does not exist, for reads and writes", async () => {
+  // dental.financial_intelligence is GA default-ON; OFF is an explicit Kiorly-admin override.
+  ok(await w.call(who.kiorly(OFF.orgId), "PUT", `/v1/admin/organizations/${OFF.orgId}/flags`, { flags: { "dental.financial_intelligence": false }, gateEvidence: {} }));
   const p = admin("admin-1", OFF);
   assert.equal((await cc(p)).status, 404); assert.equal((await w.call(p, "GET", "/v1/fi/actions")).status, 404); assert.equal((await w.call(p, "POST", "/v1/fi/detect", {})).status, 404);
 });
