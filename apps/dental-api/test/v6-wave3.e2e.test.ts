@@ -14,33 +14,36 @@ before(async () => {
 });
 after(async () => { await w.close(); });
 
-test("procedure economics returns 404 until dental.procedure_economics is enabled", async () => {
+// Both V6 flags are GA default-ON (conformance allowlist). "Off" is an explicit org override, not the default.
+const setFlag = async (world: World, orgId: string, key: string, on: boolean) =>
+  ok(await world.call(who.kiorly(orgId), "PUT", `/v1/admin/organizations/${orgId}/flags`, { flags: { [key]: on }, gateEvidence: on ? { [key]: "TEST-GATE" } : {} }));
+
+test("procedure economics is default ON; an explicit org override to off answers 404; re-enabling restores it", async () => {
   const adm = who.admin(S.orgId);
+  assert.ok(Array.isArray(ok(await w.call(adm, "GET", "/v1/fi/procedure-economics")).procedures));
+  await setFlag(w, S.orgId, PROCEDURE_ECONOMICS_FLAG, false);
   assert.equal((await w.call(adm, "GET", "/v1/fi/procedure-economics")).status, 404);
-  ok(await w.call(who.kiorly(S.orgId), "PUT", `/v1/admin/organizations/${S.orgId}/flags`, {
-    flags: { [PROCEDURE_ECONOMICS_FLAG]: true },
-    gateEvidence: { [PROCEDURE_ECONOMICS_FLAG]: "TEST-GATE" },
-  }));
+  await setFlag(w, S.orgId, PROCEDURE_ECONOMICS_FLAG, true);
   const on = ok(await w.call(adm, "GET", "/v1/fi/procedure-economics"));
   assert.ok(Array.isArray(on.procedures));
 });
 
-test("plan presentation is FEATURE_DISABLED until dental.treatment_presentation is on", async () => {
+test("plan presentation is FEATURE_DISABLED when dental.treatment_presentation is explicitly off", async () => {
   const adm = who.admin(S.orgId);
+  await setFlag(w, S.orgId, PRESENTATION_FLAG, false);
   assert.equal((await w.call(adm, "POST", "/v1/plans/p1/presentation", { quotationId: "q1", explanations: { "KD-EXAM": { text: "Examination" } }, issuedBy: "dr-1" })).status, 403);
-  ok(await w.call(who.kiorly(S.orgId), "PUT", `/v1/admin/organizations/${S.orgId}/flags`, {
-    flags: { [PRESENTATION_FLAG]: true },
-    gateEvidence: { [PRESENTATION_FLAG]: "TEST-GATE" },
-  }));
+  await setFlag(w, S.orgId, PRESENTATION_FLAG, true);
 });
 
-test("procedure economics config and chair utilisation answer 404 until dental.procedure_economics is on", async () => {
+test("procedure economics config and chair utilisation answer 404 when dental.procedure_economics is explicitly off", async () => {
   const w2 = await createWorld();
-  const s2 = await buildSite(w2, { label: "v6cfg", flags: [...ALL_FLAGS, "dental.financial_intelligence"] });
-  const adm = who.admin(s2.orgId);
-  assert.equal((await w2.call(adm, "GET", "/v1/fi/procedure-economics/config")).status, 404);
-  assert.equal((await w2.call(adm, "GET", `/v1/chairs/${s2.chair}/utilisation?start=2027-02-11T09:00:00.000Z&end=2027-02-11T17:00:00.000Z`)).status, 404);
-  await w2.close();
+  try { // always close the world: a leaked pool on assertion failure hangs the whole suite until the CI timeout
+    const s2 = await buildSite(w2, { label: "v6cfg", flags: [...ALL_FLAGS, "dental.financial_intelligence"] });
+    const adm = who.admin(s2.orgId);
+    await setFlag(w2, s2.orgId, PROCEDURE_ECONOMICS_FLAG, false);
+    assert.equal((await w2.call(adm, "GET", "/v1/fi/procedure-economics/config")).status, 404);
+    assert.equal((await w2.call(adm, "GET", `/v1/chairs/${s2.chair}/utilisation?start=2027-02-11T09:00:00.000Z&end=2027-02-11T17:00:00.000Z`)).status, 404);
+  } finally { await w2.close(); }
 });
 
 test("procedure economics config persists chair cost and compensation rules; chair utilisation uses domain gaps", async () => {
