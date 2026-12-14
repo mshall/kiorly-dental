@@ -90,8 +90,8 @@ test("specialty records need the specialties entitlement, validate against the d
 test("onboarding: the super-admin one-call onboarding creates the tenant with draft forms only; the checklist names who owns every open step", async () => {
   const k = who.kiorly("platform"); const id = `onb_${Date.now()}`;
   const r = ok(await w.call(k, "POST", "/v1/admin/onboard", { id, name: "Synthetic Dental Group", structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED" }));
-  assert.equal(r.enabled, false, "without gate evidence the master flag stays off");
-  const open = Object.fromEntries(r.next.steps.map((x: any) => [x.key, x])); assert.equal(open.entitlement.done, true); assert.equal(open["master-flag"].done, false); assert.equal(open["consent-forms"].owner, "COUNSEL"); assert.equal(open["sterilization-policy"].owner, "INFECTION_CONTROL"); assert.equal(r.next.ready, false);
+  assert.equal(r.enabled, false, "without gate evidence no GDN1 activation is recorded");
+  const open = Object.fromEntries(r.next.steps.map((x: any) => [x.key, x])); assert.equal(open.entitlement.done, true); assert.equal(open["master-flag"].done, true, "dental.enabled is GA default-ON; GDN1 evidence is a separate record"); assert.equal(open["consent-forms"].owner, "COUNSEL"); assert.equal(open["sterilization-policy"].owner, "INFECTION_CONTROL"); assert.equal(r.next.ready, false);
   const r2 = ok(await w.call(k, "POST", "/v1/admin/onboard", { id, name: "Synthetic Dental Group", gateEvidence: "GDN1-REF-TEST" })); assert.equal(r2.enabled, true);
   assert.equal((await w.call(who.dentist(id), "POST", "/v1/admin/onboard", { id: "evil", name: "x" })).status, 403, "only the platform admin onboards");
   const adm = who.admin(id); assert.equal(ok(await w.call(adm, "GET", "/v1/onboarding")).steps.find((x: any) => x.key === "chairs").done, false);
