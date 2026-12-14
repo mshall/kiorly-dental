@@ -34,7 +34,7 @@ export async function createWorld(extra: Partial<import("../src/core.ts").Deps> 
   const imaging: FakeImaging = { down: false, calls: [], async requestReferral(i) { if (imaging.down) throw new Error("radiology engine unreachable"); imaging.calls.push(i); return { referralRef: `ref-${i.referralId}` }; } };
   const tokens = new TokenService("t".repeat(40));
   const app = buildApp({ db, tokens, imaging, now: () => new Date(clock.t).toISOString(), kiorexReachable: () => reach.up, auditSealMarginMs: 0, ...extra });
-  const server = buildServer(app, tokens, serverOpts?.(db, tokens) ?? {});
+  const server = buildServer(app, tokens, { db, ...(serverOpts?.(db, tokens) ?? {}) });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const call: World["call"] = async (who, method, path, body, o = {}) => {

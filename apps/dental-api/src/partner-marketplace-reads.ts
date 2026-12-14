@@ -1,10 +1,12 @@
 /**
- * CLOSE-017 / CLOSE-020 — signed Marketplace partner reads (billing + adoption) for Dental.
+ * CLOSE-017 / CLOSE-020 / FINAL-GAP-12 — signed Marketplace partner reads (billing + adoption) for Dental.
  * Uses KIORLY_PLANS_ADMIN_* HMAC (same door family as Pharmacy/Lab plan administration).
+ * Billing SoT: org_subscriptions × plan_prices via commerce-kernel (authoritative). Adoption: completed visits only.
  */
 import { verifyKiorlyRequest, KIORLY_HEADERS } from "@kiorly/contracts";
 import { timingSafeEqual } from "node:crypto";
 import type { Db } from "./db.ts";
+import { assembleDentalBillingReadSnapshot, type DentalOrgBillingFact } from "./billing-projection.core.ts";
 
 function plansAdminCred(env: NodeJS.ProcessEnv): { key: string; secret: string } | null {
   const key = (env.KIORLY_PLANS_ADMIN_CLIENT_KEY ?? env.KD_PLANS_ADMIN_CLIENT_KEY ?? "").trim();
@@ -46,25 +48,41 @@ export async function handlePartnerMarketplaceRead(
   const market = (req.query.get("market") ?? "EG").trim().toUpperCase();
   const asOf = new Date();
   if (req.path.startsWith("/api/v1/marketplace/v1/billing-subscriptions")) {
-    return {
-      status: 200,
-      body: {
-        schema: "kiorly.dental-billing-read-snapshot.v1",
-        asOf: asOf.toISOString(),
-        market,
-        product: "Kiorly Dental",
-        owningRepo: "mshall/kiorly-dental",
-        subscriptions: [],
-        unavailable: [{
-          vertical: "DENTAL",
-          field: "subscriptions[]",
-          reasonCode: "DENTAL_SAAS_BILLING_SOR_NOT_BUILT",
-          limitation: "No org_subscriptions / plan_prices SoR — excluded from SaaS MRR, not zero.",
-          value: null,
-        }],
-        guards: { neverFabricateZeroForUnavailable: true, noSaasBillingSor: true },
-      },
-    };
+    const rows = await db.system(async (c) =>
+      (await c.query(
+        `select s.org_id, s.status, s.billing_interval, o.market_code, o.edition,
+                s.current_period_start, s.current_period_end, s.auto_renew, s.downgraded_to_lite_at,
+                p.amount_minor, p.currency,
+                coalesce((select array_agg(i.id order by i.issued_at desc) from subscription_invoices i where i.org_id = s.org_id), '{}') as invoice_ids
+         from org_subscriptions s
+         join organizations o on o.id = s.org_id
+         left join lateral (
+           select amount_minor, currency from plan_prices
+           where edition = o.edition and market_code = o.market_code and billing_interval = s.billing_interval
+             and valid_from <= $2 and (valid_to is null or valid_to > $2)
+           order by valid_from desc limit 1
+         ) p on true
+         where o.market_code = $1`,
+        [market, asOf],
+      )).rows as Record<string, unknown>[]);
+    const facts: DentalOrgBillingFact[] = rows.map((r) => ({
+      orgId: String(r.org_id),
+      externalOrgId: null,
+      subscriptionId: String(r.org_id),
+      status: String(r.status),
+      interval: String(r.billing_interval),
+      edition: String(r.edition),
+      marketCode: String(r.market_code),
+      currentPeriodStart: r.current_period_start ? new Date(r.current_period_start as string).toISOString() : null,
+      currentPeriodEnd: r.current_period_end ? new Date(r.current_period_end as string).toISOString() : null,
+      autoRenew: Boolean(r.auto_renew),
+      downgradedToLiteAt: r.downgraded_to_lite_at ? new Date(r.downgraded_to_lite_at as string).toISOString() : null,
+      planPriceAmount: r.amount_minor != null ? (Number(r.amount_minor) / 100).toFixed(2) : null,
+      planPriceCurrency: (r.currency as string) ?? null,
+      planPriceVersion: null,
+      invoiceRefs: Array.isArray(r.invoice_ids) ? (r.invoice_ids as string[]) : [],
+    }));
+    return { status: 200, body: assembleDentalBillingReadSnapshot({ market, facts, asOf }) };
   }
   if (req.path.startsWith("/api/v1/marketplace/v1/adoption-signals")) {
     const w = Math.min(90, Math.max(1, Math.trunc(Number(req.query.get("windowDays")) || 90)));

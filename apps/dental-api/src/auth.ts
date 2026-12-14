@@ -14,6 +14,13 @@ export interface Principal {
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 
 /** Short-lived HMAC dev token. Production uses Kiorly Passport OIDC tokens behind the same `Principal` shape. */
+export function requirePermission(p: Principal, permission: string): void {
+  if (!p.permissions.includes(permission)) throw new DomainError("FORBIDDEN", `missing ${permission}`);
+}
+export function requireRole(p: Principal, ...roles: Role[]): void {
+  if (!roles.includes(p.role)) throw new DomainError("FORBIDDEN", `role ${p.role} not allowed`);
+}
+
 export class TokenService {
   private readonly secret: string;
   constructor(secret: string | undefined) {
