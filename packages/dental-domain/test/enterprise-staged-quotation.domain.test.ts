@@ -60,6 +60,7 @@ test("enterprise dental depth: three phases, partial pay, late lab, revised plan
       { id: "exam", procedureCode: "KD-EXAM", phase: 1 },
       { id: "fill16", procedureCode: "KD-FILL-COMP", phase: 1, tooth: 16, surfaces: ["O"] },
       { id: "crown26", procedureCode: "KD-CROWN", phase: 2, tooth: 26, dependsOn: ["fill16"] },
+      { id: "fill17", procedureCode: "KD-FILL-COMP", phase: 2, tooth: 17, surfaces: ["O"] },
     ],
   });
   assert.equal(revised.version, 2);
