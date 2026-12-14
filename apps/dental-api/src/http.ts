@@ -184,6 +184,9 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   r("/v1/fi/briefing", ({ p, query }) => app.fiBriefing(p, { cadence: query.get("cadence") ?? "daily", locale: query.get("locale") ?? "en" }));
   r("/v1/fi/command-center", ({ p, query }) => app.fiCommandCenter(p, { ...period(query), locale: query.get("locale") ?? "en" }));
   r("/v1/fi/procedure-economics", ({ p, query }) => app.fiProcedureEconomics(p, { by: query.get("by") ?? "code" }));
+  r("/v1/fi/procedure-economics/config", ({ p }) => app.fiProcedureEconomicsConfigGet(p, {}));
+  w("/v1/fi/procedure-economics/config", ({ p, body, key }) => app.fiProcedureEconomicsConfigSet(p, body, key), "PUT");
+  r("/v1/chairs/:id/utilisation", ({ p, params, query }) => app.chairUtilisation(p, { chairId: params[0]!, start: query.get("start") ?? "", end: query.get("end") ?? "" }));
   r("/v1/fi/command-center/rows", ({ p, query }) => app.fiCommandCenterRows(p, { ...period(query), locale: query.get("locale") ?? "en", list: query.get("list"), id: query.get("id"), offset: query.get("offset"), limit: query.get("limit") }));
   w("/v1/fi/detect", ({ p, body, key }) => app.fiDetect(p, body, key));
   r("/v1/fi/actions", ({ p }) => app.fiActions(p, {}));

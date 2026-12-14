@@ -1,9 +1,20 @@
 import { fiActionCenter, fiActionStore, fiBriefing, fiCommandCenter, fiDetectors, fiMetrics as metricsEngine } from "@kiorly/engines";
 import type { fiMetrics, providerHost } from "@kiorly/engines";
-import { groupEconomics, invoiceTotal, procedureEconomics, type CostedProcedure } from "@kiorly/dental-domain";
+import {
+  economicsPolicyFromConfig,
+  groupEconomics,
+  invoiceTotal,
+  parseProcedureEconomicsConfig,
+  procedureEconomics,
+  resolveCompensationMinor,
+  revenueLine,
+  validateProcedureEconomicsConfig,
+  type CostedProcedure,
+  type ProcedureEconomicsConfig,
+} from "@kiorly/dental-domain";
 import type { Claim, DentalConfig, Invoice, TreatmentPlan } from "@kiorly/dental-domain";
 import { DomainError } from "@kiorly/vertical-framework";
-import { bad, clinicDay, dateOnly, ident, notFound, obj, oneOf, str } from "./core.ts";
+import { bad, clinicDay, dateOnly, ident, notFound, num, obj, oneOf, str } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { OPEN_WEEKDAYS, needsLabCost, parsePeriod } from "./command-center.ts";
 import { PAGE, ROW_LISTS, firstPage, rows } from "./fi-page.ts";
@@ -125,6 +136,21 @@ export function dentalFiAdapter(x: Ctx): fiCommandCenter.FiAdapter {
 
 const ERR: Record<fiActionCenter.ActionErrorCode, string> = { NOT_FOUND: "NOT_FOUND", ILLEGAL_TRANSITION: "INVALID_TRANSITION", FORBIDDEN: "FORBIDDEN", WRONG_ORGANISATION: "FORBIDDEN", WRONG_BRANCH: "FORBIDDEN", MAKER_CANNOT_CHECK: "FORBIDDEN", NOT_ASSIGNEE: "FORBIDDEN", EXECUTOR_CANNOT_VERIFY: "FORBIDDEN", EVIDENCE_REQUIRED: "BAD_REQUEST", REASON_REQUIRED: "REASON_REQUIRED", CURRENCY_MISMATCH: "BAD_REQUEST", VERSION_CONFLICT: "VERSION_CONFLICT" };
 
+async function nextProcedureEconomicsVersion(c: Ctx["c"], orgId: string): Promise<number> {
+  await c.query("select pg_advisory_xact_lock(hashtext($1))", [`config:${orgId}:procedure_economics:ORGANIZATION`]);
+  return ((await c.query("select coalesce(max(version),0)::int v from config where org_id=$1 and key='procedure_economics' and layer='ORGANIZATION'", [orgId])).rows[0].v as number) + 1;
+}
+
+export async function procedureEconomicsConfigOf(x: Ctx): Promise<{ config: ProcedureEconomicsConfig; version: number }> {
+  const r = await x.c.query("select value, version from config where org_id=$1 and key='procedure_economics' order by version desc limit 1", [x.orgId]);
+  return { config: parseProcedureEconomicsConfig(r.rows[0]?.value), version: (r.rows[0]?.version as number | undefined) ?? 0 };
+}
+
+const procedureEconomicsGate = (x: Ctx) => {
+  if (!x.flags.has(FI_FLAG)) throw notFound("financial intelligence");
+  if (!x.flags.has(PROCEDURE_ECONOMICS_FLAG)) throw notFound("procedure economics");
+};
+
 /** Rules whose result the practice's own records can show. For these the figure typed by a person is ignored: money is what was actually invoiced or paid. */
 async function measuredFromRecords(x: Ctx, item: fiActionCenter.ActionItem, currency: string): Promise<{ method: string; observedMinor: number; sources: fiActionCenter.Measurement["sources"] } | null> {
   const ids = (type: string) => item.evidence.filter((e) => e.sourceType === type).map((e) => e.sourceId);
@@ -205,12 +231,32 @@ export function financialIntelligenceApi(op: Op) {
     const b = fiBriefing.buildBriefing({ cadence, locale, scope, metrics: metricsEngine.computeMetrics(scope, data.facts, data.coverage), findings: found.findings.map((q) => (locale === "ar" ? { ...q, ...q.ar } : q)), actions: await adapter.actions(scope) });
     return { ...b, sending: { available: false, reason: "TEMPLATE_NOT_REGISTERED" } };
   });
+  const procedureEconConfigGet = op({ name: "fi-procedure-economics-config-get", perm: ["dental.admin", ...FLAG_PERM], audit: true, snapshot: true, entity: "financial-intelligence" }, async (x) => {
+    procedureEconomicsGate(x);
+    const { config, version } = await procedureEconomicsConfigOf(x);
+    return { ...config, version };
+  });
+  const procedureEconConfigSet = op({ name: "fi-procedure-economics-config-set", perm: ["dental.admin"], write: true, entity: "procedure-economics-config" }, async (x, i: Rec) => {
+    procedureEconomicsGate(x);
+    const merged = { ...(await procedureEconomicsConfigOf(x)).config };
+    if (i.chairCostPerMinuteMinor !== undefined) {
+      if (i.chairCostPerMinuteMinor !== null && !Number.isSafeInteger(i.chairCostPerMinuteMinor)) throw bad("chairCostPerMinuteMinor is null or a whole number of minor units");
+      merged.chairCostPerMinuteMinor = i.chairCostPerMinuteMinor as number | null;
+    }
+    if (i.minGapMinutes !== undefined) merged.minGapMinutes = num(i.minGapMinutes, "minGapMinutes");
+    if (i.compensationRules !== undefined) merged.compensationRules = parseProcedureEconomicsConfig({ compensationRules: i.compensationRules }).compensationRules;
+    const issues = validateProcedureEconomicsConfig(merged);
+    if (issues.length) throw new DomainError("CONFIG_INVALID", issues.join("; "));
+    const reason = str(i.reason, "reason", 300);
+    const version = await nextProcedureEconomicsVersion(x.c, x.orgId);
+    await x.c.query("insert into config(org_id,key,layer,version,value,created_by,reason) values($1,'procedure_economics','ORGANIZATION',$2,$3,$4,$5)", [x.orgId, version, JSON.stringify(merged), x.p.userId, reason]);
+    return { id: "procedure_economics", version, ...merged };
+  });
   const procedureEcon = op({ name: "fi-procedure-economics", perm: FLAG_PERM, audit: true, snapshot: true, entity: "financial-intelligence" }, async (x, i: Rec) => {
-    gate(x);
-    if (!x.flags.has(PROCEDURE_ECONOMICS_FLAG)) throw notFound("procedure economics");
+    procedureEconomicsGate(x);
     const by = oneOf(i.by ?? "code", "by", ["code", "practitionerId", "chairId"] as const);
-    const pe = (await x.c.query("select value from config where org_id=$1 and key='procedure_economics' order by version desc limit 1", [x.orgId])).rows[0]?.value as { chairCostPerMinuteMinor?: number | null } | undefined;
-    const policy = { chairCostPerMinuteMinor: pe?.chairCostPerMinuteMinor ?? null };
+    const { config: pe } = await procedureEconomicsConfigOf(x);
+    const policy = economicsPolicyFromConfig(pe);
     const plans = (await x.c.query("select plan from plans where org_id=$1", [x.orgId])).rows.map((r) => r.plan as TreatmentPlan);
     const quotes = await x.c.query("select plan_id, version, status, lines from quotations where org_id=$1 order by plan_id, version", [x.orgId]);
     const quoteByItem = new Map<string, CostedProcedure["quotedMinor"]>();
@@ -238,21 +284,27 @@ export function financialIntelligenceApi(op: Op) {
     for (const plan of plans) {
       for (const it of plan.items) {
         const k = `${plan.id}:${it.id}`;
+        const quotedMinor = quoteByItem.get(k) ?? [];
+        const revenue = revenueLine(quotedMinor);
+        const practitionerId = "unassigned";
         const cp: CostedProcedure = {
-          itemId: it.id, code: it.procedureCode, practitionerId: "unassigned", chairId: "unassigned",
+          itemId: it.id, code: it.procedureCode, practitionerId, chairId: "unassigned",
           completed: it.status === "DONE",
-          quotedMinor: quoteByItem.get(k) ?? [],
+          quotedMinor,
           materialsMinor: matCost.has(k) ? matCost.get(k)! : (it.status === "DONE" ? null : 0),
           labMinor: labCost.has(k) ? labCost.get(k)! : null,
           chairMinutes: it.sessionsPlanned ? it.sessionsPlanned * 30 : null,
-          compensationMinor: null,
+          compensationMinor: it.status === "DONE" ? resolveCompensationMinor(it.procedureCode, practitionerId, revenue, pe.compensationRules) : null,
         };
         rows.push({ p: cp, e: procedureEconomics(cp, policy) });
       }
     }
-    return { policy, by, groups: groupEconomics(rows, by), procedures: rows.map(({ e }) => e) };
+    return { policy, config: { chairCostPerMinuteMinor: pe.chairCostPerMinuteMinor, minGapMinutes: pe.minGapMinutes, ruleCount: pe.compensationRules.length }, by, groups: groupEconomics(rows, by), procedures: rows.map(({ e }) => e) };
   });
 
-  return { fiBriefing: briefing, fiCommandCenter: commandCenter, fiCommandCenterRows: centerRows, fiDetect: detect, fiActions: actions, fiActionEvents: events, fiActionCommand: command, fiProcedureEconomics: procedureEcon };
+  return {
+    fiBriefing: briefing, fiCommandCenter: commandCenter, fiCommandCenterRows: centerRows, fiDetect: detect, fiActions: actions, fiActionEvents: events, fiActionCommand: command,
+    fiProcedureEconomics: procedureEcon, fiProcedureEconomicsConfigGet: procedureEconConfigGet, fiProcedureEconomicsConfigSet: procedureEconConfigSet,
+  };
 }
 const minor = (v: unknown, name: string) => { if (!Number.isSafeInteger(v) || (v as number) < 0) throw bad(`${name} is a whole number of minor units`); return v as number; };

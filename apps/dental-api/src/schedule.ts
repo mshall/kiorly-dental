@@ -1,6 +1,7 @@
 import { DomainError } from "@kiorly/vertical-framework";
-import { RECALL_KINDS, REMINDER_TEXT, appointmentEvent, appointmentReminders, assignChair, bookAppointment, dentistConflicts, dueDateAfter, freeSlots, mayMessage, openRecall, recallEvent } from "@kiorly/dental-domain";
+import { RECALL_KINDS, REMINDER_TEXT, appointmentEvent, appointmentReminders, assignChair, bookAppointment, chairUtilisation, dentistConflicts, dueDateAfter, freeSlots, mayMessage, openRecall, recallEvent } from "@kiorly/dental-domain";
 import type { Appointment, AppointmentEvent, Chair, ChairBooking, PatientProfile, Recall, RecallEvent } from "@kiorly/dental-domain";
+import { PROCEDURE_ECONOMICS_FLAG, procedureEconomicsConfigOf } from "./fi.ts";
 import { emit } from "./outbox.ts";
 import { arr, bad, checkRev, dateOnly, ident, isoDate, notFound, num, oneOf, patientDob, row, str, loadConfig } from "./core.ts";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
@@ -225,6 +226,19 @@ export function scheduleApi(d: Deps, op: Op) {
     const r = await x.c.query("update chairs set status=$3 where org_id=$1 and id=$2 returning id", [x.orgId, ident(i.chairId, "chairId"), oneOf(i.status, "status", ["ACTIVE", "MAINTENANCE", "OUT_OF_SERVICE"])]);
     if (!r.rowCount) throw notFound("chair"); return { id: r.rows[0].id, status: i.status };
   });
+  const chairUtil = op({ name: "chair-utilisation", perm: SCHED, audit: true, snapshot: true, entity: "chair" }, async (x, i: Rec) => {
+    if (!x.flags.has(PROCEDURE_ECONOMICS_FLAG)) throw notFound("chair utilisation");
+    const chairId = ident(i.chairId, "chairId");
+    const start = isoDate(i.start, "start");
+    const end = isoDate(i.end, "end");
+    const row = (await x.c.query("select id, branch_id, label, status, capabilities from chairs where org_id=$1 and id=$2", [x.orgId, chairId])).rows[0];
+    if (!row) throw notFound("chair");
+    const chair: Chair = { id: row.id, branchId: row.branch_id, label: row.label, status: row.status, capabilities: row.capabilities };
+    const { config } = await procedureEconomicsConfigOf(x);
+    const util = chairUtilisation(chair, await bookingsOf(x, chairId), { start, end }, config.minGapMinutes);
+    if (!util) throw new DomainError("CHAIR_UNAVAILABLE", "this chair has no utilisation in the window");
+    return util;
+  });
   void num;
-  return { apptBook: book, apptEvent: transition, apptReschedule: reschedule, apptList: list, apptGet: getAppt, freeSlotsOp: slots, recallOpen, recallDo, recallList, recallRemind, recallRemindBatch, planFollowUp, reminderList, runReminders, chairList, chairStatus };
+  return { apptBook: book, apptEvent: transition, apptReschedule: reschedule, apptList: list, apptGet: getAppt, freeSlotsOp: slots, recallOpen, recallDo, recallList, recallRemind, recallRemindBatch, planFollowUp, reminderList, runReminders, chairList, chairStatus, chairUtilisation: chairUtil };
 }
