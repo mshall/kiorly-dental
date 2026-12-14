@@ -6,10 +6,12 @@ import { Metrics } from "./metrics.ts";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { DomainError } from "@kiorly/vertical-framework";
 import type { App } from "./app.ts";
+import type { Db } from "./db.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
 import { csvWriter, ledgerExport, requestStats, xlsxWriter } from "@kiorly/engines";
 import { WORKSPACE_HEADER, workspaceGateOn, workspaceStale } from "./workspace-gate.ts";
+import { handlePartnerMarketplaceRead } from "./partner-marketplace-reads.ts";
 
 const STATUS: Record<string, number> = { CREDENTIAL_LAPSED: 403, FOUR_EYES_REQUIRED: 403, NOT_QUALIFIED: 403, APPROVAL_REQUIRED: 409, APPROVAL_MISMATCH: 409, APPROVAL_USED: 409, WRITE_OFF_TOO_LARGE: 409, GATE_RECORDER_REQUIRED: 403, GATE_EVIDENCE_REQUIRED: 400, IDENTITY_NOT_CONFIGURED: 503, SAFETY_BLOCK: 409, CLINICAL_APPROVER_REQUIRED: 403, PAYOUT_GROSS_MISMATCH: 409, PAYMENT_NOT_CAPTURED: 409, ALREADY_PAID_OUT: 409, AMOUNT_MISMATCH: 409, ALREADY_MATCHED: 409, MAKER_CANNOT_CHECK: 403, CHECKER_LACKS_ROLE: 403, NOT_PENDING: 409, ALREADY_APPROVED: 409, ALREADY_ON_ORDER: 409, NOTHING_TO_ORDER: 409, NOT_APPROVED: 409, REVIEW_NOT_FOUND: 404, KIOREX_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, SECRETS_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
   BAD_REQUEST: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, WORKSPACE_STALE: 409, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
@@ -53,7 +55,7 @@ async function staffWorkspaceStale(app: App, p: Principal, contextId: string | s
   return !!sub && workspaceStale({ sub, localOrgId: p.orgId, contextId });
 }
 
-export interface ServerOptions { devLogin?: boolean; staff?: import("./staff-signin.ts").StaffSignIn; webRoot?: string; corsOrigins?: string[]; metricsToken?: string; log?: (line: string) => void; metrics?: Metrics; ready?: () => Promise<boolean>; scrapeGauges?: () => Promise<Record<string, number>> }
+export interface ServerOptions { db?: Db; devLogin?: boolean; staff?: import("./staff-signin.ts").StaffSignIn; webRoot?: string; corsOrigins?: string[]; metricsToken?: string; log?: (line: string) => void; metrics?: Metrics; ready?: () => Promise<boolean>; scrapeGauges?: () => Promise<Record<string, number>> }
 /** The linked patient a service-plane call speaks for (nothing else from the body reaches the read operations). */
 const svcWho = (b: Rec | undefined) => ({ patientRef: b?.patientRef, kiorexUserRef: b?.kiorexUserRef });
 export function buildServer(app: App, tokens: TokenService, opts: ServerOptions = {}): Server & { routeTable: { method: string; path: string; auth: boolean }[] } {
@@ -498,6 +500,12 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
         const tok = req.headers.authorization?.replace(/^Bearer /, "");
         if (opts.metricsToken ? tok !== opts.metricsToken : !loopback(req.socket.remoteAddress)) return send(res, 403, { error: "FORBIDDEN", code: "FORBIDDEN" });
         res.writeHead(200, { "content-type": "text/plain; version=0.0.4", "cache-control": "no-store" }); return res.end(metrics.render(await (opts.scrapeGauges?.() ?? Promise.resolve({}))));
+      }
+      if (url.pathname.startsWith("/api/v1/marketplace/v1/")) {
+        if (opts.db) {
+          const partner = await handlePartnerMarketplaceRead(opts.db, { method: req.method ?? "GET", path: url.pathname, headers: req.headers, query: url.searchParams });
+          if (partner) return send(res, partner.status, partner.body);
+        }
       }
       if (url.pathname.startsWith("/vertical/v1/")) { // contracts 1.57.0 (KVF router, vertical.ts): signed over the raw bytes, answered in the contract's own error shape
         const chunks: Buffer[] = []; let size = 0;
