@@ -8,7 +8,8 @@ const reload = () => import("../main.js").then((m) => m.render());
 
 route("settings", async (main, [tab = "readiness"]) => {
   const host = h("div", { class: "stack" }); const items = [["readiness", t("settings.readiness")], ["staff", t("staff.tab")], ["general", t("settings.general")], ["chairs", t("settings.chairs")], ["equipment", t("settings.equipment")], ["fees", t("settings.fees")], ["forms", t("settings.forms")], ["sterilization", t("settings.sterilization")], ["credentials", t("settings.credentials")], ["connect", t("settings.connect")], ["integrations", t("settings.integrations")], ["audit", t("settings.audit")]];
-  main.append(h("div", { class: "page-head" }, h("h1", {}, t("nav.settings"))), tabs(items, tab, (k) => { location.hash = `#/settings/${k}`; }), host);
+  // Connect tab: brand-preferred deep link is `#/kiorly-connect` (legacy `#/kiorex-connect` still works via main.js alias).
+  main.append(h("div", { class: "page-head" }, h("h1", {}, t("nav.settings"))), tabs(items, tab, (k) => { location.hash = k === "connect" ? "#/kiorly-connect" : `#/settings/${k}`; }), host);
   await ({ readiness, staff, general, chairs, equipment, fees, forms, sterilization, credentials, connect, integrations, audit }[tab] ?? readiness)(host);
 });
 

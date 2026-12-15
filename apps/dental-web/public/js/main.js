@@ -24,7 +24,8 @@ async function bootstrap() {
 }
 
 function renderNav() {
-  const nav = clear($("#nav")); const cur = location.hash.split("?")[0].split("/")[1] || "today";
+  const nav = clear($("#nav")); let cur = location.hash.split("?")[0].split("/")[1] || "today";
+  if (CONNECT_ALIAS[cur]) cur = "settings";
   for (const [id, ic, perm, flag] of NAV) if (app.can(perm) && (!flag || app.flag(flag))) nav.append(h("a", { href: `#/${id}`, "aria-current": cur === id ? "page" : null, onClick: () => closeNav() }, icon(ic), h("span", {}, t(`nav.${id}`))));
   const act = app.me.activation?.state ?? (!app.me.entitlements.includes("dental.access") ? "NOT_ENTITLED" : app.flag("dental.enabled") ? "ACTIVE" : "PENDING_CLINICAL_SAFETY_REVIEW");
   if (act === "PENDING_CLINICAL_SAFETY_REVIEW") nav.prepend(h("div", { class: "banner", role: "status" }, t("pendingReview")));
@@ -32,9 +33,13 @@ function renderNav() {
 }
 const closeNav = () => { $("#nav").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); };
 
+/** V4-P0-BRAND: dual-mount `/kiorly-connect` beside legacy `/kiorex-connect` (hash SPA; same screen as Settings → Connect). Prefer `#/kiorly-connect` in links. */
+const CONNECT_ALIAS = { "kiorly-connect": true, "kiorex-connect": true };
+
 export async function render() {
-  const main = $("#main"); const parts = location.hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean).map(decodeURIComponent);
-  const id = parts[0] ?? (claims()?.role === "KIORLY_ADMIN" ? "platform" : "today");
+  const main = $("#main"); let parts = location.hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean).map(decodeURIComponent);
+  let id = parts[0] ?? (claims()?.role === "KIORLY_ADMIN" ? "platform" : "today");
+  if (CONNECT_ALIAS[id]) { id = "settings"; parts = ["settings", "connect", ...parts.slice(1)]; }
   if (claims()?.role !== "KIORLY_ADMIN") renderNav();
   const load = routes[id]; document.title = `${t(`nav.${id}`) === `nav.${id}` ? "" : `${t(`nav.${id}`)} · `}Kiorly Dental`;
   if (!load) return clear(main).append(empty(t("notFound"), null, h("a", { class: "btn", href: "#/today" }, t("nav.today"))));
