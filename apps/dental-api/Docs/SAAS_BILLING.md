@@ -22,7 +22,9 @@
 
 ## APIs
 
-- Practice: `GET/POST /v1/subscription*`, `POST /v1/admin/plan-prices` (Kiorly admin)  
-- Partner HMAC: `GET /api/v1/marketplace/v1/billing-subscriptions`, `GET /api/v1/marketplace/v1/adoption-signals` (`DENTAL_VISIT_COMPLETED`)
+- Practice: `GET/POST /v1/subscription*`, `POST /v1/admin/plan-prices` (Kiorly admin bearer)  
+- Partner HMAC (`KIORLY_PLANS_ADMIN_*` / `KD_PLANS_ADMIN_*`, same family as Pharmacy PlatformAdminHmacGuard):
+  - `GET /api/v1/marketplace/v1/billing-subscriptions`, `GET /api/v1/marketplace/v1/adoption-signals` (`DENTAL_VISIT_COMPLETED`)
+  - **R10-15 commercial admin:** `GET /api/v1/marketplace/v1/plans`, `POST /api/v1/marketplace/v1/plans/prices` (preview or approved publish; editions `LITE` / `DENTAL_PRO`; never invents Egypt production amounts — FA-11)
 
 Live SaaS charges stay OFF (`KD_BILLING_MODE` mock; `dental.kiorly_pay` launch-locked).
