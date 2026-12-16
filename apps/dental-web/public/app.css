@@ -102,3 +102,7 @@
 :root[lang="ar"][data-theme="dark"] .kui-lockup .lk-en { display: none; }
 /* on narrow phones the bar is tight: scale the whole lockup rather than cut the wordmark */
 .top .brand.kui-lockup { min-inline-size: 0; } .top .brand.kui-lockup img { max-inline-size: 100%; object-fit: contain; }
+.langmenu { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-inline-start: 8px; padding: 4px; border: 1px solid var(--line, #d6d9e8); border-radius: 8px; background: var(--card, #fff); position: relative; z-index: 5; }
+.langmenu button { min-block-size: 44px; min-inline-size: 44px; padding-inline: 12px; text-align: start; }
+.langmenu button[aria-current="true"] { font-weight: 700; outline: 2px solid var(--indigo, #3730A3); outline-offset: -2px; }
+.langmenu button:focus-visible, [data-lang-menu]:focus-visible { outline: 3px solid var(--indigo, #3730A3); outline-offset: 2px; }

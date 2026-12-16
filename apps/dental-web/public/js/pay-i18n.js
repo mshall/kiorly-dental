@@ -1,0 +1,7 @@
+// Pay-by-link page (pay.html): French (vous) and Spanish (usted) wording, programme KIORLY_I18N_FR_ES (Wave 2). Review status: MACHINE_DRAFT.
+// Every string on this page is financial (an amount due, a payment), so all of it is NEEDS_NATIVE_REVIEW and HELD: until a native reviewer approves it
+// (PAY_HELD becomes false), the page shows the English text for French and Spanish, exactly as for any held key. Amounts are integer minor units in every language.
+export const REVIEW_STATUS = "MACHINE_DRAFT";
+export const PAY_HELD = true;
+export const PAY_FR = { title: "Paiement", invalid: "Ce lien de paiement n'est pas valide ou a expiré.", off: "Le paiement en ligne n'est pas disponible pour ce cabinet.", due: "Montant dû", invoice: "Facture", practice: "Cabinet", until: "Valable jusqu'au", pay: "Payer par carte", working: "Préparation du paiement…", fail: "Le paiement n'a pas pu démarrer. Veuillez réessayer.", nothing: "Rien n'est dû sur cette facture.", loading: "Chargement…" };
+export const PAY_ES = { title: "Pago", invalid: "Este enlace de pago no es válido o ha caducado.", off: "El pago en línea no está disponible para esta consulta.", due: "Importe pendiente", invoice: "Factura", practice: "Consulta", until: "Válido hasta", pay: "Pagar con tarjeta", working: "Preparando el pago…", fail: "No se pudo iniciar el pago. Inténtelo de nuevo.", nothing: "No hay nada pendiente en esta factura.", loading: "Cargando…" };

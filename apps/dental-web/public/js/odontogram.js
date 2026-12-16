@@ -1,5 +1,5 @@
 import { h } from "./ui.js";
-import { t, lang, digits } from "./i18n.js";
+import { t, lang, legacy, digits } from "./i18n.js";
 
 /**
  * Interactive odontogram (SVG). Draws permanent, primary or mixed dentition. A tooth is a square split into four trapezoids and a centre:
@@ -17,7 +17,7 @@ const PATTERNS = { caries: "p-caries", restoration: "p-rest", sealant: "p-seal",
 export function toothLabel(cat, fdi, numbering) { const x = cat.byFdi[fdi]; return digits(numbering === "UNIVERSAL" ? x.universal : numbering === "PALMER" ? x.palmerDisplay : String(fdi)); }
 export function indexCatalog(cat) { cat.byFdi = Object.fromEntries(cat.teeth.map((x) => [x.fdi, x])); return cat; }
 export const toothName = (cat, fdi) => cat.byFdi[fdi][lang() === "ar" ? "nameAr" : "nameEn"];
-export const summarise = (cat, fdi, fs) => fs.length ? fs.map((f) => `${cat.conditions[f.condition][lang()]}${f.surfaces?.length ? ` (${f.surfaces.join("")})` : ""}`).join("; ") : t("chart.healthy");
+export const summarise = (cat, fdi, fs) => fs.length ? fs.map((f) => `${cat.conditions[f.condition][legacy()]}${f.surfaces?.length ? ` (${f.surfaces.join("")})` : ""}`).join("; ") : t("chart.healthy");
 
 function polygons(S) {
   const a = S * 0.3, b = S * 0.7;
@@ -41,7 +41,7 @@ export function findingsTable(cat, findings, numbering) {
 
 export function legend(cat) {
   const sw = { CARIES: "sw-caries", RESTORATION: "sw-rest", SEALANT: "sw-seal", FRACTURE: "sw-frac", WEAR: "sw-wear" };
-  return h("div", { class: "legend", "aria-label": t("chart.legend") }, cat.surfaceConditions.map((c) => h("span", {}, h("i", { class: sw[c] }), cat.conditions[c][lang()])), h("span", {}, "Cr/Vn/RCT/Imp/Pon/Un/Ip/RR/PA/Dc = ", t("chart.wholeTooth")), h("span", {}, "✕ = ", cat.conditions.MISSING[lang()]));
+  return h("div", { class: "legend", "aria-label": t("chart.legend") }, cat.surfaceConditions.map((c) => h("span", {}, h("i", { class: sw[c] }), cat.conditions[c][legacy()])), h("span", {}, "Cr/Vn/RCT/Imp/Pon/Un/Ip/RR/PA/Dc = ", t("chart.wholeTooth")), h("span", {}, "✕ = ", cat.conditions.MISSING[lang()]));
 }
 
 export function Odontogram(o) {
