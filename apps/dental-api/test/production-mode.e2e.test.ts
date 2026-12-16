@@ -4,6 +4,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
+import { createServer } from "node:net";
 import { existsSync, mkdtempSync, rmSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +15,19 @@ import { loadDentalConfig, unconfiguredImaging, unconfiguredNotifier } from "../
 import { verifyAuditChain } from "../src/db.ts";
 
 const ADMIN = process.env.KD_TEST_ADMIN_URL ?? "postgres://postgres:postgres@localhost:5433/postgres";
+
+/** Ask the OS for a currently free localhost port (the old random 47000-48999 range collided: EADDRINUSE on 48104). */
+async function freePort(): Promise<number> {
+  return await new Promise((resolve, reject) => {
+    const srv = createServer();
+    srv.once("error", reject);
+    srv.listen(0, "127.0.0.1", () => {
+      const addr = srv.address();
+      const p = typeof addr === "object" && addr ? addr.port : 0;
+      srv.close(() => resolve(p));
+    });
+  });
+}
 const good = (o: Record<string, string | undefined> = {}): NodeJS.ProcessEnv => ({ KIORLY_COMMS_URL: "https://hub.example.test", KIORLY_COMMS_PRODUCT_KEY: "kiorly-dental", KX_SECRET_COMMS_PRODUCT: "c".repeat(40), KD_MODE: "production", NODE_ENV: "production", KX_ENV: "prod", DATABASE_URL: "postgres://u:p@db:5432/dental", KD_TOKEN_SECRET: "s".repeat(40), KD_PASSPORT_ISSUER: "https://passport.example.test", KD_PASSPORT_WEB_CLIENT_ID: "kiorly-dental-web", ...o });
 
 test("configuration: production needs a database, a strong token secret and NODE_ENV=production; every problem is listed at once", () => {
@@ -134,7 +148,7 @@ test("the real main.ts: bad production configuration exits before listening with
 test("the real main.ts in production: migrates a fresh database, answers /healthz and /readyz, says it runs in production", async () => {
   const name = `kd_boot_${process.pid}_${Math.floor(Math.random() * 1e6)}`;
   const a = new pg.Client({ connectionString: ADMIN }); await a.connect(); await a.query(`create database ${name}`); await a.end();
-  const port = 47000 + Math.floor(Math.random() * 2000);
+  const port = await freePort();
   const p = await boot({ KD_MODE: "production", NODE_ENV: "production", KX_ENV: "test", DATABASE_URL: ADMIN.replace(/\/[^/]*$/, `/${name}`), KD_TOKEN_SECRET: "b".repeat(40), KD_COMMS_PURGE: "off", KD_PASSPORT_ISSUER: "https://passport.example.test", KD_PASSPORT_WEB_CLIENT_ID: "kiorly-dental-web" }, port);
   try {
     assert.equal(await p.up, true, p.out); assert.match(p.out, /listening \(production\)/);
