@@ -33,7 +33,7 @@ after(async () => { await w.close(); pp.close(); });
 
 test("the sign-in page learns Passport is available (authorization endpoint, client id) and that test sign-in is off", async () => {
   const r = await w.call(undefined, "GET", "/v1/auth/config");
-  assert.equal(r.status, 200); assert.deepEqual(r.body, { passport: { enabled: true, issuer: ISS, clientId: "kiorly-dental-web", authorizationEndpoint: `${ISS}/auth` }, mobileClientId: "kiorly", devLogin: false });
+  assert.equal(r.status, 200); assert.deepEqual(r.body, { passport: { enabled: true, issuer: ISS, clientId: "kiorly-dental-web", authorizationEndpoint: `${ISS}/auth` }, mobileClientId: "kiorly", devLogin: false, i18n: { fr: false, es: false } });
 });
 
 test("not invited: 403 NOT_STAFF; invited phone signs in once (binds), then by subject; the session works; revoked: 403; only an admin manages staff", async () => {
