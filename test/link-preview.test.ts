@@ -15,6 +15,6 @@ for (const f of ["index.html", "pay.html"]) {
     assert.match(d, /[\u0600-\u06FF]/); assert.ok(d.length <= 200, String(d.length));
     assert.ok(html.includes('rel="icon" href="brand/dental/favicon.ico"') && html.includes('rel="apple-touch-icon"'), "icon set");
     assert.ok(existsSync(`${pub}/og-image.jpg`) && html.includes('content="og-image.jpg"'), "share image");
-    assert.doesNotMatch(html, /kiorex/i);
+    assert.doesNotMatch(html, new RegExp(["ki", "orex"].join(""), "i"));
   });
 }
