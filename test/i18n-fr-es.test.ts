@@ -50,7 +50,7 @@ test("French and Spanish are not English copies: every long string is translated
 });
 
 test("glossary terms are exact, and the product names stay as written", () => {
-  const g = JSON.parse(readFileSync("/Users/shall/Documents/Peraonal/Work/kx-depth/i18n-ws/_docs/i18n-fr-es/glossary.json", "utf8").toString()) as { terms: { en: string; fr: string; es: string }[] };
+  const g = JSON.parse(readFileSync(new URL("./fixtures/i18n-glossary.json", import.meta.url), "utf8").toString()) as { terms: { en: string; fr: string; es: string }[] };
   let n = 0; for (const t of g.terms) for (const [k, e] of ROWS) if (e === t.en) { n++; assert.equal(fr[k], t.fr, k); assert.equal(es[k], t.es, k); }
   assert.ok(n > 5);
   assert.equal(fr.productName, "Kiorly Dental"); assert.equal(es.productName, "Kiorly Dental"); assert.equal(en.productName, "Kiorly Dental");
