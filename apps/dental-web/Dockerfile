@@ -10,11 +10,14 @@ COPY packages/dental-domain/package.json packages/dental-domain/
 COPY apps/dental-api/package.json apps/dental-api/
 COPY vendor ./vendor
 RUN npm ci --omit=dev --ignore-scripts
+# The four-language contract (@kiorly/contracts/i18n, French and Spanish rollout): only i18n.js and the chunks it imports, served at /app/kiorly-i18n/ like the API does.
+RUN node -e 'const fs=require("fs"),d="node_modules/@kiorly/contracts/dist/",seen=new Set(["i18n.js"]),q=["i18n.js"];while(q.length){const f=q.pop();for(const m of fs.readFileSync(d+f,"utf8").matchAll(/chunk-[A-Z0-9]+\.js/g))if(!seen.has(m[0])){seen.add(m[0]);q.push(m[0])}}fs.mkdirSync("/i18n");for(const f of seen)fs.copyFileSync(d+f,"/i18n/"+f)'
 
 FROM nginxinc/nginx-unprivileged:1.27.5-alpine
 COPY ops/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY apps/dental-web/public /usr/share/nginx/html/app
 COPY --from=shared /repo/node_modules/@kiorly/vertical-framework/web /usr/share/nginx/html/app
+COPY --from=shared /i18n /usr/share/nginx/html/app/kiorly-i18n
 ENV API_UPSTREAM=dental-api:4700
 ENV WEB_CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 # Only the two variables above are substituted; nginx's own $uri, $host and similar are left alone.

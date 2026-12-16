@@ -1,12 +1,12 @@
 import { route, app } from "../main.js";
 import { h, mount, table, badge, empty, stateBadge, toast, formDialog, modal, confirmDialog, uid, select, field, input, money, dOnly, dl, tabs, clear, download, banner } from "../ui.js";
 import { get, post, put, qs, api } from "../api.js";
-import { t, lang, digits } from "../i18n.js";
+import { t, lang, legacy, digits } from "../i18n.js";
 import { downloadPdf } from "../pdf.js";
 
 const METHODS = ["CASH", "CARD", "BANK_TRANSFER", "KIORLY_PAY"];
 async function invoiceDoc(id) {
-  const v = await get(`/v1/invoices/${id}`); const i = v.invoice; const L = v.labels[lang()];
+  const v = await get(`/v1/invoices/${id}`); const i = v.invoice; const L = v.labels[legacy()];
   modal({ title: `${t("billing.invoice")} ${i.number}`, wide: true, body: h("div", { class: "doc stack" }, h("div", { class: "row between" }, h("b", {}, "Kiorly Dental"), badge(t(`ist.${v.state}`), v.state === "PAID" ? "ok" : "warn")), dl([[t("patient"), i.patientRef], [t("date"), dOnly(i.issuedAt ?? i.createdAt)]]),
     table([{ label: t("plans.procedure"), render: (l) => L[l.code] ?? l.code }, { label: t("qty"), num: true, render: (l) => digits(l.qty) }, { label: t("price"), num: true, render: (l) => money(l.unitMinor, i.currency) }, { label: t("discount"), num: true, render: (l) => money(l.discountMinor, i.currency) }, { label: t("total"), num: true, render: (l) => money(l.qty * l.unitMinor - l.discountMinor, i.currency) }], i.lines),
     h("div", { class: "row between" }, h("b", {}, t("total")), h("b", {}, money(v.totalMinor, i.currency))), h("div", { class: "row between" }, h("span", {}, t("billing.paid")), h("span", {}, money(v.paidMinor, i.currency))), h("div", { class: "row between" }, h("b", {}, t("billing.balance")), h("b", {}, money(v.balanceMinor, i.currency))),

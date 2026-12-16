@@ -1,4 +1,5 @@
-import { t, lang, setLang, applyI18n, initLang, setArabicDigits } from "./i18n.js";
+import { t, lang, legacy, setLang, applyI18n, bootLang, setArabicDigits } from "./i18n.js";
+import { mountLanguageMenu, langLabel } from "./locale.js";
 import { h, $, clear, icon, toast, empty, errorState, skeleton, field, input, select } from "./ui.js";
 import { api, get, post, session, claims, onAuthLost, tokenNow } from "./api.js";
 import { indexCatalog } from "./odontogram.js";
@@ -65,7 +66,8 @@ function loginCard() {
     h("h1", { id: "login-h" }, t("login.title")));
 }
 function loginFoot() {
-  const lb = h("button", { class: "btn ghost sm", lang: lang() === "ar" ? "en" : "ar", onClick: () => { setLang(lang() === "ar" ? "en" : "ar"); applyI18n(); showLogin(); } }, lang() === "ar" ? "English" : "العربية");
+  const lb = h("button", { class: "btn ghost sm", type: "button" });
+  mountLanguageMenu(lb, { current: lang, label: () => langLabel(lang()), announce: true, onChoose: async (id) => { if (await setLang(id)) { applyI18n(); showLogin(); } } });
   const tb = h("button", { class: "btn ghost sm", onClick: () => { toggleTheme(); } }, t("theme"));
   return h("div", { class: "login-foot" }, h("span", {}, "© Kiorly"), h("div", { class: "row" }, tb, lb));
 }
@@ -90,12 +92,12 @@ async function showLogin() {
   $("#root").hidden = true; $("#login").hidden = false; const box = clear($("#loginMain"));
   let cfg = { passport: { enabled: false }, devLogin: false }; try { cfg = await api("GET", "/v1/auth/config"); } catch { /* API unreachable: Passport shows as unavailable */ }
   // Arrived from Kiorly Home (?sso=passport&from=kiorly-home): start Passport at once; the Passport session is already open, so the person lands signed in
-  if (cfg.passport?.enabled && new URLSearchParams(location.search).get("sso") === "passport") { history.replaceState(null, "", location.pathname + location.hash); try { await window.kiorlyPassport.start(cfg.passport, { lang: lang() }); return; } catch { /* stays on the sign-in page with the button */ } }
+  if (cfg.passport?.enabled && new URLSearchParams(location.search).get("sso") === "passport") { history.replaceState(null, "", location.pathname + location.hash); try { await window.kiorlyPassport.start(cfg.passport, { lang: legacy() }); return; } catch { /* stays on the sign-in page with the button */ } }
   let orgs = []; let dev = !!cfg.devLogin; if (dev) { try { orgs = (await api("GET", "/v1/auth/dev-orgs")).orgs; } catch { dev = false; } }
   const org = select(orgs.map((o) => [o.slug, o.name]), orgs[0]?.slug); const role = select([["dentist", t("role.dentist")], ["hygienist", t("role.hygienist")], ["assistant", t("role.assistant")], ["admin", t("role.admin")], ["frontdesk", t("role.frontdesk")], ["billing", t("role.billing")]]);
   const card = loginCard(); card.append(h("p", { class: "lead" }, t("login.lead")));
   const on = !!cfg.passport?.enabled;
-  const ppBtn = h("button", { class: "btn block", disabled: !on, "aria-describedby": "passport-note", onClick: async () => { ppBtn.disabled = true; try { await window.kiorlyPassport.start(cfg.passport, { lang: lang() }); } catch { ppBtn.disabled = false; toast(friendly("PASSPORT_UNAVAILABLE"), "bad"); } } }, t("login.passport"));
+  const ppBtn = h("button", { class: "btn block", disabled: !on, "aria-describedby": "passport-note", onClick: async () => { ppBtn.disabled = true; try { await window.kiorlyPassport.start(cfg.passport, { lang: legacy() }); } catch { ppBtn.disabled = false; toast(friendly("PASSPORT_UNAVAILABLE"), "bad"); } } }, t("login.passport"));
   card.append(ppBtn, h("p", { class: "hint", id: "passport-note" }, on ? t("login.passportReady") : t("login.passportOff")));
   if (dev) card.append(h("div", { class: "login-divider" }, t("login.testTitle")), h("p", { class: "banner warn", role: "note" }, t("login.devOnly")),
     h("div", { class: "form" }, field(t("login.org"), org), field(t("login.role"), role),
@@ -103,10 +105,10 @@ async function showLogin() {
   box.append(card, loginFoot());
 }
 
-theme(); initLang(); applyI18n();
+theme(); await bootLang(); applyI18n();
 $("#themeBtn").addEventListener("click", toggleTheme);
-$("#langBtn").addEventListener("click", () => { setLang(lang() === "ar" ? "en" : "ar"); applyI18n(); $("#langBtn").textContent = lang() === "ar" ? "English" : "العربية"; $("#langBtn").lang = lang() === "ar" ? "en" : "ar"; if (!$("#root").hidden) { if (app.me) renderNav(); render(); } });
-$("#langBtn").textContent = lang() === "ar" ? "English" : "العربية";
+// four-autonym menu; with French and Spanish OFF it is the old one-click Arabic/English toggle. The screen, the selected patient and the session are kept: only the view is drawn again.
+mountLanguageMenu($("#langBtn"), { current: lang, label: () => langLabel(lang()), announce: true, onChoose: async (id) => { if (await setLang(id)) { applyI18n(); if (!$("#root").hidden) { if (app.me) renderNav(); render(); } else if (!tokenNow()) showLogin(); } } });
 $("#outBtn").addEventListener("click", () => { session.set(null); location.hash = ""; location.reload(); });
 $("#menuBtn").addEventListener("click", () => { const o = $("#nav").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", String(o)); });
 window.addEventListener("hashchange", () => { if (!$("#root").hidden) render(); });

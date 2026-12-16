@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { pdfDocument } from "@kiorly/engines";
+import { docLabels, docDir } from "./documents-i18n.ts";
 import { DomainError } from "@kiorly/vertical-framework";
 import { balance, invoiceTotal, lineTotal, paidNet, procedure, writtenOff } from "@kiorly/dental-domain";
 import type { Invoice, PriceList, TreatmentPlan } from "@kiorly/dental-domain";
@@ -17,7 +18,7 @@ import { planView } from "./vertical.ts";
  * Needs the deployment's TrueType font (KD_PDF_FONT_PATH: a licensed or OFL Arabic font, a human/infrastructure step); without it a download is refused
  * (PDF_FONT_REQUIRED), and a character the font cannot draw is refused too, never drawn as an empty box.
  */
-type Lang = "ar" | "en";
+type Lang = "ar" | "en" | "fr" | "es";
 const L = {
   en: { invoice: "Invoice", estimate: "Treatment estimate", patient: "Patient", number: "Number", date: "Date", item: "Item", qty: "Qty", unit: "Unit price", total: "Total", discount: "Discount",
     paid: "Paid", writtenOff: "Written off", balance: "Balance due", grand: "Total", phase: "Phase", sessions: "Sessions", incomplete: "Some prices are not set yet: the total is not final.", code: "Verification code", verify: "Verify at", seal: "Document hash",
@@ -34,8 +35,8 @@ async function practiceName(x: Ctx): Promise<string> { return String(x.org.name 
 async function patientName(x: Ctx, ref: string): Promise<string> { return String((await x.c.query("select profile->>'fullName' n from patients where org_id=$1 and patient_ref=$2", [x.orgId, ref])).rows[0]?.n ?? ref); }
 
 function invoiceSpec(inv: Invoice, practice: string, patient: string, lang: Lang, at: string, tz: string): pdfDocument.DocumentSpec {
-  const t = L[lang]; const label = (code: string) => (lang === "ar" ? procedure(code)?.nameAr : procedure(code)?.nameEn) ?? code;
-  return { direction: lang === "ar" ? "rtl" : "ltr", title: t.invoice, createdAt: at, pageSize: "A4", blocks: [
+  const t = docLabels(lang, L); const label = (code: string) => (lang === "ar" ? procedure(code)?.nameAr : procedure(code)?.nameEn) ?? code;
+  return { direction: docDir(lang), title: t.invoice, createdAt: at, pageSize: "A4", blocks: [
     { kind: "title", text: `${practice} · ${t.invoice}` },
     { kind: "fields", rows: [[t.number, inv.number], [t.date, localDate(inv.issuedAt ?? at, tz)], [t.patient, patient]] },
     { kind: "table", columns: [t.item, t.qty, t.unit, t.discount, t.total], align: ["start", "end", "end", "end", "end"],
@@ -45,8 +46,8 @@ function invoiceSpec(inv: Invoice, practice: string, patient: string, lang: Lang
   ] };
 }
 function estimateSpec(plan: TreatmentPlan, prices: PriceList, practice: string, patient: string, lang: Lang, at: string, tz: string): pdfDocument.DocumentSpec {
-  const t = L[lang]; const v = planView(plan, prices, null);
-  return { direction: lang === "ar" ? "rtl" : "ltr", title: t.estimate, createdAt: at, pageSize: "A4", blocks: [
+  const t = docLabels(lang, L); const v = planView(plan, prices, null);
+  return { direction: docDir(lang), title: t.estimate, createdAt: at, pageSize: "A4", blocks: [
     { kind: "title", text: `${practice} · ${t.estimate}` },
     { kind: "fields", rows: [[t.number, `${plan.id} v${plan.version}`], [t.date, localDate(at, tz)], [t.patient, patient]] },
     ...v.phases.flatMap((ph): pdfDocument.Block[] => [{ kind: "heading", text: `${t.phase} ${ph.phase}` }, { kind: "table", columns: [t.item, t.sessions], align: ["start", "end"], rows: ph.items.map((i) => [lang === "ar" ? i.labelAr : i.label, String(i.sessionsPlanned)]) }]),
@@ -60,7 +61,7 @@ function estimateSpec(plan: TreatmentPlan, prices: PriceList, practice: string, 
 export function documentsApi(d: Deps, op: Op) {
   /** Issue: builds the document, records its hash under a new verification code, returns the code and hash (the bytes come from GET .../pdf). */
   const issue = op({ name: "document-issue", perm: ["dental.billing.view", "dental.plan", "dental.front_desk"], write: true, entity: "document" }, async (x, i: Rec) => {
-    const kind = oneOf(i.kind, "kind", ["INVOICE", "PLAN_ESTIMATE"]); const lang = oneOf(i.language ?? "ar", "language", ["ar", "en"]) as Lang; const entityId = ident(i.entityId, "entityId");
+    const kind = oneOf(i.kind, "kind", ["INVOICE", "PLAN_ESTIMATE"]); const lang = oneOf(i.language ?? "ar", "language", ["ar", "en", "fr", "es"]) as Lang; const entityId = ident(i.entityId, "entityId");
     if (kind === "INVOICE" && !x.p.permissions.includes("dental.billing.view")) throw new DomainError("FORBIDDEN", "missing dental.billing.view");
     let spec: pdfDocument.DocumentSpec; let patientRef: string;
     if (kind === "INVOICE") { const inv = (await row(x.c, "invoices", x.orgId, entityId)).invoice as Invoice; if (inv.status !== "ISSUED") throw new DomainError("INVALID_TRANSITION", "only an issued invoice is printed"); patientRef = inv.patientRef; spec = invoiceSpec(inv, await practiceName(x), await patientName(x, inv.patientRef), lang, x.now, (await x.cfg()).timezone); }
@@ -74,7 +75,7 @@ export function documentsApi(d: Deps, op: Op) {
   const verifyUrl = (orgId: string, code: string) => `${(d.publicBaseUrl ?? "").replace(/\/$/, "")}/v1/public/documents/${encodeURIComponent(orgId)}/${code}`;
   /** Download: the stored content rendered with the deployment's font and the engine seal (verification code and QR). */
   const pdf = op({ name: "document-pdf", perm: ["dental.billing.view", "dental.plan", "dental.front_desk"], audit: true, entity: "document" }, async (x, i: { code: string }) => {
-    const r = await vr.get(x.c, x.orgId, "document", i.code); const t = L[r.data.language as Lang];
+    const r = await vr.get(x.c, x.orgId, "document", i.code); const t = docLabels(r.data.language as Lang, L);
     if (r.data.kind === "INVOICE" && !x.p.permissions.includes("dental.billing.view")) throw new DomainError("FORBIDDEN", "missing dental.billing.view");
     if (!d.pdfFont) throw new DomainError("PDF_FONT_REQUIRED", "no PDF font is configured for this deployment (KD_PDF_FONT_PATH)");
     try { return { filename: `${r.data.kind === "INVOICE" ? "invoice" : "estimate"}-${r.data.entityId}.pdf`, bytes: pdfDocument.renderPdf(r.data.spec, d.pdfFont, { seal: { verificationCode: i.code, verifyUrl: verifyUrl(x.orgId, i.code), labels: { code: t.code, verify: t.verify, seal: t.seal } }, documentId: i.code }) }; }

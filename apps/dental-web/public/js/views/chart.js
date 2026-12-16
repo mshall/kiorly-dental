@@ -1,7 +1,7 @@
 import { app } from "../main.js";
 import { h, field, select, input, textarea, toast, banner, badge, empty, confirmDialog, formDialog, stateBadge, uid, clear, dl } from "../ui.js";
 import { get, post, put } from "../api.js";
-import { t, lang, digits } from "../i18n.js";
+import { t, lang, legacy, digits } from "../i18n.js";
 import { Odontogram, legend, findingsTable, toothLabel, toothName, summarise } from "../odontogram.js";
 import { Teeth3D } from "../widgets/teeth3d.js";
 
@@ -34,14 +34,14 @@ export async function chartTab({ ref, reload }) {
   function panel() {
     if (!selected) return [h("h2", {}, t("chart.pick")), h("p", { class: "muted" }, t("chart.pickHint"))];
     const info = cat.byFdi[selected]; const fs = exam.findings[String(selected)] ?? [];
-    const cond = select([...cat.surfaceConditions, ...cat.toothConditions].map((c) => [c, cat.conditions[c][lang()]]), "CARIES"); const mat = select(cat.materials.map((m) => [m, t(`mat.${m}`)]), "COMPOSITE"); const note = input({ maxlength: "500", placeholder: t("chart.notePlaceholder") });
-    const surfBox = h("div", { class: "chips", role: "group", "aria-label": t("chart.surfaces") }, info.surfaces.map((s) => h("button", { class: "chip", "aria-pressed": String(surfaces.has(s)), disabled: !canEdit, onClick: () => { surfaces.has(s) ? surfaces.delete(s) : surfaces.add(s); sync(); } }, `${s} · ${cat.surfaces[s][lang()]}`)));
+    const cond = select([...cat.surfaceConditions, ...cat.toothConditions].map((c) => [c, cat.conditions[c][legacy()]]), "CARIES"); const mat = select(cat.materials.map((m) => [m, t(`mat.${m}`)]), "COMPOSITE"); const note = input({ maxlength: "500", placeholder: t("chart.notePlaceholder") });
+    const surfBox = h("div", { class: "chips", role: "group", "aria-label": t("chart.surfaces") }, info.surfaces.map((s) => h("button", { class: "chip", "aria-pressed": String(surfaces.has(s)), disabled: !canEdit, onClick: () => { surfaces.has(s) ? surfaces.delete(s) : surfaces.add(s); sync(); } }, `${s} · ${cat.surfaces[s][legacy()]}`)));
     const add = () => {
       const c = cond.value; const isSurf = cat.surfaceConditions.includes(c); const f = { condition: c }; if (isSurf) { if (!surfaces.size) { toast(t("chart.needSurface"), "bad"); return; } f.surfaces = info.surfaces.filter((s) => surfaces.has(s)); } if (NEEDS_MATERIAL.includes(c)) f.material = mat.value; if (note.value.trim()) f.note = note.value.trim();
       surfaces.clear(); saveTooth(selected, [...fs, f]);
     };
     return [h("h2", {}, `${toothLabel(cat, selected, numbering)}`), h("p", { class: "muted small" }, toothName(cat, selected)),
-      fs.length ? h("ul", { class: "stack" }, fs.map((f, i) => h("li", { class: "row between" }, h("span", {}, summarise(cat, selected, [f]), f.material ? ` · ${t(`mat.${f.material}`)}` : "", f.note ? ` — ${f.note}` : ""), canEdit && h("button", { class: "btn ghost sm", "aria-label": `${t("remove")} ${cat.conditions[f.condition][lang()]}`, onClick: () => saveTooth(selected, fs.filter((_, j) => j !== i)) }, t("remove"))))) : h("p", { class: "muted" }, t("chart.healthy")),
+      fs.length ? h("ul", { class: "stack" }, fs.map((f, i) => h("li", { class: "row between" }, h("span", {}, summarise(cat, selected, [f]), f.material ? ` · ${t(`mat.${f.material}`)}` : "", f.note ? ` — ${f.note}` : ""), canEdit && h("button", { class: "btn ghost sm", "aria-label": `${t("remove")} ${cat.conditions[f.condition][legacy()]}`, onClick: () => saveTooth(selected, fs.filter((_, j) => j !== i)) }, t("remove"))))) : h("p", { class: "muted" }, t("chart.healthy")),
       canEdit ? h("div", { class: "stack" }, h("h3", {}, t("chart.addFinding")), field(t("chart.condition"), cond), cat.surfaceConditions.length && field(t("chart.surfaces"), surfBox, { hint: t("chart.surfacesHint") }), field(t("chart.material"), mat), field(t("note"), note), h("button", { class: "btn", onClick: add }, t("chart.add")), fs.length > 0 && h("button", { class: "btn ghost", onClick: () => saveTooth(selected, []) }, t("chart.clearTooth"))) : banner(draft ? t("err.FORBIDDEN") : t("chart.signedReadOnly"), "info")];
   }
   root.append(bar, h("div", { class: "odo-wrap" }, h("div", {}, odo.el, legend(cat), asText, teeth.el), side)); sync(); return root;

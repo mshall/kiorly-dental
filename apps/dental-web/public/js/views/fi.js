@@ -1,7 +1,7 @@
 import { app } from "../main.js";
 import { h, badge, money, toast, banner, modal, formDialog, uid, table, empty, dOnly } from "../ui.js";
 import { get, post, qs } from "../api.js";
-import { t, lang, digits } from "../i18n.js";
+import { t, lang, legacy, digits } from "../i18n.js";
 import { enhanceCards } from "../../kiorly-cards.js";
 
 /**
@@ -14,11 +14,11 @@ const sub = (text) => h("p", { class: "kc-sub" }, text);
 const list = (items) => h("ul", { class: "stack" }, items.map((x) => h("li", {}, x)));
 
 export async function fiSection(host, range) {
-  let d; try { d = await get(`/v1/fi/command-center${qs({ ...range, locale: lang() })}`); } catch (e) { if (e.status !== 404) toast(e.friendly, "bad"); return; }
+  let d; try { d = await get(`/v1/fi/command-center${qs({ ...range, locale: legacy() })}`); } catch (e) { if (e.status !== 404) toast(e.friendly, "bad"); return; }
   const cur = d.scope.currency; const s = d.sections; const may = app.can("dental.admin") || app.can("dental.billing.manage");
   const again = () => { host.replaceChildren(); return fiSection(host, range); };
   const amount = (v) => (v === null ? t("fi.na") : money(v, cur));
-  const rowsOf = (list, id, offset) => get(`/v1/fi/command-center/rows${qs({ ...range, locale: lang(), list, id, offset })}`);
+  const rowsOf = (list, id, offset) => get(`/v1/fi/command-center/rows${qs({ ...range, locale: legacy(), list, id, offset })}`);
   /** The answer carries the first page of each list and its total; "show more" reads the next page. */
   const more = (shown, total, load) => {
     if (total <= shown) return null;

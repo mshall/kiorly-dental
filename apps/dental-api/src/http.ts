@@ -55,7 +55,7 @@ async function staffWorkspaceStale(app: App, p: Principal, contextId: string | s
   return !!sub && workspaceStale({ sub, localOrgId: p.orgId, contextId });
 }
 
-export interface ServerOptions { db?: Db; devLogin?: boolean; staff?: import("./staff-signin.ts").StaffSignIn; webRoot?: string; corsOrigins?: string[]; metricsToken?: string; log?: (line: string) => void; metrics?: Metrics; ready?: () => Promise<boolean>; scrapeGauges?: () => Promise<Record<string, number>> }
+export interface ServerOptions { /** rollout of the French and Spanish interface (platform.i18n_fr, platform.i18n_es); both OFF unless the environment turns them on */ i18n?: { fr?: boolean; es?: boolean }; db?: Db; devLogin?: boolean; staff?: import("./staff-signin.ts").StaffSignIn; webRoot?: string; corsOrigins?: string[]; metricsToken?: string; log?: (line: string) => void; metrics?: Metrics; ready?: () => Promise<boolean>; scrapeGauges?: () => Promise<Record<string, number>> }
 /** The linked patient a service-plane call speaks for (nothing else from the body reaches the read operations). */
 const svcWho = (b: Rec | undefined) => ({ patientRef: b?.patientRef, kiorexUserRef: b?.kiorexUserRef });
 export function buildServer(app: App, tokens: TokenService, opts: ServerOptions = {}): Server & { routeTable: { method: string; path: string; auth: boolean }[] } {
@@ -69,7 +69,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   r("/v1/mobile/bootstrap", ({ p }) => app.mobileBootstrap(p));
   r("/v1/mobile/work-orders", ({ p }) => app.mobileWorkOrders(p));
   // Staff sign-in through Kiorly Passport (staff-signin.ts): the sign-in page reads what is available; the code exchange answers a product session; admins manage staff links
-  add("GET", "/v1/auth/config", async () => (opts.staff ? opts.staff.config(!!opts.devLogin) : { passport: { enabled: false, reason: "NOT_CONFIGURED" }, devLogin: !!opts.devLogin }), { auth: false, read: true });
+  add("GET", "/v1/auth/config", async () => ({ ...(opts.staff ? await opts.staff.config(!!opts.devLogin) : { passport: { enabled: false, reason: "NOT_CONFIGURED" }, devLogin: !!opts.devLogin }), i18n: { fr: opts.i18n?.fr === true, es: opts.i18n?.es === true } }), { auth: false, read: true });
   if (opts.staff) {
     const st = opts.staff;
     add("POST", "/v1/auth/passport", ({ body }) => st.signIn(body ?? {}), { auth: false, read: true });
@@ -481,13 +481,17 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   const SHARED = resolve(fileURLToPath(new URL("./web", import.meta.resolve("@kiorly/vertical-framework/package.json"))));
   // brand/: the official Kiorly marks, the Dental lockups, favicons and the Jost brand font (KVF 1.12.0); Dental keeps no logo file of its own (checkBrand)
   const SHARED_FILES = /^(kiorly-ui\.css|kiorly-tokens\.css|kiorly-brand\.css|theme\.js|passport-pkce\.js|fonts\/[a-z0-9.-]+\.woff2|brand\/(?:dental\/)?[A-Za-z0-9_.-]+\.(?:svg|png|ico)|brand\/fonts\/Jost_[A-Za-z0-9]+\.ttf)$/;
+  // The four-language contract (@kiorly/contracts/i18n) is served from the installed package, never copied into the web folder (same pattern as the shared staff design system).
+  const I18N_DIR = resolve(fileURLToPath(new URL(".", import.meta.resolve("@kiorly/contracts/i18n"))));
+  const I18N_FILES = /^kiorly-i18n\/(i18n\.js|chunk-[A-Z0-9]+\.js)$/;
   const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon", ".png": "image/png", ".woff2": "font/woff2", ".ttf": "font/ttf", ".bin": "application/octet-stream" };
   const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   /** Static workspace: GET /app/* only, traversal-safe, strict CSP (no inline script, no third-party origins). */
   const serveStatic = async (pathname: string, res: ServerResponse) => {
     const rel = pathname === "/app" || pathname === "/app/" ? "index.html" : pathname.slice("/app/".length);
-    const base = SHARED_FILES.test(rel) ? SHARED : WEB;
-    const file = resolve(base, normalize(rel));
+    const fromContract = I18N_FILES.test(rel);
+    const base = fromContract ? I18N_DIR : SHARED_FILES.test(rel) ? SHARED : WEB;
+    const file = fromContract ? resolve(base, rel.slice("kiorly-i18n/".length)) : resolve(base, normalize(rel));
     if (!file.startsWith(base + "/") || !MIME[extname(file)]) return send(res, 404, { error: "NOT_FOUND", code: "NOT_FOUND" });
     let data: Buffer; try { data = await readFile(file); } catch { return send(res, 404, { error: "NOT_FOUND", code: "NOT_FOUND" }); }
     res.writeHead(200, { "content-type": MIME[extname(file)]!, "cache-control": "no-store", "content-security-policy": CSP, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "permissions-policy": "camera=(), microphone=(), geolocation=()" }); res.end(data);
