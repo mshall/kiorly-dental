@@ -70,13 +70,16 @@ test("clinical, consent, financial and fiscal keys are held, and never served in
   assert.equal(i.t("fi.title", {}), i.t("fi.title"));
 });
 
+/** The browser modules have no declaration files: only what the tests call. */
+type Loc = { setRollout(f?: { fr?: boolean; es?: boolean }): void; selectable(): string[]; autonym(id: string): string; dirOf(id: string): string; initialLang(o: { url?: string; device?: string; system?: string[] }): string; choose(v: string): string | null; legacy(id: string): string; STORAGE_KEY: string };
+type I18n = { setLang(l: string): Promise<boolean>; t(k: string, p?: Record<string, unknown>): string; intlLocale(): string };
 /** locale.js and i18n.js run against the contract installed in this repository (the same files the server hands to the browser). */
 async function i18nModule() {
   const dir = mkdtempSync(join(tmpdir(), "dn-i18n-")); const js = join(dir, "js"); mkdirSync(js);
   for (const f of ["locale.js", "i18n.js", "dict.js", "dict-fr.js", "dict-es.js"]) cpSync(join(JS, f), join(js, f));
   cpSync(join(ROOT, "node_modules/@kiorly/contracts/dist"), join(dir, "kiorly-i18n"), { recursive: true });
-  const loc = await import(pathToFileURL(join(js, "locale.js")).href) as typeof import("../apps/dental-web/public/js/locale.js");
-  const mod = await import(pathToFileURL(join(js, "i18n.js")).href) as typeof import("../apps/dental-web/public/js/i18n.js");
+  const loc = await import(pathToFileURL(join(js, "locale.js")).href) as unknown as Loc;
+  const mod = await import(pathToFileURL(join(js, "i18n.js")).href) as unknown as I18n;
   return { ...mod, loc };
 }
 
