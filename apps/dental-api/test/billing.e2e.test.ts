@@ -2,6 +2,7 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { giveConsent, buildSite, createWorld, ok, who, refund } from "./helpers.ts";
 import type { World } from "./helpers.ts";
+import { givePhotoConsent } from "./photo-consent-helpers.ts";
 
 let w: World;
 before(async () => { w = await createWorld(); });
@@ -101,6 +102,7 @@ test("onboarding: the super-admin one-call onboarding creates the tenant with dr
 test("tenant isolation on every new table (row level security), including a direct query with another tenant context", async () => {
   const a = await buildSite(w, { label: "isoA" }), b = await buildSite(w, { label: "isoB" }); const dra = who.dentist(a.orgId), drb = who.dentist(b.orgId);
   ok(await w.call(dra, "POST", "/v1/notes", { noteId: "n", patientRef: a.patient, kind: "PROGRESS", body: { text: "private" } }));
+  await givePhotoConsent(w, a.orgId, a.patient, "c-photo-iso");
   ok(await w.call(dra, "POST", "/v1/attachments", { attachmentId: "f", patientRef: a.patient, kind: "PHOTO", filename: "a.png", dataBase64: Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(9)]).toString("base64") }));
   assert.equal((await w.call(drb, "GET", `/v1/patients/${a.patient}/notes`)).status, 200); assert.equal(ok(await w.call(drb, "GET", `/v1/patients/${a.patient}/notes`)).notes.length, 0);
   assert.equal(ok(await w.call(drb, "GET", `/v1/patients/${a.patient}/attachments`)).attachments.length, 0);

@@ -2,6 +2,7 @@ import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { buildSite, createWorld, giveConsent, iso, ok, who } from "./helpers.ts";
 import type { World } from "./helpers.ts";
+import { givePhotoConsent } from "./photo-consent-helpers.ts";
 
 /** Wave 2 world-class rows, part 2: D02, D03, D05, D08, D09 and S02, S05, S07, S08, S11, S15, S18, plus the flag gates. */
 let w: World;
@@ -38,6 +39,7 @@ test("D03 unscheduled worklist and case acceptance; D08 lab readiness; D05 annot
   const wl = ok(await w.call(dr, "GET", "/v1/worklists/unscheduled")); assert.ok(JSON.stringify(wl).includes("pw"));
   const ca = ok(await w.call(dr, "GET", "/v1/reports/case-acceptance?from=2027-01-01T00:00:00.000Z&to=2027-03-01T00:00:00.000Z")); assert.ok(ca !== null);
   ok(await w.call(dr, "GET", "/v1/lab-readiness"));
+  await givePhotoConsent(w, s.orgId, s.patient, "c-photo-img");
   const up = ok(await w.call({ ...dr, permissions: [...dr.permissions, "dental.front_desk"] }, "POST", "/v1/attachments", { attachmentId: "img1", patientRef: s.patient, kind: "PHOTO", filename: "x.png", mime: "image/png", dataBase64: PNG }));
   void up;
   const l1 = ok(await w.call(dr, "POST", "/v1/attachments/img1/annotations", { annotationId: "an1", kind: "LINE", points: [{ x: 0.1, y: 0.1 }, { x: 0.4, y: 0.5 }] }));

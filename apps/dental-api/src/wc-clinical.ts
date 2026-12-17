@@ -2,6 +2,7 @@ import { DomainError, applyEvent } from "@kiorly/vertical-framework";
 import { acceptPlan, appointmentMachine, caseAcceptance, checkMove, checkRxTemplate, compareOptions, consentSupports, draftPlan, draftRx, labReadiness, signConsent, splitStatement, unscheduled, visitColour, OPTION_LABELS, STARTER_RX_TEMPLATES, ageYearsAt } from "@kiorly/dental-domain";
 import type { Appointment, ConsentRecord, ConsentTemplate, PriceList, RxTemplateItem, TreatmentPlan } from "@kiorly/dental-domain";
 import { emit } from "./outbox.ts";
+import { requirePhotoConsent } from "./records.ts";
 import { clinicDay, arr, bad, checkRev, ident, isoDate, num, obj, oneOf, patientDob, row, str , assertChartRead } from "./core.ts";
 import type { Ctx, Op, Rec } from "./core.ts";
 import { vr, view } from "./vrecords.ts";
@@ -127,6 +128,7 @@ export function clinicalWcApi(op: Op) {
   const compare = op({ name: "photo-compare", perm: ["dental.view"], audit: true, entity: "attachment" }, async (x, i: { patientRef: string; before: string; after: string }) => {
     const rows = (await x.c.query("select id, patient_ref, kind, filename, mime, created_at, teeth from attachments where org_id=$1 and id = any($2::text[]) and archived_at is null", [x.orgId, [i.before, i.after]])).rows;
     if (rows.length !== 2 || rows.some((r) => r.patient_ref !== i.patientRef)) throw new DomainError("NOT_FOUND", "both images of this patient");
+    if (rows.some((r) => r.kind === "PHOTO")) await requirePhotoConsent(x, String(i.patientRef)); // a PHOTO on either side needs an active PHOTO_USE consent
     const by = (id: string) => rows.find((r) => r.id === id)!; return { before: by(i.before), after: by(i.after), daysApart: Math.round((new Date(by(i.after).created_at).getTime() - new Date(by(i.before).created_at).getTime()) / 86_400_000) };
   });
   const viewerLink = op({ name: "imaging-viewer-link", perm: ["dental.view"] }, async (x) => {
