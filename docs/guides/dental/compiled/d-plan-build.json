@@ -1,0 +1,382 @@
+{
+ "guideId": "d-plan-build",
+ "product": "dental",
+ "module": "plans",
+ "personas": [
+  "dentist",
+  "coordinator"
+ ],
+ "riskTier": "CLINICAL_PLAN_FINANCIAL",
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.plans"
+  ],
+  "shortcut": "#/patients/<patient ref>/plans",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "tab.plans",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Treatment plans"
+    ],
+    "ar": [
+     "خطط العلاج"
+    ],
+    "fr": [
+     "Plans de traitement"
+    ],
+    "es": [
+     "Planes de tratamiento"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "plans.new",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "New treatment plan"
+    ],
+    "ar": [
+     "خطة علاج جديدة"
+    ],
+    "fr": [
+     "Nouveau plan de traitement"
+    ],
+    "es": [
+     "Nuevo plan de tratamiento"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "select",
+   "labelKey": "plans.procedure",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Procedure"
+    ],
+    "ar": [
+     "الإجراء"
+    ],
+    "fr": [
+     "Acte"
+    ],
+    "es": [
+     "Procedimiento"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "enter",
+   "labelKey": "plans.phase",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Phase"
+    ],
+    "ar": [
+     "المرحلة"
+    ],
+    "fr": [
+     "Phase"
+    ],
+    "es": [
+     "Fase"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "enter",
+   "labelKey": "plans.sessions",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "session(s)"
+    ],
+    "ar": [
+     "جلسة"
+    ],
+    "fr": [
+     "séance(s)"
+    ],
+    "es": [
+     "sesión(es)"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "select",
+   "labelKey": "plans.dependsOn",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Depends on"
+    ],
+    "ar": [
+     "يعتمد على"
+    ],
+    "fr": [
+     "Dépend de"
+    ],
+    "es": [
+     "Depende de"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "click",
+   "labelKey": "plans.addItem",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Add to plan"
+    ],
+    "ar": [
+     "أضف إلى الخطة"
+    ],
+    "fr": [
+     "Ajouter au plan"
+    ],
+    "es": [
+     "Añadir al plan"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "click",
+   "labelKey": "plans.saveDraft",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Save as draft"
+    ],
+    "ar": [
+     "حفظ كمسودة"
+    ],
+    "fr": [
+     "Enregistrer comme brouillon"
+    ],
+    "es": [
+     "Guardar como borrador"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "action": "click",
+   "labelKey": "plans.estimate",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [
+    "perm:dental.plan",
+    "perm:dental.front_desk",
+    "perm:dental.billing.view"
+   ],
+   "labels": {
+    "en": [
+     "Estimate"
+    ],
+    "ar": [
+     "التقدير"
+    ],
+    "fr": [
+     "Devis"
+    ],
+    "es": [
+     "Presupuesto"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "action": "click",
+   "labelKey": "pr.open",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [
+    "perm:dental.plan",
+    "perm:dental.front_desk",
+    "perm:dental.billing.view"
+   ],
+   "labels": {
+    "en": [
+     "Show to patient"
+    ],
+    "ar": [
+     "عرض للمريض"
+    ],
+    "fr": [
+     "Montrer au patient"
+    ],
+    "es": [
+     "Mostrar al paciente"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s11",
+   "action": "click",
+   "labelKey": "plans.present",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan",
+    "state:plan=DRAFT"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Present to patient"
+    ],
+    "ar": [
+     "عرض على المريض"
+    ],
+    "fr": [
+     "Présenter au patient"
+    ],
+    "es": [
+     "Presentar al paciente"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

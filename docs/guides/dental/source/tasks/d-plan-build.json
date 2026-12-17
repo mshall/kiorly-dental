@@ -1,0 +1,267 @@
+{
+ "taskId": "d-plan-build",
+ "module": "plans",
+ "riskTier": "CLINICAL_PLAN_FINANCIAL",
+ "personas": [
+  "dentist",
+  "coordinator"
+ ],
+ "basePerm": "dental.plan",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/views/patients.js",
+  "apps/dental-web/public/js/views/plans.js"
+ ],
+ "title": {
+  "en": "Build a phased treatment plan, see the estimate and present it",
+  "ar": "بناء خطة علاج على مراحل وعرض التقدير وتقديمها للمريض",
+  "fr": "Construire un plan de traitement par phases, voir l'estimation et le présenter",
+  "es": "Crear un plan de tratamiento por fases, ver la estimación y presentarlo"
+ },
+ "who": {
+  "en": "Clinician or coordinator with treatment-plan permission.",
+  "ar": "الطبيب أو المنسّق ممن لديهم صلاحية خطط العلاج.",
+  "fr": "Clinicien ou coordinateur ayant l'autorisation de plans de traitement.",
+  "es": "Clínico o coordinador con permiso de planes de tratamiento."
+ },
+ "result": {
+  "en": "A draft plan with items grouped in phases, each with planned sessions and optional dependencies, then presented to the patient.",
+  "ar": "خطة مسودة ببنود مجمعة في مراحل، لكل بند عدد جلساته المخططة وتبعيات اختيارية، ثم تُقدَّم للمريض.",
+  "fr": "Un plan brouillon dont les éléments sont groupés en phases, avec séances prévues et dépendances facultatives, puis présenté au patient.",
+  "es": "Un plan en borrador con elementos agrupados en fases, con sesiones previstas y dependencias opcionales, y luego presentado al paciente."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.plans"
+  ],
+  "shortcut": "#/patients/<patient ref>/plans",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "ar": "الإجراءات والأسعار تأتي من قائمة أسعار العيادة. يمكن إضافة إجراء بلا سعر لكن التقدير يكون ناقصًا.",
+   "fr": "Les actes et prix viennent du barème du cabinet. Un acte sans prix est permis mais l'estimation est alors incomplète.",
+   "es": "Los procedimientos y precios vienen de la lista de tarifas. Un procedimiento sin precio se permite, pero la estimación queda incompleta."
+  },
+  {
+   "en": "Planning records what is proposed. Payment and insurance never block clinical work.",
+   "ar": "التخطيط يسجّل ما هو مقترح. الدفع والتأمين لا يمنعان العمل السريري.",
+   "fr": "La planification consigne ce qui est proposé. Paiement et assurance ne bloquent jamais le travail clinique.",
+   "es": "La planificación registra lo propuesto. El pago y el seguro nunca bloquean el trabajo clínico."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "tab.plans"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "plans.new",
+   "w": [
+    "perm:dental.plan"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "select",
+   "k": "plans.procedure",
+   "n": {
+    "en": "Depending on the procedure you are asked for a tooth, surfaces, a quadrant or an arch. Hints show if it needs written consent, an image or lab work.",
+    "ar": "حسب الإجراء يُطلب منك سن أو أسطح أو ربع أو فك. تظهر تلميحات إذا كان يحتاج موافقة مكتوبة أو صورة أو عمل معمل.",
+    "fr": "Selon l'acte, on demande une dent, des faces, un quadrant ou une arcade. Des indications signalent consentement écrit, image ou travail de laboratoire.",
+    "es": "Según el procedimiento se pide diente, superficies, cuadrante o arcada. Las indicaciones señalan si necesita consentimiento escrito, imagen o trabajo de laboratorio."
+   },
+   "w": [
+    "perm:dental.plan"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "enter",
+   "k": "plans.phase",
+   "w": [
+    "perm:dental.plan"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "enter",
+   "k": "plans.sessions",
+   "w": [
+    "perm:dental.plan"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "select",
+   "k": "plans.dependsOn",
+   "n": {
+    "en": "Optional: pick an item that must be done first.",
+    "ar": "اختياري: اختر بندًا يجب إنجازه أولًا.",
+    "fr": "Facultatif : choisissez un élément à réaliser d'abord.",
+    "es": "Opcional: elija un elemento que debe hacerse primero."
+   },
+   "w": [
+    "perm:dental.plan"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "click",
+   "k": "plans.addItem",
+   "n": {
+    "en": "Repeat steps 3 to 7 for each item. The estimate line updates as you add.",
+    "ar": "كرر الخطوات من 3 إلى 7 لكل بند. يتحدث سطر التقدير أثناء الإضافة.",
+    "fr": "Répétez les étapes 3 à 7 pour chaque élément. La ligne d'estimation se met à jour.",
+    "es": "Repita los pasos 3 a 7 para cada elemento. La línea de estimación se actualiza."
+   },
+   "w": [
+    "perm:dental.plan"
+   ]
+  },
+  {
+   "id": "s8",
+   "a": "click",
+   "k": "plans.saveDraft",
+   "w": [
+    "perm:dental.plan"
+   ]
+  },
+  {
+   "id": "s9",
+   "a": "click",
+   "k": "plans.estimate",
+   "n": {
+    "en": "Opens the estimate with a price per line and the total.",
+    "ar": "يفتح التقدير بسعر كل سطر والإجمالي.",
+    "fr": "Ouvre l'estimation avec le prix par ligne et le total.",
+    "es": "Abre la estimación con precio por línea y total."
+   },
+   "wAny": [
+    "perm:dental.plan",
+    "perm:dental.front_desk",
+    "perm:dental.billing.view"
+   ]
+  },
+  {
+   "id": "s10",
+   "a": "click",
+   "k": "pr.open",
+   "n": {
+    "en": "Shows the plan to the patient in plain words, without internal notes.",
+    "ar": "يعرض الخطة للمريض بكلمات بسيطة دون ملاحظات داخلية.",
+    "fr": "Montre le plan au patient en termes simples, sans notes internes.",
+    "es": "Muestra el plan al paciente en lenguaje sencillo, sin notas internas."
+   },
+   "wAny": [
+    "perm:dental.plan",
+    "perm:dental.front_desk",
+    "perm:dental.billing.view"
+   ]
+  },
+  {
+   "id": "s11",
+   "a": "click",
+   "k": "plans.present",
+   "w": [
+    "perm:dental.plan",
+    "state:plan=DRAFT"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Missing prices",
+    "ar": "أسعار ناقصة",
+    "fr": "Prix manquants",
+    "es": "Precios faltantes"
+   },
+   "when": "state:estimate=INCOMPLETE",
+   "text": {
+    "en": "The estimate lists the procedures that have no price ({plans.missingPrices}). Ask your administrator to set the fee; the patient view then shows no price.",
+    "ar": "يعرض التقدير الإجراءات التي بلا سعر ({plans.missingPrices}). اطلب من المدير تحديد السعر؛ وعندها لا يعرض عرض المريض سعرًا.",
+    "fr": "L'estimation liste les actes sans prix ({plans.missingPrices}). Demandez à l'administrateur de fixer le tarif ; la vue patient n'affiche alors aucun prix.",
+    "es": "La estimación lista los procedimientos sin precio ({plans.missingPrices}). Pida al administrador fijar la tarifa; la vista del paciente no mostrará precio."
+   }
+  },
+  {
+   "label": {
+    "en": "No planning permission",
+    "ar": "بدون صلاحية التخطيط",
+    "fr": "Sans autorisation de planification",
+    "es": "Sin permiso de planificación"
+   },
+   "when": "!perm:dental.plan",
+   "text": {
+    "en": "You can read plans but {plans.new} and {plans.present} are not shown.",
+    "ar": "تقدر تقرأ الخطط لكن {plans.new} و{plans.present} لا يظهران.",
+    "fr": "Vous pouvez lire les plans mais {plans.new} et {plans.present} ne sont pas affichés.",
+    "es": "Puede leer planes pero no se muestran {plans.new} ni {plans.present}."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "\"Saved\" appears, the plan card shows its version, the draft status and the items by phase with a progress bar at zero.",
+  "ar": "تظهر رسالة \"تم الحفظ\" وتعرض بطاقة الخطة رقم النسخة وحالة المسودة والبنود حسب المرحلة وشريط التقدم عند الصفر.",
+  "fr": "« Enregistré » apparaît ; la fiche montre la version, le statut brouillon et les éléments par phase, avec une barre de progression à zéro.",
+  "es": "Aparece «Guardado»; la tarjeta muestra versión, estado borrador y elementos por fase, con la barra de progreso en cero."
+ },
+ "undo": [
+  {
+   "en": "Before saving, remove an item with {remove}. After saving, set an item aside with {plans.defer} (with a reason) or close the whole plan with {plans.cancel}. Work already done stays on record.",
+   "ar": "قبل الحفظ احذف البند بـ {remove}. بعد الحفظ أجّل البند بـ {plans.defer} (مع سبب) أو أغلق الخطة كلها بـ {plans.cancel}. ما تم من عمل يبقى مسجلًا.",
+   "fr": "Avant l'enregistrement, retirez un élément avec {remove}. Après, mettez-le de côté avec {plans.defer} (motif requis) ou fermez le plan avec {plans.cancel}. Les actes déjà réalisés restent au dossier.",
+   "es": "Antes de guardar, quite un elemento con {remove}. Después, apártelo con {plans.defer} (con motivo) o cierre el plan con {plans.cancel}. El trabajo ya realizado permanece registrado."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "plans.noItems",
+   "reason": {
+    "en": "You tried to save with no items.",
+    "ar": "حاولت الحفظ دون أي بند.",
+    "fr": "Vous avez tenté d'enregistrer sans élément.",
+    "es": "Intentó guardar sin elementos."
+   },
+   "next": {
+    "en": "Add at least one item first.",
+    "ar": "أضف بندًا واحدًا على الأقل أولًا.",
+    "fr": "Ajoutez d'abord au moins un élément.",
+    "es": "Añada antes al menos un elemento."
+   }
+  },
+  {
+   "seeKey": "err.VERSION_CONFLICT",
+   "reason": {
+    "en": "The plan was changed by someone else.",
+    "ar": "غيّر شخص آخر الخطة.",
+    "fr": "Le plan a été modifié par quelqu'un d'autre.",
+    "es": "Otra persona modificó el plan."
+   },
+   "next": {
+    "en": "Someone else changed this record. Reload the page and try again; nothing was lost.",
+    "ar": "شخص آخر عدّل هذا السجل. أعد تحميل الصفحة وجرّب تاني؛ لم يضع شيء.",
+    "fr": "Quelqu'un d'autre a modifié cet enregistrement. Rechargez la page puis réessayez ; rien n'est perdu.",
+    "es": "Otra persona modificó este registro. Recargue la página y vuelva a intentarlo; no se perdió nada."
+   }
+  }
+ ],
+ "related": [
+  "d-plan-accept",
+  "d-plan-progress",
+  "d-chart-navigate"
+ ]
+}

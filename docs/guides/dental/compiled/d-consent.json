@@ -1,0 +1,314 @@
+{
+ "guideId": "d-consent",
+ "product": "dental",
+ "module": "consent",
+ "personas": [
+  "coordinator",
+  "dentist"
+ ],
+ "riskTier": "CONSENT",
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.consents"
+  ],
+  "shortcut": "#/patients/<patient ref>/consents",
+  "mobile": {
+   "en": "Signing on a tablet works well with the drawn signature.",
+   "ar": "التوقيع على التابلت مناسب مع خيار الرسم على الشاشة.",
+   "fr": "La signature sur tablette se fait bien avec la signature dessinée.",
+   "es": "Firmar en una tableta funciona bien con la firma dibujada."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "tab.consents",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Consents"
+    ],
+    "ar": [
+     "الموافقات"
+    ],
+    "fr": [
+     "Consentements"
+    ],
+    "es": [
+     "Consentimientos"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "consent.sign",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Sign a consent form"
+    ],
+    "ar": [
+     "توقيع نموذج موافقة"
+    ],
+    "fr": [
+     "Sign a consent form"
+    ],
+    "es": [
+     "Sign a consent form"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "select",
+   "labelKey": "consent.form",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Form"
+    ],
+    "ar": [
+     "النموذج"
+    ],
+    "fr": [
+     "Form"
+    ],
+    "es": [
+     "Form"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "select",
+   "labelKey": "consent.signedBy",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Given by"
+    ],
+    "ar": [
+     "صاحب الموافقة"
+    ],
+    "fr": [
+     "Given by"
+    ],
+    "es": [
+     "Given by"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "enter",
+   "labelKey": "consent.signerName",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Name of the person signing"
+    ],
+    "ar": [
+     "اسم الموقّع"
+    ],
+    "fr": [
+     "Name of the person signing"
+    ],
+    "es": [
+     "Name of the person signing"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "enter",
+   "labelKey": "consent.guardianRef",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk",
+    "state:minor=true"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Guardian identifier"
+    ],
+    "ar": [
+     "معرّف ولي الأمر"
+    ],
+    "fr": [
+     "Guardian identifier"
+    ],
+    "es": [
+     "Guardian identifier"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "enter",
+   "labelKey": "consent.witness",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Witness (optional)"
+    ],
+    "ar": [
+     "الشاهد (اختياري)"
+    ],
+    "fr": [
+     "Witness (optional)"
+    ],
+    "es": [
+     "Witness (optional)"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "select",
+   "labelKey": "consent.method",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Signature"
+    ],
+    "ar": [
+     "طريقة التوقيع"
+    ],
+    "fr": [
+     "Signature"
+    ],
+    "es": [
+     "Signature"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "action": "click",
+   "labelKey": "consent.signNow",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Sign"
+    ],
+    "ar": [
+     "وقّع"
+    ],
+    "fr": [
+     "Sign"
+    ],
+    "es": [
+     "Sign"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

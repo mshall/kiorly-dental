@@ -1,0 +1,217 @@
+{
+ "guideId": "d-plan-progress",
+ "product": "dental",
+ "module": "chairside",
+ "personas": [
+  "dentist",
+  "assistant"
+ ],
+ "riskTier": "CLINICAL_RECORD_WRITE",
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.chairside"
+  ],
+  "shortcut": "#/patients/<patient ref>/chairside",
+  "mobile": {
+   "en": "Made for tablet use at the chair.",
+   "ar": "مصمّم للاستخدام على التابلت عند الكرسي.",
+   "fr": "Pensé pour la tablette au fauteuil.",
+   "es": "Pensado para usar la tableta junto al sillón."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "tab.chairside",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Chairside"
+    ],
+    "ar": [
+     "عند الكرسي"
+    ],
+    "fr": [
+     "Au fauteuil"
+    ],
+    "es": [
+     "Junto al sillón"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "read",
+   "labelKey": "cs.work",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Treatment to do"
+    ],
+    "ar": [
+     "العلاج المطلوب"
+    ],
+    "fr": [
+     "Soins à réaliser"
+    ],
+    "es": [
+     "Tratamiento por hacer"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "click",
+   "labelKey": "plans.signConsent",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.treat",
+    "state:item=NEEDS_CONSENT"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Sign consent"
+    ],
+    "ar": [
+     "توقيع الموافقة"
+    ],
+    "fr": [
+     "Sign consent"
+    ],
+    "es": [
+     "Sign consent"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "click",
+   "labelKey": "mt.use",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [
+    "perm:dental.treat",
+    "perm:dental.assist"
+   ],
+   "labels": {
+    "en": [
+     "Record material"
+    ],
+    "ar": [
+     "تسجيل المادة"
+    ],
+    "fr": [
+     "Enregistrer un matériau"
+    ],
+    "es": [
+     "Registrar material"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "click",
+   "labelKey": "plans.completeSession",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.treat"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Complete a session"
+    ],
+    "ar": [
+     "إنهاء جلسة"
+    ],
+    "fr": [
+     "Terminer une séance"
+    ],
+    "es": [
+     "Completar una sesión"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "click",
+   "labelKey": "plans.defer",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Defer"
+    ],
+    "ar": [
+     "تأجيل"
+    ],
+    "fr": [
+     "Reporter"
+    ],
+    "es": [
+     "Aplazar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

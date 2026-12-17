@@ -1,0 +1,226 @@
+{
+ "taskId": "d-plan-accept",
+ "module": "plans",
+ "riskTier": "CONSENT_FINANCIAL",
+ "personas": [
+  "coordinator",
+  "dentist",
+  "billing"
+ ],
+ "basePerm": "dental.plan",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/views/patients.js",
+  "apps/dental-web/public/js/views/plans.js",
+  "apps/dental-web/public/js/views/records.js"
+ ],
+ "title": {
+  "en": "Issue a quotation and record the patient's acceptance of a plan",
+  "ar": "إصدار عرض سعر وتسجيل موافقة المريض على الخطة",
+  "fr": "Émettre un devis et enregistrer l'acceptation du plan par le patient",
+  "es": "Emitir un presupuesto y registrar la aceptación del plan por el paciente"
+ },
+ "who": {
+  "en": "Coordinator or clinician with plan permission. Issuing a quotation also works with billing-management permission.",
+  "ar": "المنسّق أو الطبيب صاحب صلاحية الخطط. ويمكن إصدار عرض السعر أيضًا بصلاحية إدارة الفواتير.",
+  "fr": "Coordinateur ou clinicien autorisé aux plans. L'émission d'un devis est aussi possible avec l'autorisation de gestion de facturation.",
+  "es": "Coordinador o clínico con permiso de planes. Emitir un presupuesto también es posible con permiso de gestión de facturación."
+ },
+ "result": {
+  "en": "A versioned quotation for the money, and, separately, a recorded acceptance of the presented plan backed by a signed consent.",
+  "ar": "عرض سعر مُرقّم بالنسخ للمبلغ، ومعه بشكل منفصل تسجيل لموافقة المريض على الخطة المعروضة مدعومًا بموافقة موقّعة.",
+  "fr": "Un devis versionné pour le prix et, séparément, l'acceptation enregistrée du plan présenté, appuyée par un consentement signé.",
+  "es": "Un presupuesto versionado para el importe y, por separado, la aceptación registrada del plan presentado respaldada por un consentimiento firmado."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.plans"
+  ],
+  "shortcut": "#/patients/<patient ref>/plans",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "The plan has been presented to the patient.",
+   "ar": "تم تقديم الخطة للمريض.",
+   "fr": "Le plan a été présenté au patient.",
+   "es": "El plan se presentó al paciente."
+  },
+  {
+   "en": "Accepting a price is not accepting treatment and is not consent. Both are recorded separately.",
+   "ar": "قبول السعر لا يعني قبول العلاج ولا هو موافقة. كل منهما يُسجَّل منفصلًا.",
+   "fr": "Accepter un prix n'est pas accepter le traitement ni consentir. Les deux sont enregistrés séparément.",
+   "es": "Aceptar un precio no es aceptar el tratamiento ni consentir. Se registran por separado."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "tab.plans"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "qt.title",
+   "n": {
+    "en": "Opens the quotations of this plan.",
+    "ar": "يفتح عروض أسعار هذه الخطة.",
+    "fr": "Ouvre les devis de ce plan.",
+    "es": "Abre los presupuestos de este plan."
+   }
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "qt.issue",
+   "n": {
+    "en": "A new version replaces an older one when the plan has changed.",
+    "ar": "تحل نسخة جديدة محل القديمة عندما تتغير الخطة.",
+    "fr": "Une nouvelle version remplace l'ancienne quand le plan a changé.",
+    "es": "Una versión nueva reemplaza a la anterior cuando el plan cambió."
+   },
+   "wAny": [
+    "perm:dental.plan",
+    "perm:dental.billing.manage"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "click",
+   "k": "qt.ACCEPT",
+   "n": {
+    "en": "Or {qt.DECLINE}. Choose who is giving the answer, enter the signer's name and confirm.",
+    "ar": "أو {qt.DECLINE}. اختر من يعطي الرد واكتب اسم الموقّع وأكّد.",
+    "fr": "Ou {qt.DECLINE}. Indiquez qui répond, saisissez le nom du signataire et confirmez.",
+    "es": "O {qt.DECLINE}. Indique quién responde, escriba el nombre del firmante y confirme."
+   }
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "close"
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "plans.accept",
+   "n": {
+    "en": "A consent form dialog opens: complete it as in the consent guide, then name the guardian if the patient is under age.",
+    "ar": "تفتح نافذة نموذج موافقة: أكملها كما في دليل الموافقات، ثم اكتب ولي الأمر إذا كان المريض قاصرًا.",
+    "fr": "Une fenêtre de consentement s'ouvre : complétez-la comme dans le guide du consentement, puis indiquez le tuteur si le patient est mineur.",
+    "es": "Se abre el formulario de consentimiento: complételo como en la guía de consentimientos y, si el paciente es menor, indique al tutor."
+   },
+   "w": [
+    "perm:dental.plan",
+    "state:plan=PRESENTED"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Patient declines the plan",
+    "ar": "المريض يرفض الخطة",
+    "fr": "Le patient refuse le plan",
+    "es": "El paciente rechaza el plan"
+   },
+   "when": "state:plan=PRESENTED",
+   "text": {
+    "en": "Select {plans.decline} instead of {plans.accept}.",
+    "ar": "اضغط {plans.decline} بدلًا من {plans.accept}.",
+    "fr": "Sélectionnez {plans.decline} au lieu de {plans.accept}.",
+    "es": "Seleccione {plans.decline} en lugar de {plans.accept}."
+   }
+  },
+  {
+   "label": {
+    "en": "Price changed",
+    "ar": "تغير السعر",
+    "fr": "Prix modifié",
+    "es": "Precio cambiado"
+   },
+   "when": "state:quotation=PLAN_CHANGED",
+   "text": {
+    "en": "The quotation shows {qt.changed}. Issue a new one before asking for a decision.",
+    "ar": "يظهر في عرض السعر {qt.changed}. أصدر عرضًا جديدًا قبل طلب القرار.",
+    "fr": "Le devis indique {qt.changed}. Émettez-en un nouveau avant de demander une décision.",
+    "es": "El presupuesto indica {qt.changed}. Emita uno nuevo antes de pedir una decisión."
+   }
+  },
+  {
+   "label": {
+    "en": "Under age",
+    "ar": "قاصر",
+    "fr": "Mineur",
+    "es": "Menor"
+   },
+   "when": "state:minor=true",
+   "text": {
+    "en": "A guardian must sign and give an identifier.",
+    "ar": "يجب أن يوقّع ولي الأمر ويكتب معرّفه.",
+    "fr": "Un tuteur doit signer et fournir un identifiant.",
+    "es": "Un tutor debe firmar y dar un identificador."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "The quotation shows its status; after acceptance of the plan \"Plan accepted\" appears and the card shows who accepted and the date.",
+  "ar": "يظهر حال عرض السعر؛ وبعد قبول الخطة تظهر \"تمت الموافقة على الخطة\" وتعرض البطاقة من وافق والتاريخ.",
+  "fr": "Le devis affiche son statut ; après acceptation, « Plan accepté » apparaît et la fiche indique qui a accepté et la date.",
+  "es": "El presupuesto muestra su estado; tras aceptar el plan aparece «Plan aceptado» y la tarjeta indica quién aceptó y la fecha."
+ },
+ "undo": [
+  {
+   "en": "A quotation can be withdrawn while it is still issued. To reverse a consent use the consent guide's withdraw step; the plan can be closed with {plans.cancel}.",
+   "ar": "يمكن سحب عرض السعر ما دام صادرًا. للتراجع عن موافقة استخدم خطوة السحب في دليل الموافقات؛ ويمكن إغلاق الخطة بـ {plans.cancel}.",
+   "fr": "Un devis peut être retiré tant qu'il est émis. Pour annuler un consentement, utilisez l'étape de retrait du guide du consentement ; le plan peut être fermé avec {plans.cancel}.",
+   "es": "Un presupuesto puede retirarse mientras está emitido. Para revertir un consentimiento use el paso de retirada de la guía; el plan puede cerrarse con {plans.cancel}."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "consent.noneApproved",
+   "reason": {
+    "en": "No approved consent template.",
+    "ar": "لا يوجد نموذج موافقة معتمد.",
+    "fr": "Aucun modèle de consentement approuvé.",
+    "es": "No hay plantilla de consentimiento aprobada."
+   },
+   "next": {
+    "en": "Ask your practice administrator to check your access.",
+    "ar": "اطلب من مدير العيادة مراجعة صلاحياتك.",
+    "fr": "Demandez à l'administrateur du cabinet de vérifier vos accès.",
+    "es": "Pida al administrador de la clínica que revise sus accesos."
+   }
+  },
+  {
+   "seeKey": "err.VERSION_CONFLICT",
+   "reason": {
+    "en": "The plan or quotation changed.",
+    "ar": "تغيّرت الخطة أو عرض السعر.",
+    "fr": "Le plan ou le devis a changé.",
+    "es": "El plan o el presupuesto cambió."
+   },
+   "next": {
+    "en": "Someone else changed this record. Reload the page and try again; nothing was lost.",
+    "ar": "شخص آخر عدّل هذا السجل. أعد تحميل الصفحة وجرّب تاني؛ لم يضع شيء.",
+    "fr": "Quelqu'un d'autre a modifié cet enregistrement. Rechargez la page puis réessayez ; rien n'est perdu.",
+    "es": "Otra persona modificó este registro. Recargue la página y vuelva a intentarlo; no se perdió nada."
+   }
+  }
+ ],
+ "related": [
+  "d-consent",
+  "d-plan-build",
+  "d-billing-balance"
+ ]
+}

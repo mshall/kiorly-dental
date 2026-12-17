@@ -1,0 +1,228 @@
+{
+ "taskId": "d-files",
+ "module": "records",
+ "riskTier": "CLINICAL_RECORD_WRITE",
+ "personas": [
+  "dentist",
+  "hygienist",
+  "assistant",
+  "coordinator"
+ ],
+ "basePerm": "dental.chart",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/views/patients.js",
+  "apps/dental-web/public/js/views/records.js"
+ ],
+ "title": {
+  "en": "Attach photos, X-ray images and documents to a patient",
+  "ar": "إرفاق صور وأشعة ومستندات بملف المريض",
+  "fr": "Joindre photos, radiographies et documents à un patient",
+  "es": "Adjuntar fotos, radiografías y documentos a un paciente"
+ },
+ "who": {
+  "en": "Clinicians and assistants who may chart; front desk can also upload.",
+  "ar": "الأطباء والمساعدون المصرّح لهم بالتسجيل؛ ويستطيع الاستقبال الرفع أيضًا.",
+  "fr": "Cliniciens et assistants autorisés à saisir ; l'accueil peut aussi téléverser.",
+  "es": "Clínicos y asistentes con permiso de registro; recepción también puede subir."
+ },
+ "result": {
+  "en": "The file is stored on the patient's record with its kind, teeth and a checksum.",
+  "ar": "يُحفظ الملف في سجل المريض مع نوعه والأسنان المرتبطة به وبصمته.",
+  "fr": "Le fichier est conservé au dossier avec son type, ses dents et une empreinte.",
+  "es": "El archivo queda en el expediente con su tipo, dientes y una huella de verificación."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.files"
+  ],
+  "shortcut": "#/patients/<patient ref>/files",
+  "mobile": {
+   "en": "Works on a phone: the file picker can take a photo or choose one from the gallery.",
+   "ar": "يعمل على الموبايل: يمكن لمنتقي الملفات التقاط صورة أو اختيارها من المعرض.",
+   "fr": "Fonctionne sur téléphone : le sélecteur peut prendre une photo ou choisir dans la galerie.",
+   "es": "Funciona en el teléfono: el selector puede tomar una foto o elegir de la galería."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Files must be JPEG, PNG, WebP, PDF, DICOM or STL and no larger than 6 MB.",
+   "ar": "الملفات المقبولة JPEG وPNG وWebP وPDF وDICOM وSTL بحد أقصى 6 ميجابايت.",
+   "fr": "Formats JPEG, PNG, WebP, PDF, DICOM ou STL, 6 Mo maximum.",
+   "es": "Formatos JPEG, PNG, WebP, PDF, DICOM o STL, máximo 6 MB."
+  },
+  {
+   "en": "Use synthetic or real patient files only inside the practice account where the patient is registered.",
+   "ar": "لا ترفع ملفات المرضى إلا داخل حساب العيادة المسجل فيه المريض.",
+   "fr": "Ne téléversez les fichiers d'un patient que dans le compte du cabinet où il est enregistré.",
+   "es": "Suba los archivos del paciente solo en la cuenta de la clínica donde está registrado."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "tab.files"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "files.upload",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "select",
+   "k": "files.file",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "select",
+   "k": "files.kind",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "enter",
+   "k": "files.teeth",
+   "n": {
+    "en": "Optional: FDI numbers separated by commas, for example 16, 17.",
+    "ar": "اختياري: أرقام FDI مفصولة بفواصل مثل 16, 17.",
+    "fr": "Facultatif : numéros FDI séparés par des virgules, par exemple 16, 17.",
+    "es": "Opcional: números FDI separados por comas, por ejemplo 16, 17."
+   },
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "enter",
+   "k": "note",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "click",
+   "k": "files.upload",
+   "n": {
+    "en": "Use the button inside the dialog.",
+    "ar": "استخدم الزر داخل نافذة الرفع.",
+    "fr": "Utilisez le bouton de la fenêtre.",
+    "es": "Use el botón dentro del cuadro de diálogo."
+   },
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s8",
+   "a": "click",
+   "k": "imaging.request",
+   "n": {
+    "en": "Optional, only when imaging requests are switched on for your practice. Give a reason; every image needs one.",
+    "ar": "اختياري، فقط عندما تكون طلبات الأشعة مفعّلة لعيادتك. اكتب السبب؛ كل صورة تحتاج سببًا.",
+    "fr": "Facultatif, seulement si les demandes d'imagerie sont activées pour votre cabinet. Indiquez un motif ; chaque image en exige un.",
+    "es": "Opcional, solo si las solicitudes de imagen están activadas en su clínica. Indique un motivo; cada imagen lo necesita."
+   },
+   "w": [
+    "perm:dental.imaging.request",
+    "flag:dental.imaging"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Imaging switched off",
+    "ar": "الأشعة غير مفعّلة",
+    "fr": "Imagerie désactivée",
+    "es": "Imagen desactivada"
+   },
+   "when": "!flag:dental.imaging",
+   "text": {
+    "en": "The {imaging.request} button is disabled and a notice explains that requests are off. Uploading files still works.",
+    "ar": "زر {imaging.request} معطّل وتظهر رسالة توضح أن الطلبات متوقفة. رفع الملفات يعمل كالمعتاد.",
+    "fr": "Le bouton {imaging.request} est désactivé et un avis l'explique. Le téléversement reste possible.",
+    "es": "El botón {imaging.request} está desactivado y un aviso lo explica. Subir archivos sigue funcionando."
+   }
+  },
+  {
+   "label": {
+    "en": "Read-only",
+    "ar": "للقراءة فقط",
+    "fr": "Lecture seule",
+    "es": "Solo lectura"
+   },
+   "when": "!perm:dental.chart",
+   "text": {
+    "en": "You can open and view files but the upload button is hidden.",
+    "ar": "تقدر تفتح الملفات وتشاهدها لكن زر الرفع مخفي.",
+    "fr": "Vous pouvez ouvrir et consulter les fichiers mais le bouton de téléversement est masqué.",
+    "es": "Puede abrir y ver los archivos, pero el botón de subida está oculto."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "The file appears in the table with its kind, teeth and date. Select its name to preview it and see the checksum and size.",
+  "ar": "يظهر الملف في الجدول بنوعه وأسنانه وتاريخه. اضغط على اسمه لمعاينته ورؤية البصمة والحجم.",
+  "fr": "Le fichier apparaît dans le tableau avec son type, ses dents et sa date. Sélectionnez son nom pour l'afficher avec empreinte et taille.",
+  "es": "El archivo aparece en la tabla con su tipo, dientes y fecha. Seleccione su nombre para verlo con huella y tamaño."
+ },
+ "undo": [
+  {
+   "en": "There is no delete control for files on this screen. If the wrong file was uploaded, upload the correct one with a clear note and tell your practice administrator.",
+   "ar": "لا يوجد زر حذف للملفات في هذه الشاشة. إذا رُفع ملف خاطئ فارفع الصحيح مع ملاحظة واضحة وأبلغ مدير العيادة.",
+   "fr": "Cet écran n'offre pas de suppression de fichier. Si un mauvais fichier a été téléversé, ajoutez le bon avec une note claire et prévenez l'administrateur.",
+   "es": "Esta pantalla no tiene control para eliminar archivos. Si se subió uno equivocado, suba el correcto con una nota clara e informe al administrador."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "err.ATTACHMENT_TOO_LARGE",
+   "reason": {
+    "en": "The file is over the size limit.",
+    "ar": "الملف أكبر من الحد المسموح.",
+    "fr": "Le fichier dépasse la taille maximale.",
+    "es": "El archivo supera el tamaño máximo."
+   },
+   "next": {
+    "en": "Export a smaller copy (for example reduce image size) and upload again.",
+    "ar": "صدّر نسخة أصغر (مثل تصغير حجم الصورة) وارفعها مرة أخرى.",
+    "fr": "Exportez une copie plus petite (par exemple image réduite) puis téléversez de nouveau.",
+    "es": "Exporte una copia más pequeña (por ejemplo, imagen reducida) y suba de nuevo."
+   }
+  },
+  {
+   "seeKey": "err.ATTACHMENT_INVALID",
+   "reason": {
+    "en": "The file content is not one of the accepted types, whatever its name says.",
+    "ar": "محتوى الملف ليس من الأنواع المقبولة مهما كان اسمه.",
+    "fr": "Le contenu du fichier n'est pas d'un type accepté, quel que soit son nom.",
+    "es": "El contenido no es de un tipo aceptado, sea cual sea su nombre."
+   },
+   "next": {
+    "en": "Save it as JPEG, PNG, WebP or PDF and try again.",
+    "ar": "احفظه بصيغة JPEG أو PNG أو WebP أو PDF وجرّب مجددًا.",
+    "fr": "Enregistrez-le en JPEG, PNG, WebP ou PDF puis réessayez.",
+    "es": "Guárdelo como JPEG, PNG, WebP o PDF e inténtelo de nuevo."
+   }
+  }
+ ],
+ "related": [
+  "d-notes",
+  "d-chart-record"
+ ]
+}

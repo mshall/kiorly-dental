@@ -1,0 +1,218 @@
+{
+ "taskId": "d-billing-balance",
+ "module": "billing",
+ "riskTier": "FINANCIAL",
+ "personas": [
+  "billing",
+  "coordinator"
+ ],
+ "basePerm": "dental.billing.view",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/main.js",
+  "apps/dental-web/public/js/views/patients.js",
+  "apps/dental-web/public/js/views/billing.js"
+ ],
+ "title": {
+  "en": "Invoice a plan, take payments in parts and read the balance",
+  "ar": "إصدار فاتورة لخطة وتحصيل دفعات على أجزاء وقراءة الرصيد",
+  "fr": "Facturer un plan, encaisser en plusieurs versements et lire le solde",
+  "es": "Facturar un plan, cobrar en pagos parciales y leer el saldo"
+ },
+ "who": {
+  "en": "Billing staff with billing-management permission; others with billing-view permission can read.",
+  "ar": "موظف الفواتير صاحب صلاحية إدارة الفواتير؛ ومن لديه صلاحية العرض يقرأ فقط.",
+  "fr": "Personnel de facturation autorisé à gérer ; les autres peuvent consulter avec l'autorisation de lecture.",
+  "es": "Personal de facturación con permiso de gestión; quienes tienen permiso de lectura solo consultan."
+ },
+ "result": {
+  "en": "An issued invoice, each payment recorded as its own line, and a balance equal to issued invoices minus payments.",
+  "ar": "فاتورة صادرة وكل دفعة تُسجَّل في سطر مستقل ورصيد يساوي الفواتير الصادرة ناقص المدفوعات.",
+  "fr": "Une facture émise, chaque paiement enregistré sur sa ligne, et un solde égal aux factures émises moins les paiements.",
+  "es": "Una factura emitida, cada pago en su propia línea y un saldo igual a facturas emitidas menos pagos."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.billing"
+  ],
+  "shortcut": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "A plan that is accepted, in progress or completed, with prices in your fee schedule.",
+   "ar": "خطة مقبولة أو جارية أو مكتملة بأسعار موجودة في قائمة أسعار العيادة.",
+   "fr": "Un plan accepté, en cours ou terminé, avec des prix au barème.",
+   "es": "Un plan aceptado, en curso o completado con precios en la tarifa."
+  },
+  {
+   "en": "This is the clinic's own payment record. Kiorly Dental does not report to any tax authority.",
+   "ar": "هذا سجل الدفع الخاص بالعيادة. كيورلي دنتال لا يرسل بيانات لأي جهة ضريبية.",
+   "fr": "Ceci est le registre de paiement du cabinet. Kiorly Dental ne déclare rien à une autorité fiscale.",
+   "es": "Este es el registro de pagos de la clínica. Kiorly Dental no informa a ninguna autoridad fiscal."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "tab.billing",
+   "w": [
+    "perm:dental.billing.view"
+   ]
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "billing.fromPlan",
+   "n": {
+    "en": "Choose the {plans.plan}, tick the items to invoice and select {billing.createInvoice}. Items without a price cannot be invoiced.",
+    "ar": "اختر {plans.plan} وعلّم البنود المراد فوترتها ثم اضغط {billing.createInvoice}. البنود بلا سعر لا تُفوتَر.",
+    "fr": "Choisissez {plans.plan}, cochez les éléments à facturer puis {billing.createInvoice}. Les éléments sans prix ne peuvent pas être facturés.",
+    "es": "Elija {plans.plan}, marque los elementos a facturar y seleccione {billing.createInvoice}. Los elementos sin precio no se facturan."
+   },
+   "w": [
+    "perm:dental.billing.manage"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "billing.issue",
+   "w": [
+    "perm:dental.billing.manage",
+    "state:invoice=DRAFT"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "click",
+   "k": "billing.takePayment",
+   "n": {
+    "en": "Enter {billing.amount} (it starts with the full balance: change it for a part payment), choose {billing.method} and, if you have one, {billing.reference}.",
+    "ar": "اكتب {billing.amount} (يبدأ بالرصيد كاملًا: غيّره لدفعة جزئية) واختر {billing.method} و{billing.reference} إن وجد.",
+    "fr": "Saisissez {billing.amount} (il propose tout le solde : modifiez-le pour un paiement partiel), choisissez {billing.method} et, si vous en avez un, {billing.reference}.",
+    "es": "Indique {billing.amount} (propone todo el saldo: cámbielo para un pago parcial), elija {billing.method} y, si lo tiene, {billing.reference}."
+   },
+   "w": [
+    "perm:dental.billing.manage",
+    "state:invoice=ISSUED"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "read",
+   "k": "billing.balance",
+   "n": {
+    "en": "Open the invoice number to see total, paid and balance, and every receipt line. The patient's {overview.balance} is on the overview tab.",
+    "ar": "افتح رقم الفاتورة لترى الإجمالي والمدفوع والرصيد وكل سطر إيصال. رصيد المريض {overview.balance} في تبويب النظرة العامة.",
+    "fr": "Ouvrez le numéro de facture pour voir total, payé, solde et chaque reçu. Le {overview.balance} du patient figure dans l'onglet de vue d'ensemble.",
+    "es": "Abra el número de factura para ver total, pagado, saldo y cada recibo. El {overview.balance} del paciente está en la pestaña de resumen."
+   }
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "billing.exportCsv",
+   "n": {
+    "en": "Optional: a CSV for your accountant.",
+    "ar": "اختياري: ملف CSV للمحاسب.",
+    "fr": "Facultatif : un CSV pour votre comptable.",
+    "es": "Opcional: un CSV para su contable."
+   },
+   "w": [
+    "perm:dental.billing.view"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Instalments",
+    "ar": "التقسيط",
+    "fr": "Échelonnement",
+    "es": "Pagos a plazos"
+   },
+   "when": "any",
+   "text": {
+    "en": "There is no instalment-schedule screen in the web app today. Record each payment as it is received with {billing.takePayment}; the balance falls with each one.",
+    "ar": "لا توجد شاشة جدول أقساط في تطبيق الويب حاليًا. سجّل كل دفعة عند استلامها بـ {billing.takePayment}؛ ينخفض الرصيد مع كل دفعة.",
+    "fr": "L'application web n'a pas d'écran d'échéancier pour l'instant. Enregistrez chaque paiement reçu avec {billing.takePayment} ; le solde diminue à chaque fois.",
+    "es": "Hoy la aplicación web no tiene pantalla de calendario de pagos. Registre cada pago recibido con {billing.takePayment}; el saldo baja con cada uno."
+   }
+  },
+  {
+   "label": {
+    "en": "View only",
+    "ar": "عرض فقط",
+    "fr": "Lecture seule",
+    "es": "Solo lectura"
+   },
+   "when": "!perm:dental.billing.manage",
+   "text": {
+    "en": "You can read invoices and balances. {billing.fromPlan} and {billing.takePayment} are not shown.",
+    "ar": "تقدر تقرأ الفواتير والأرصدة. {billing.fromPlan} و{billing.takePayment} لا يظهران.",
+    "fr": "Vous pouvez consulter factures et soldes. {billing.fromPlan} et {billing.takePayment} ne sont pas affichés.",
+    "es": "Puede leer facturas y saldos. No se muestran {billing.fromPlan} ni {billing.takePayment}."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "\"Saved\" appears; the invoice shows the new paid amount and a smaller balance, with the payment listed in the receipts table. A fully paid invoice shows the paid status.",
+  "ar": "تظهر \"تم الحفظ\"؛ تعرض الفاتورة المبلغ المدفوع الجديد ورصيدًا أقل مع إدراج الدفعة في جدول الإيصالات. الفاتورة المسددة بالكامل تظهر بحالة مدفوعة.",
+  "fr": "« Enregistré » apparaît ; la facture montre le nouveau montant payé et un solde réduit, avec le paiement dans le tableau des reçus. Une facture soldée affiche le statut payé.",
+  "es": "Aparece «Guardado»; la factura muestra el nuevo importe pagado y un saldo menor, con el pago en la tabla de recibos. Una factura saldada muestra estado pagado."
+ },
+ "undo": [
+  {
+   "en": "A payment recorded by mistake is reversed with {billing.refund} (it needs a payment first); the refund shows as its own line. An invoice with no payments can be voided with {billing.void}; it stays on file.",
+   "ar": "الدفعة المسجلة بالخطأ تُعكس بـ {billing.refund} (يلزم وجود دفعة أولًا) ويظهر الاسترداد في سطر مستقل. الفاتورة التي لا دفعات عليها يمكن إلغاؤها بـ {billing.void} وتبقى في السجل.",
+   "fr": "Un paiement saisi par erreur s'annule avec {billing.refund} (il faut un paiement) ; le remboursement apparaît sur sa propre ligne. Une facture sans paiement peut être annulée avec {billing.void} ; elle reste au dossier.",
+   "es": "Un pago registrado por error se revierte con {billing.refund} (requiere un pago); el reembolso aparece en su propia línea. Una factura sin pagos puede anularse con {billing.void}; permanece archivada."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "billing.noPlan",
+   "reason": {
+    "en": "No accepted plan to invoice.",
+    "ar": "لا توجد خطة مقبولة للفوترة.",
+    "fr": "Aucun plan accepté à facturer.",
+    "es": "No hay plan aceptado para facturar."
+   },
+   "next": {
+    "en": "Present and accept the plan first (see the plan guides).",
+    "ar": "قدّم الخطة واقبلها أولًا (راجع أدلة الخطط).",
+    "fr": "Présentez et faites accepter le plan d'abord (voir les guides de plans).",
+    "es": "Presente y acepte el plan primero (vea las guías de planes)."
+   }
+  },
+  {
+   "seeKey": "err.VERSION_CONFLICT",
+   "reason": {
+    "en": "Another person changed the invoice, for example recorded a payment.",
+    "ar": "شخص آخر عدّل الفاتورة، مثل تسجيل دفعة.",
+    "fr": "Quelqu'un a modifié la facture, par ex. enregistré un paiement.",
+    "es": "Otra persona modificó la factura, p. ej. registró un pago."
+   },
+   "next": {
+    "en": "Reload and check the receipts before recording again: this avoids a double payment line.",
+    "ar": "أعد التحميل وراجع الإيصالات قبل التسجيل مرة أخرى: هذا يمنع تكرار سطر الدفع.",
+    "fr": "Rechargez et vérifiez les reçus avant de ressaisir : cela évite un paiement en double.",
+    "es": "Recargue y revise los recibos antes de registrar de nuevo: evita un pago duplicado."
+   }
+  }
+ ],
+ "related": [
+  "d-billing-online",
+  "d-plan-accept"
+ ]
+}

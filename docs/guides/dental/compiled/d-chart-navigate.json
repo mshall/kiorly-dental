@@ -1,0 +1,256 @@
+{
+ "guideId": "d-chart-navigate",
+ "product": "dental",
+ "module": "chart",
+ "personas": [
+  "dentist",
+  "hygienist",
+  "assistant"
+ ],
+ "riskTier": "CLINICAL_RECORD_READ",
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.chart"
+  ],
+  "shortcut": "#/patients/<patient ref>/chart",
+  "mobile": {
+   "en": "The chart works on phone and tablet browsers: tap a tooth, then a surface. The table of findings below the chart is the easiest way to read on a small screen.",
+   "ar": "المخطط يعمل على متصفح الموبايل والتابلت: المس السن ثم السطح. جدول النتائج أسفل المخطط هو أسهل طريقة للقراءة على الشاشة الصغيرة.",
+   "fr": "Le schéma fonctionne sur téléphone et tablette : touchez une dent puis une face. Le tableau des constatations sous le schéma est le plus simple à lire sur petit écran.",
+   "es": "El odontograma funciona en teléfono y tableta: toque un diente y luego una superficie. La tabla de hallazgos bajo el gráfico es lo más cómodo en pantallas pequeñas."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.patients",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Patients"
+    ],
+    "ar": [
+     "المرضى"
+    ],
+    "fr": [
+     "Patients"
+    ],
+    "es": [
+     "Pacientes"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "enter",
+   "labelKey": "search",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Search"
+    ],
+    "ar": [
+     "بحث"
+    ],
+    "fr": [
+     "Rechercher"
+    ],
+    "es": [
+     "Buscar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "click",
+   "labelKey": "tab.chart",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Chart"
+    ],
+    "ar": [
+     "الأسنان"
+    ],
+    "fr": [
+     "Schéma"
+    ],
+    "es": [
+     "Odontograma"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "select",
+   "labelKey": "chart.numbering",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Tooth numbering"
+    ],
+    "ar": [
+     "ترقيم الأسنان"
+    ],
+    "fr": [
+     "Numérotation des dents"
+    ],
+    "es": [
+     "Numeración dental"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "text",
+   "labelKey": null,
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": "Select a tooth on the chart. Its recorded findings appear in the panel beside the chart.",
+    "ar": "اضغط على سن في المخطط. تظهر النتائج المسجلة له في اللوحة بجانب المخطط.",
+    "fr": "Sélectionnez une dent sur le schéma. Ses constatations enregistrées s'affichent dans le panneau à côté.",
+    "es": "Seleccione un diente en el gráfico. Sus hallazgos registrados aparecen en el panel lateral."
+   },
+   "labelState": {
+    "fr": "AUTHORED",
+    "es": "AUTHORED"
+   }
+  },
+  {
+   "id": "s6",
+   "action": "read",
+   "labelKey": "chart.surfaces",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Surfaces"
+    ],
+    "ar": [
+     "الأسطح"
+    ],
+    "fr": [
+     "Faces"
+    ],
+    "es": [
+     "Caras"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "read",
+   "labelKey": "chart.legend",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Legend"
+    ],
+    "ar": [
+     "الدليل"
+    ],
+    "fr": [
+     "Légende"
+    ],
+    "es": [
+     "Leyenda"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "read",
+   "labelKey": "chart.asText",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Findings as a table"
+    ],
+    "ar": [
+     "النتائج في جدول"
+    ],
+    "fr": [
+     "Constatations sous forme de tableau"
+    ],
+    "es": [
+     "Hallazgos en forma de tabla"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

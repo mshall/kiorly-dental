@@ -1,0 +1,247 @@
+{
+ "taskId": "d-lab-order",
+ "module": "lab",
+ "riskTier": "OPERATIONAL",
+ "personas": [
+  "assistant",
+  "dentist"
+ ],
+ "basePerm": "dental.lab.manage",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "constraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+ "sources": [
+  "apps/dental-web/public/js/main.js",
+  "apps/dental-web/public/js/views/lab.js"
+ ],
+ "title": {
+  "en": "Order and track laboratory work (crowns, bridges, dentures, aligners)",
+  "ar": "طلب ومتابعة أعمال المعمل (التيجان والجسور والأطقم والتقويم الشفاف)",
+  "fr": "Commander et suivre un travail de laboratoire (couronnes, bridges, prothèses, aligneurs)",
+  "es": "Pedir y seguir trabajos de laboratorio (coronas, puentes, prótesis, alineadores)"
+ },
+ "who": {
+  "en": "Assistant or clinician with lab permission.",
+  "ar": "المساعد أو الطبيب صاحب صلاحية المعمل.",
+  "fr": "Assistant(e) ou clinicien autorisé au laboratoire.",
+  "es": "Asistente o clínico con permiso de laboratorio."
+ },
+ "result": {
+  "en": "A work order that you can follow from draft to sent, in production, shipped, received and fitted, with overdue and remake counts.",
+  "ar": "طلب عمل تتابعه من المسودة إلى الإرسال والتصنيع والشحن والاستلام والتركيب مع عدّاد التأخير وإعادة التصنيع.",
+  "fr": "Un bon de travail suivi du brouillon à l'envoi, la fabrication, l'expédition, la réception et la pose, avec retards et refabrications.",
+  "es": "Una orden que se sigue de borrador a envío, producción, envío, recepción y colocación, con retrasos y rehacer."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.lab"
+  ],
+  "shortcut": "#/lab",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "ar": "لأعمال معمل الأسنان فقط. الخزعات والباثولوجي تذهب لمعمل باثولوجي وليس من هذه الشاشة.",
+   "fr": "Uniquement le travail de laboratoire dentaire. Les biopsies vont à un laboratoire de pathologie, jamais par cet écran.",
+   "es": "Solo trabajo de laboratorio dental. Las biopsias van a un laboratorio de patología, nunca por esta pantalla."
+  },
+  {
+   "en": "A physical impression must be disinfected before it leaves the clinic.",
+   "ar": "يجب تطهير الطبعة الفيزيائية قبل خروجها من العيادة.",
+   "fr": "Une empreinte physique doit être désinfectée avant de quitter le cabinet.",
+   "es": "Una impresión física debe desinfectarse antes de salir de la clínica."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.lab"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "lab.new",
+   "w": [
+    "perm:dental.lab.manage"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "select",
+   "k": "patient",
+   "w": [
+    "perm:dental.lab.manage"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "select",
+   "k": "lab.type",
+   "w": [
+    "perm:dental.lab.manage"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "enter",
+   "k": "files.teeth",
+   "n": {
+    "en": "FDI numbers separated by commas.",
+    "ar": "أرقام FDI مفصولة بفواصل.",
+    "fr": "Numéros FDI séparés par des virgules.",
+    "es": "Números FDI separados por comas."
+   },
+   "w": [
+    "perm:dental.lab.manage"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "select",
+   "k": "lab.material",
+   "w": [
+    "perm:dental.lab.manage"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "enter",
+   "k": "lab.shade",
+   "n": {
+    "en": "Needed for tooth-coloured work, for example A2.",
+    "ar": "مطلوب للأعمال بلون السن مثل A2.",
+    "fr": "Nécessaire pour les travaux de la couleur de la dent, par ex. A2.",
+    "es": "Necesario para trabajos del color del diente, p. ej. A2."
+   },
+   "w": [
+    "perm:dental.lab.manage"
+   ]
+  },
+  {
+   "id": "s8",
+   "a": "select",
+   "k": "lab.vendorKind",
+   "n": {
+    "en": "{lab.external} or {lab.inHouse}, then the lab.",
+    "ar": "{lab.external} أو {lab.inHouse} ثم المعمل.",
+    "fr": "{lab.external} ou {lab.inHouse}, puis le laboratoire.",
+    "es": "{lab.external} o {lab.inHouse}, y luego el laboratorio."
+   },
+   "w": [
+    "perm:dental.lab.manage"
+   ]
+  },
+  {
+   "id": "s9",
+   "a": "select",
+   "k": "lab.impression",
+   "n": {
+    "en": "{lab.physical} or {lab.scan}. For a scan, enter {lab.fileRef}.",
+    "ar": "{lab.physical} أو {lab.scan}. للمسح اكتب {lab.fileRef}.",
+    "fr": "{lab.physical} ou {lab.scan}. Pour un scan, saisissez {lab.fileRef}.",
+    "es": "{lab.physical} o {lab.scan}. Para un escaneo indique {lab.fileRef}."
+   },
+   "w": [
+    "perm:dental.lab.manage"
+   ]
+  },
+  {
+   "id": "s10",
+   "a": "click",
+   "k": "lab.disinfect",
+   "n": {
+    "en": "For a physical impression: enter the disinfectant used.",
+    "ar": "للطبعة الفيزيائية: اكتب المطهّر المستخدم.",
+    "fr": "Pour une empreinte physique : indiquez le désinfectant utilisé.",
+    "es": "Para una impresión física: indique el desinfectante usado."
+   },
+   "w": [
+    "perm:dental.lab.manage",
+    "state:order=DRAFT"
+   ]
+  },
+  {
+   "id": "s11",
+   "a": "click",
+   "k": "lab.ev.send",
+   "w": [
+    "perm:dental.lab.manage",
+    "state:order=DRAFT"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Following the order",
+    "ar": "متابعة الطلب",
+    "fr": "Suivi",
+    "es": "Seguimiento"
+   },
+   "when": "perm:dental.lab.manage",
+   "text": {
+    "en": "On the same row use the next button: {lab.ev.vendor_accept} or {lab.ev.vendor_reject}, then {lab.ev.start_production}, {lab.ev.ship}, {lab.ev.receive}, then {lab.ev.try_in} or {lab.ev.complete}.",
+    "ar": "في نفس الصف استخدم الزر التالي: {lab.ev.vendor_accept} أو {lab.ev.vendor_reject} ثم {lab.ev.start_production} و{lab.ev.ship} و{lab.ev.receive} ثم {lab.ev.try_in} أو {lab.ev.complete}.",
+    "fr": "Sur la même ligne, utilisez le bouton suivant : {lab.ev.vendor_accept} ou {lab.ev.vendor_reject}, puis {lab.ev.start_production}, {lab.ev.ship}, {lab.ev.receive}, puis {lab.ev.try_in} ou {lab.ev.complete}.",
+    "es": "En la misma fila use el botón siguiente: {lab.ev.vendor_accept} o {lab.ev.vendor_reject}, luego {lab.ev.start_production}, {lab.ev.ship}, {lab.ev.receive}, y después {lab.ev.try_in} o {lab.ev.complete}."
+   }
+  },
+  {
+   "label": {
+    "en": "No lab permission",
+    "ar": "بدون صلاحية المعمل",
+    "fr": "Sans autorisation laboratoire",
+    "es": "Sin permiso de laboratorio"
+   },
+   "when": "!perm:dental.lab.manage",
+   "text": {
+    "en": "The Lab work item is not in your menu.",
+    "ar": "عنصر أعمال المعمل غير موجود في قائمتك.",
+    "fr": "L'entrée Travaux de laboratoire n'est pas dans votre menu.",
+    "es": "El elemento de trabajos de laboratorio no está en su menú."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "\"Saved\" appears and the order is listed with a status badge; the overdue badge appears when the due date has passed.",
+  "ar": "تظهر \"تم الحفظ\" ويظهر الطلب في القائمة بشارة حالة؛ وتظهر شارة متأخر عند تجاوز تاريخ التسليم.",
+  "fr": "« Enregistré » apparaît et la commande est listée avec un badge d'état ; le badge de retard apparaît quand l'échéance est dépassée.",
+  "es": "Aparece «Guardado» y la orden figura con su insignia de estado; la de retraso aparece al pasar la fecha de entrega."
+ },
+ "undo": [
+  {
+   "en": "If the lab result is not right, select {lab.ev.request_remake} and give the reason: the remake count goes up. {lab.ev.adjust} is for small changes at try-in.",
+   "ar": "إذا لم تكن نتيجة المعمل مناسبة اختر {lab.ev.request_remake} واكتب السبب: يزيد عدّاد إعادة التصنيع. {lab.ev.adjust} للتعديلات الصغيرة عند التجربة.",
+   "fr": "Si le résultat n'est pas bon, sélectionnez {lab.ev.request_remake} avec le motif : le compteur de refabrication augmente. {lab.ev.adjust} sert aux petites retouches à l'essayage.",
+   "es": "Si el resultado no es correcto, seleccione {lab.ev.request_remake} con el motivo: sube el contador de rehacer. {lab.ev.adjust} es para pequeños ajustes en la prueba."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "err.DISINFECTION_REQUIRED",
+   "reason": {
+    "en": "A physical impression has no disinfection record.",
+    "ar": "الطبعة الفيزيائية بلا تسجيل تطهير.",
+    "fr": "L'empreinte physique n'a pas d'enregistrement de désinfection.",
+    "es": "La impresión física no tiene registro de desinfección."
+   },
+   "next": {
+    "en": "Record the disinfection, then send again.",
+    "ar": "سجّل التطهير ثم أرسل مرة أخرى.",
+    "fr": "Enregistrez la désinfection puis renvoyez.",
+    "es": "Registre la desinfección y envíe de nuevo."
+   }
+  }
+ ],
+ "related": [
+  "d-plan-progress",
+  "d-chair-schedule"
+ ]
+}

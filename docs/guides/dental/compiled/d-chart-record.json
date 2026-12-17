@@ -1,0 +1,303 @@
+{
+ "guideId": "d-chart-record",
+ "product": "dental",
+ "module": "chart",
+ "personas": [
+  "dentist",
+  "hygienist"
+ ],
+ "riskTier": "CLINICAL_RECORD_WRITE",
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.chart"
+  ],
+  "shortcut": "#/patients/<patient ref>/chart",
+  "mobile": {
+   "en": "Works in a tablet browser at the chair. Use a desktop for long sessions.",
+   "ar": "يعمل على متصفح التابلت عند الكرسي. استخدم الكمبيوتر للجلسات الطويلة.",
+   "fr": "Fonctionne dans un navigateur de tablette au fauteuil. Préférez un ordinateur pour les longues saisies.",
+   "es": "Funciona en el navegador de una tableta junto al sillón. Use un ordenador para sesiones largas."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "tab.chart",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Chart"
+    ],
+    "ar": [
+     "الأسنان"
+    ],
+    "fr": [
+     "Schéma"
+    ],
+    "es": [
+     "Odontograma"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "chart.start",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart",
+    "state:exam=NONE"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Start examination"
+    ],
+    "ar": [
+     "بدء فحص"
+    ],
+    "fr": [
+     "Commencer l'examen"
+    ],
+    "es": [
+     "Iniciar examen"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "text",
+   "labelKey": null,
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": "Select the tooth on the chart.",
+    "ar": "اضغط على السن في المخطط.",
+    "fr": "Sélectionnez la dent sur le schéma.",
+    "es": "Seleccione el diente en el gráfico."
+   },
+   "labelState": {
+    "fr": "AUTHORED",
+    "es": "AUTHORED"
+   }
+  },
+  {
+   "id": "s4",
+   "action": "select",
+   "labelKey": "chart.condition",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Condition"
+    ],
+    "ar": [
+     "الحالة"
+    ],
+    "fr": [
+     "État"
+    ],
+    "es": [
+     "Afección"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "select",
+   "labelKey": "chart.surfaces",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Surfaces"
+    ],
+    "ar": [
+     "الأسطح"
+    ],
+    "fr": [
+     "Faces"
+    ],
+    "es": [
+     "Caras"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "select",
+   "labelKey": "chart.material",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Material"
+    ],
+    "ar": [
+     "المادة"
+    ],
+    "fr": [
+     "Matériau"
+    ],
+    "es": [
+     "Material"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "enter",
+   "labelKey": "note",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Note"
+    ],
+    "ar": [
+     "ملاحظة"
+    ],
+    "fr": [
+     "Note"
+    ],
+    "es": [
+     "Nota"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "click",
+   "labelKey": "chart.add",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Add finding"
+    ],
+    "ar": [
+     "أضف النتيجة"
+    ],
+    "fr": [
+     "Ajouter la constatation"
+    ],
+    "es": [
+     "Añadir hallazgo"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "action": "click",
+   "labelKey": "chart.sign",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.sign",
+    "state:exam=DRAFT"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Sign"
+    ],
+    "ar": [
+     "توقيع"
+    ],
+    "fr": [
+     "Signer"
+    ],
+    "es": [
+     "Firmar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

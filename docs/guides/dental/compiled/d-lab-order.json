@@ -1,0 +1,377 @@
+{
+ "guideId": "d-lab-order",
+ "product": "dental",
+ "module": "lab",
+ "personas": [
+  "assistant",
+  "dentist"
+ ],
+ "riskTier": "OPERATIONAL",
+ "start": {
+  "breadcrumb": [
+   "nav.lab"
+  ],
+  "shortcut": "#/lab",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.lab",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Lab work"
+    ],
+    "ar": [
+     "أعمال المعمل"
+    ],
+    "fr": [
+     "Travaux de laboratoire"
+    ],
+    "es": [
+     "Trabajos de laboratorio"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "lab.new",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "New lab work order"
+    ],
+    "ar": [
+     "طلب معمل جديد"
+    ],
+    "fr": [
+     "Nouvelle commande de laboratoire"
+    ],
+    "es": [
+     "Nueva orden de laboratorio"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "select",
+   "labelKey": "patient",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Patient"
+    ],
+    "ar": [
+     "المريض"
+    ],
+    "fr": [
+     "Patient"
+    ],
+    "es": [
+     "Paciente"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "select",
+   "labelKey": "lab.type",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Work type"
+    ],
+    "ar": [
+     "نوع العمل"
+    ],
+    "fr": [
+     "Type de travail"
+    ],
+    "es": [
+     "Tipo de trabajo"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "enter",
+   "labelKey": "files.teeth",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Teeth"
+    ],
+    "ar": [
+     "الأسنان"
+    ],
+    "fr": [
+     "Dents"
+    ],
+    "es": [
+     "Dientes"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "select",
+   "labelKey": "lab.material",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Material"
+    ],
+    "ar": [
+     "المادة"
+    ],
+    "fr": [
+     "Matériau"
+    ],
+    "es": [
+     "Material"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "enter",
+   "labelKey": "lab.shade",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Shade"
+    ],
+    "ar": [
+     "اللون"
+    ],
+    "fr": [
+     "Teinte"
+    ],
+    "es": [
+     "Color"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "select",
+   "labelKey": "lab.vendorKind",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Made by"
+    ],
+    "ar": [
+     "المنفّذ"
+    ],
+    "fr": [
+     "Réalisé par"
+    ],
+    "es": [
+     "Realizado por"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "action": "select",
+   "labelKey": "lab.impression",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Impression"
+    ],
+    "ar": [
+     "الطبعة"
+    ],
+    "fr": [
+     "Empreinte"
+    ],
+    "es": [
+     "Impresión"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "action": "click",
+   "labelKey": "lab.disinfect",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage",
+    "state:order=DRAFT"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Record disinfection"
+    ],
+    "ar": [
+     "تسجيل التطهير"
+    ],
+    "fr": [
+     "Enregistrer la désinfection"
+    ],
+    "es": [
+     "Registrar la desinfección"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s11",
+   "action": "click",
+   "labelKey": "lab.ev.send",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.lab.manage",
+    "state:order=DRAFT"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Send"
+    ],
+    "ar": [
+     "إرسال"
+    ],
+    "fr": [
+     "Envoyer"
+    ],
+    "es": [
+     "Enviar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

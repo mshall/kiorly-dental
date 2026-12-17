@@ -1,0 +1,189 @@
+{
+ "guideId": "d-billing-online",
+ "product": "dental",
+ "module": "billing",
+ "personas": [
+  "billing"
+ ],
+ "riskTier": "FINANCIAL",
+ "start": {
+  "breadcrumb": [
+   "nav.billing",
+   "billing.invoices"
+  ],
+  "shortcut": "#/billing/invoices",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.billing",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.billing.view"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Billing"
+    ],
+    "ar": [
+     "الفواتير"
+    ],
+    "fr": [
+     "Billing"
+    ],
+    "es": [
+     "Billing"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "kp.payOnline",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.billing.manage",
+    "flag:dental.kiorly_pay",
+    "state:invoice=ISSUED"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Pay online"
+    ],
+    "ar": [
+     "الدفع الإلكتروني"
+    ],
+    "fr": [
+     "Pay online"
+    ],
+    "es": [
+     "Pay online"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "click",
+   "labelKey": "kp.createLink",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.billing.manage",
+    "flag:dental.kiorly_pay"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Create payment link"
+    ],
+    "ar": [
+     "إنشاء رابط الدفع"
+    ],
+    "fr": [
+     "Créer un lien de paiement"
+    ],
+    "es": [
+     "Crear un enlace de pago"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "read",
+   "labelKey": "kp.link",
+   "labelKeys": null,
+   "when": [
+    "flag:dental.kiorly_pay"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Payment link"
+    ],
+    "ar": [
+     "رابط الدفع"
+    ],
+    "fr": [
+     "Lien de paiement"
+    ],
+    "es": [
+     "Enlace de pago"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "click",
+   "labelKey": "paylink.copy",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.billing.manage",
+    "flag:dental.kiorly_pay"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Copy link"
+    ],
+    "ar": [
+     "نسخ الرابط"
+    ],
+    "fr": [
+     "Copier le lien"
+    ],
+    "es": [
+     "Copiar el enlace"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

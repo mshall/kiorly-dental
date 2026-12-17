@@ -1,0 +1,228 @@
+{
+ "taskId": "d-consent",
+ "module": "consent",
+ "riskTier": "CONSENT",
+ "personas": [
+  "coordinator",
+  "dentist"
+ ],
+ "basePerm": "dental.front_desk",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/views/patients.js",
+  "apps/dental-web/public/js/views/records.js"
+ ],
+ "title": {
+  "en": "Record or withdraw a patient's consent",
+  "ar": "تسجيل موافقة المريض أو سحبها",
+  "fr": "Enregistrer ou retirer le consentement d'un patient",
+  "es": "Registrar o retirar el consentimiento de un paciente"
+ },
+ "who": {
+  "en": "Front desk or clinic coordinator with front-desk permission.",
+  "ar": "منسّق العيادة أو الاستقبال ممن لديهم صلاحية الاستقبال.",
+  "fr": "Accueil ou coordinateur du cabinet ayant l'autorisation d'accueil.",
+  "es": "Recepción o coordinación con permiso de recepción."
+ },
+ "result": {
+  "en": "A consent record shows who agreed, to which approved form version, and when.",
+  "ar": "يسجّل الموافقة: من وافق وعلى أي نسخة معتمدة من النموذج ومتى.",
+  "fr": "Un enregistrement indique qui a consenti, à quelle version approuvée du formulaire et quand.",
+  "es": "Un registro indica quién consintió, a qué versión aprobada del formulario y cuándo."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.consents"
+  ],
+  "shortcut": "#/patients/<patient ref>/consents",
+  "mobile": {
+   "en": "Signing on a tablet works well with the drawn signature.",
+   "ar": "التوقيع على التابلت مناسب مع خيار الرسم على الشاشة.",
+   "fr": "La signature sur tablette se fait bien avec la signature dessinée.",
+   "es": "Firmar en una tableta funciona bien con la firma dibujada."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "ar": "يجب وجود نموذج موافقة معتمد من المراجعة القانونية. إن لم يوجد يتوقف التوقيع.",
+   "fr": "Un formulaire de consentement approuvé par la revue juridique doit exister. Sinon, la signature est bloquée.",
+   "es": "Debe existir un formulario aprobado por revisión legal. Si no, la firma está bloqueada."
+  },
+  {
+   "en": "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier.",
+   "ar": "للمريض الأقل من سن الموافقة يوقّع ولي الأمر وتحتاج معرّف ولي الأمر.",
+   "fr": "Pour un patient sous l'âge de consentement, un tuteur signe et vous avez besoin de son identifiant.",
+   "es": "Para un paciente menor de la edad de consentimiento firma un tutor y necesita su identificador."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "tab.consents"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "consent.sign",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "select",
+   "k": "consent.form",
+   "n": {
+    "en": "Read the form text in {consent.text} with the patient.",
+    "ar": "اقرأ نص النموذج في {consent.text} مع المريض.",
+    "fr": "Lisez le texte du formulaire dans {consent.text} avec le patient.",
+    "es": "Lea el texto del formulario en {consent.text} con el paciente."
+   },
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "select",
+   "k": "consent.signedBy",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "enter",
+   "k": "consent.signerName",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "enter",
+   "k": "consent.guardianRef",
+   "w": [
+    "perm:dental.front_desk",
+    "state:minor=true"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "enter",
+   "k": "consent.witness",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s8",
+   "a": "select",
+   "k": "consent.method",
+   "n": {
+    "en": "{consent.typed} or {consent.drawn}. If drawn, sign in the signature area first.",
+    "ar": "{consent.typed} أو {consent.drawn}. إذا اخترت الرسم فوقّع في مساحة التوقيع أولًا.",
+    "fr": "{consent.typed} ou {consent.drawn}. Si dessinée, signez d'abord dans la zone de signature.",
+    "es": "{consent.typed} o {consent.drawn}. Si es dibujada, firme antes en el área de firma."
+   },
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s9",
+   "a": "click",
+   "k": "consent.signNow",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "No approved form",
+    "ar": "لا يوجد نموذج معتمد",
+    "fr": "Aucun formulaire approuvé",
+    "es": "Sin formulario aprobado"
+   },
+   "when": "state:forms=NONE",
+   "text": {
+    "en": "A notice says no consent form has been approved yet and nothing can be signed. Ask the person who manages your legal templates.",
+    "ar": "تظهر رسالة بأنه لم يُعتمد أي نموذج بعد ولا يمكن التوقيع. اسأل المسؤول عن النماذج القانونية.",
+    "fr": "Un avis indique qu'aucun formulaire n'est approuvé et que rien ne peut être signé. Contactez le responsable des modèles juridiques.",
+    "es": "Un aviso indica que no hay formularios aprobados y no se puede firmar. Consulte a quien gestiona las plantillas legales."
+   }
+  },
+  {
+   "label": {
+    "en": "Withdraw",
+    "ar": "سحب الموافقة",
+    "fr": "Retrait",
+    "es": "Retirada"
+   },
+   "when": "perm:dental.front_desk",
+   "text": {
+    "en": "On a valid consent select {consent.withdraw}, enter a reason and confirm.",
+    "ar": "في الموافقة السارية اضغط {consent.withdraw} واكتب السبب وأكّد.",
+    "fr": "Sur un consentement valide, sélectionnez {consent.withdraw}, saisissez un motif et confirmez.",
+    "es": "En un consentimiento vigente seleccione {consent.withdraw}, indique el motivo y confirme."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "\"Consent recorded\" appears and the consent is listed with a valid status, its form version and who gave it.",
+  "ar": "تظهر رسالة \"تم تسجيل الموافقة\" وتُدرج الموافقة بحالة ساري ونسخة النموذج واسم من قدّمها.",
+  "fr": "« Consentement enregistré » apparaît et le consentement est listé comme valide, avec la version du formulaire et le signataire.",
+  "es": "Aparece «Consentimiento registrado» y el consentimiento figura como vigente, con versión del formulario y firmante."
+ },
+ "undo": [
+  {
+   "en": "To reverse, use {consent.withdraw} with a reason. Work that depends on this consent can no longer start. The original record stays visible as withdrawn.",
+   "ar": "للتراجع استخدم {consent.withdraw} مع ذكر السبب. لن يمكن بدء عمل يعتمد على هذه الموافقة. يبقى السجل الأصلي ظاهرًا بحالة مسحوب.",
+   "fr": "Pour annuler, utilisez {consent.withdraw} avec un motif. Les actes dépendant de ce consentement ne pourront plus démarrer. L'original reste visible comme retiré.",
+   "es": "Para revertir, use {consent.withdraw} con un motivo. El trabajo que dependa de este consentimiento ya no podrá iniciarse. El registro original sigue visible como retirado."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "consent.noneApproved",
+   "reason": {
+    "en": "No approved template exists.",
+    "ar": "لا يوجد نموذج معتمد.",
+    "fr": "Aucun modèle approuvé.",
+    "es": "No hay plantilla aprobada."
+   },
+   "next": {
+    "en": "Ask your practice administrator to check your access.",
+    "ar": "اطلب من مدير العيادة مراجعة صلاحياتك.",
+    "fr": "Demandez à l'administrateur du cabinet de vérifier vos accès.",
+    "es": "Pida al administrador de la clínica que revise sus accesos."
+   }
+  },
+  {
+   "seeKey": "consent.drawFirst",
+   "reason": {
+    "en": "Drawn signature selected but the area is empty.",
+    "ar": "اخترت التوقيع بالرسم لكن المساحة فارغة.",
+    "fr": "Signature dessinée choisie mais zone vide.",
+    "es": "Se eligió firma dibujada pero el área está vacía."
+   },
+   "next": {
+    "en": "Draw the signature or switch to typed name.",
+    "ar": "ارسم التوقيع أو اختر الاسم المكتوب.",
+    "fr": "Dessinez la signature ou passez au nom saisi.",
+    "es": "Dibuje la firma o cambie a nombre escrito."
+   }
+  }
+ ],
+ "related": [
+  "d-plan-accept",
+  "d-plan-progress"
+ ]
+}

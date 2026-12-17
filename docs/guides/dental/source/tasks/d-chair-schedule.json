@@ -1,0 +1,250 @@
+{
+ "taskId": "d-chair-schedule",
+ "module": "schedule",
+ "riskTier": "OPERATIONAL",
+ "personas": [
+  "coordinator",
+  "assistant",
+  "dentist"
+ ],
+ "basePerm": "dental.view",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/views/schedule.js",
+  "apps/dental-web/public/js/views/calendar.js"
+ ],
+ "title": {
+  "en": "Book a chair, move a visit and follow the patient through the day",
+  "ar": "حجز كرسي ونقل زيارة ومتابعة المريض خلال اليوم",
+  "fr": "Réserver un fauteuil, déplacer une visite et suivre le patient dans la journée",
+  "es": "Reservar un sillón, mover una visita y seguir al paciente durante el día"
+ },
+ "who": {
+  "en": "Front desk books and reschedules; front desk, assistant and clinicians move the visit through check-in, seating and completion.",
+  "ar": "الاستقبال يحجز ويعيد الجدولة؛ والاستقبال والمساعد والأطباء ينقلون الزيارة بين الحضور والإجلاس والإنهاء.",
+  "fr": "L'accueil réserve et reprogramme ; accueil, assistants et cliniciens font avancer la visite (arrivée, installation, fin).",
+  "es": "Recepción reserva y reprograma; recepción, asistentes y clínicos avanzan la visita (llegada, sillón, fin)."
+ },
+ "result": {
+  "en": "The visit sits on one chair at a free time, with its state shown (booked, confirmed, checked in, in chair, completed).",
+  "ar": "تظهر الزيارة على كرسي واحد في وقت متاح مع حالتها (محجوزة أو مؤكدة أو حضر أو على الكرسي أو منتهية).",
+  "fr": "La visite occupe un fauteuil à un horaire libre, avec son état (réservée, confirmée, arrivée, au fauteuil, terminée).",
+  "es": "La visita ocupa un sillón en un horario libre, con su estado (reservada, confirmada, llegada, en sillón, completada)."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.schedule"
+  ],
+  "shortcut": "#/schedule",
+  "mobile": {
+   "en": "The schedule is usable on a tablet; on a phone use the day view and the Book button.",
+   "ar": "الجدول مناسب على التابلت؛ وعلى الموبايل استخدم عرض اليوم وزر الحجز.",
+   "fr": "L'agenda est utilisable sur tablette ; sur téléphone, utilisez la vue du jour et le bouton de réservation.",
+   "es": "La agenda es usable en tableta; en teléfono use la vista del día y el botón de reservar."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "At least one active chair exists. An administrator adds chairs in Settings.",
+   "ar": "يوجد كرسي نشط واحد على الأقل. يضيف المدير الكراسي من الإعدادات.",
+   "fr": "Au moins un fauteuil actif existe. L'administrateur ajoute les fauteuils dans les paramètres.",
+   "es": "Existe al menos un sillón activo. El administrador añade sillones en Ajustes."
+  },
+  {
+   "en": "Only free times are offered: the system refuses a chair or dentist double-booking.",
+   "ar": "تُعرض الأوقات المتاحة فقط: يمنع النظام حجز نفس الكرسي أو الطبيب مرتين.",
+   "fr": "Seuls les créneaux libres sont proposés : le système refuse la double réservation d'un fauteuil ou d'un dentiste.",
+   "es": "Solo se ofrecen horarios libres: el sistema impide doble reserva de sillón o dentista."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.schedule"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "schedule.book",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "select",
+   "k": "patient",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "select",
+   "k": "schedule.chair",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "enter",
+   "k": "date",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "select",
+   "k": "schedule.minutes",
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "select",
+   "k": "schedule.pickTime",
+   "n": {
+    "en": "Select one of the free times shown.",
+    "ar": "اختر أحد الأوقات المتاحة المعروضة.",
+    "fr": "Choisissez l'un des horaires libres affichés.",
+    "es": "Elija uno de los horarios libres mostrados."
+   },
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s8",
+   "a": "click",
+   "k": "schedule.book",
+   "n": {
+    "en": "Use the button in the dialog.",
+    "ar": "استخدم الزر داخل النافذة.",
+    "fr": "Utilisez le bouton de la fenêtre.",
+    "es": "Use el botón del cuadro de diálogo."
+   },
+   "w": [
+    "perm:dental.front_desk"
+   ]
+  },
+  {
+   "id": "s9",
+   "a": "click",
+   "k": "ap.checkIn",
+   "n": {
+    "en": "Select the visit in the day view first. Then in order: {ap.confirm} (optional), {ap.checkIn}, {ap.seat}, {ap.complete}.",
+    "ar": "اختر الزيارة من عرض اليوم أولًا. ثم بالترتيب: {ap.confirm} (اختياري) ثم {ap.checkIn} ثم {ap.seat} ثم {ap.complete}.",
+    "fr": "Sélectionnez d'abord la visite dans la vue du jour. Puis dans l'ordre : {ap.confirm} (facultatif), {ap.checkIn}, {ap.seat}, {ap.complete}.",
+    "es": "Seleccione primero la visita en la vista del día. Luego en orden: {ap.confirm} (opcional), {ap.checkIn}, {ap.seat}, {ap.complete}."
+   },
+   "wAny": [
+    "perm:dental.front_desk",
+    "perm:dental.assist",
+    "perm:dental.plan"
+   ]
+  },
+  {
+   "id": "s10",
+   "a": "click",
+   "k": "ap.reschedule",
+   "n": {
+    "en": "Optional: only while the visit is booked or confirmed. Enter the new start and the minutes.",
+    "ar": "اختياري: فقط ما دامت الزيارة محجوزة أو مؤكدة. اكتب البداية الجديدة والدقائق.",
+    "fr": "Facultatif : seulement tant que la visite est réservée ou confirmée. Saisissez le nouveau début et les minutes.",
+    "es": "Opcional: solo mientras la visita está reservada o confirmada. Indique el nuevo inicio y los minutos."
+   },
+   "wAny": [
+    "perm:dental.front_desk",
+    "perm:dental.assist",
+    "perm:dental.plan"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Calendar view",
+    "ar": "عرض التقويم",
+    "fr": "Vue calendrier",
+    "es": "Vista calendario"
+   },
+   "when": "perm:dental.view",
+   "text": {
+    "en": "In {nav.calendar} you can drag a visit to another chair or time, or use {cal.move}. Unsafe moves are refused with a reason such as {cal.why.CHAIR_TAKEN}.",
+    "ar": "في {nav.calendar} يمكنك سحب الزيارة إلى كرسي أو وقت آخر أو استخدام {cal.move}. تُرفض الحركات غير الآمنة مع ذكر السبب مثل {cal.why.CHAIR_TAKEN}.",
+    "fr": "Dans {nav.calendar}, faites glisser une visite vers un autre fauteuil ou horaire, ou utilisez {cal.move}. Les déplacements risqués sont refusés avec un motif, par ex. {cal.why.CHAIR_TAKEN}.",
+    "es": "En {nav.calendar} puede arrastrar una visita a otro sillón u hora, o usar {cal.move}. Los movimientos inseguros se rechazan con un motivo, p. ej. {cal.why.CHAIR_TAKEN}."
+   }
+  },
+  {
+   "label": {
+    "en": "No chairs",
+    "ar": "لا كراسي",
+    "fr": "Aucun fauteuil",
+    "es": "Sin sillones"
+   },
+   "when": "state:chairs=NONE",
+   "text": {
+    "en": "The schedule shows {schedule.noChairs}. {settings.chairs} in Settings is where an administrator adds one.",
+    "ar": "تعرض الشاشة {schedule.noChairs}. يضيف المدير كرسيًا من {settings.chairs} في الإعدادات.",
+    "fr": "L'agenda affiche {schedule.noChairs}. L'administrateur en ajoute un dans {settings.chairs} des paramètres.",
+    "es": "La agenda muestra {schedule.noChairs}. El administrador añade uno en {settings.chairs} de Ajustes."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "\"Saved\" appears and the visit shows on the chair column at the chosen time with its state badge.",
+  "ar": "تظهر \"تم الحفظ\" وتظهر الزيارة في عمود الكرسي في الوقت المختار مع شارة الحالة.",
+  "fr": "« Enregistré » apparaît et la visite figure dans la colonne du fauteuil à l'heure choisie, avec son badge d'état.",
+  "es": "Aparece «Guardado» y la visita se ve en la columna del sillón a la hora elegida con su insignia de estado."
+ },
+ "undo": [
+  {
+   "en": "Select the visit, then {ap.cancel} (with a reason; the chair is released and reminders stop) or {ap.noShow} if the patient did not come. {ap.reschedule} moves a booked visit.",
+   "ar": "اختر الزيارة ثم {ap.cancel} (مع السبب؛ يتحرر الكرسي وتتوقف التذكيرات) أو {ap.noShow} إذا لم يحضر المريض. {ap.reschedule} ينقل زيارة محجوزة.",
+   "fr": "Sélectionnez la visite puis {ap.cancel} (avec motif ; le fauteuil est libéré et les rappels cessent) ou {ap.noShow} si le patient ne s'est pas présenté. {ap.reschedule} déplace une visite réservée.",
+   "es": "Seleccione la visita y use {ap.cancel} (con motivo; se libera el sillón y cesan los recordatorios) o {ap.noShow} si no acudió. {ap.reschedule} mueve una visita reservada."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "schedule.noSlots",
+   "reason": {
+    "en": "No free time that day on this chair.",
+    "ar": "لا وقت متاح في هذا اليوم على هذا الكرسي.",
+    "fr": "Aucun créneau libre ce jour-là sur ce fauteuil.",
+    "es": "No hay horario libre ese día en este sillón."
+   },
+   "next": {
+    "en": "Try another day, another chair or a shorter duration.",
+    "ar": "جرّب يومًا أو كرسيًا آخر أو مدة أقصر.",
+    "fr": "Essayez un autre jour, un autre fauteuil ou une durée plus courte.",
+    "es": "Pruebe otro día, otro sillón o una duración menor."
+   }
+  },
+  {
+   "seeKey": "cal.why.DENTIST_BUSY",
+   "reason": {
+    "en": "The dentist already has a visit at that time.",
+    "ar": "لدى الطبيب زيارة أخرى في نفس الوقت.",
+    "fr": "Le dentiste a déjà une visite à cette heure.",
+    "es": "El odontólogo ya tiene una visita a esa hora."
+   },
+   "next": {
+    "en": "Pick another time or another dentist.",
+    "ar": "اختر وقتًا آخر أو طبيبًا آخر.",
+    "fr": "Choisissez un autre horaire ou un autre dentiste.",
+    "es": "Elija otra hora u otro odontólogo."
+   }
+  }
+ ],
+ "related": [
+  "d-plan-progress",
+  "d-lab-order"
+ ]
+}

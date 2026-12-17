@@ -1,0 +1,284 @@
+{
+ "guideId": "d-files",
+ "product": "dental",
+ "module": "records",
+ "personas": [
+  "dentist",
+  "hygienist",
+  "assistant",
+  "coordinator"
+ ],
+ "riskTier": "CLINICAL_RECORD_WRITE",
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.files"
+  ],
+  "shortcut": "#/patients/<patient ref>/files",
+  "mobile": {
+   "en": "Works on a phone: the file picker can take a photo or choose one from the gallery.",
+   "ar": "يعمل على الموبايل: يمكن لمنتقي الملفات التقاط صورة أو اختيارها من المعرض.",
+   "fr": "Fonctionne sur téléphone : le sélecteur peut prendre une photo ou choisir dans la galerie.",
+   "es": "Funciona en el teléfono: el selector puede tomar una foto o elegir de la galería."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "tab.files",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Images and files"
+    ],
+    "ar": [
+     "الصور والملفات"
+    ],
+    "fr": [
+     "Images et fichiers"
+    ],
+    "es": [
+     "Imágenes y archivos"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "files.upload",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Upload"
+    ],
+    "ar": [
+     "رفع ملف"
+    ],
+    "fr": [
+     "Téléverser"
+    ],
+    "es": [
+     "Subir"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "select",
+   "labelKey": "files.file",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "File"
+    ],
+    "ar": [
+     "الملف"
+    ],
+    "fr": [
+     "Fichier"
+    ],
+    "es": [
+     "Archivo"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "select",
+   "labelKey": "files.kind",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Kind"
+    ],
+    "ar": [
+     "النوع"
+    ],
+    "fr": [
+     "Genre"
+    ],
+    "es": [
+     "Clase"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "enter",
+   "labelKey": "files.teeth",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Teeth"
+    ],
+    "ar": [
+     "الأسنان"
+    ],
+    "fr": [
+     "Dents"
+    ],
+    "es": [
+     "Dientes"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "enter",
+   "labelKey": "note",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Note"
+    ],
+    "ar": [
+     "ملاحظة"
+    ],
+    "fr": [
+     "Note"
+    ],
+    "es": [
+     "Nota"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "click",
+   "labelKey": "files.upload",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Upload"
+    ],
+    "ar": [
+     "رفع ملف"
+    ],
+    "fr": [
+     "Téléverser"
+    ],
+    "es": [
+     "Subir"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "click",
+   "labelKey": "imaging.request",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.imaging.request",
+    "flag:dental.imaging"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Request imaging"
+    ],
+    "ar": [
+     "طلب أشعة"
+    ],
+    "fr": [
+     "Demander une imagerie"
+    ],
+    "es": [
+     "Solicitar imagen"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

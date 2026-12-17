@@ -1,0 +1,260 @@
+{
+ "taskId": "d-chart-navigate",
+ "module": "chart",
+ "riskTier": "CLINICAL_RECORD_READ",
+ "personas": [
+  "dentist",
+  "hygienist",
+  "assistant"
+ ],
+ "basePerm": "dental.view",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/main.js",
+  "apps/dental-web/public/js/views/patients.js",
+  "apps/dental-web/public/js/views/chart.js",
+  "apps/dental-web/public/js/odontogram.js"
+ ],
+ "title": {
+  "en": "Read a patient's tooth chart and switch tooth numbering",
+  "ar": "قراءة مخطط أسنان المريض وتغيير نظام ترقيم الأسنان",
+  "fr": "Lire le schéma dentaire d'un patient et changer la numérotation",
+  "es": "Leer el odontograma de un paciente y cambiar la numeración dental"
+ },
+ "who": {
+  "en": "Dentist, hygienist or dental assistant with access to patient records.",
+  "ar": "طبيب الأسنان أو أخصائي اللثة أو مساعد الطبيب ممن لديهم صلاحية الاطلاع على ملفات المرضى.",
+  "fr": "Dentiste, hygiéniste ou assistant(e) dentaire ayant accès aux dossiers patients.",
+  "es": "Odontólogo, higienista o asistente dental con acceso a los expedientes."
+ },
+ "result": {
+  "en": "You can see every recorded finding per tooth and surface, in the numbering system your team uses.",
+  "ar": "تشوف كل نتيجة مسجلة لكل سن وسطح، بنظام الترقيم الذي يستخدمه فريقك.",
+  "fr": "Vous voyez chaque constatation enregistrée par dent et par face, dans le système de numérotation de votre équipe.",
+  "es": "Ve cada hallazgo registrado por diente y superficie, en el sistema de numeración de su equipo."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.chart"
+  ],
+  "shortcut": "#/patients/<patient ref>/chart",
+  "mobile": {
+   "en": "The chart works on phone and tablet browsers: tap a tooth, then a surface. The table of findings below the chart is the easiest way to read on a small screen.",
+   "ar": "المخطط يعمل على متصفح الموبايل والتابلت: المس السن ثم السطح. جدول النتائج أسفل المخطط هو أسهل طريقة للقراءة على الشاشة الصغيرة.",
+   "fr": "Le schéma fonctionne sur téléphone et tablette : touchez une dent puis une face. Le tableau des constatations sous le schéma est le plus simple à lire sur petit écran.",
+   "es": "El odontograma funciona en teléfono y tableta: toque un diente y luego una superficie. La tabla de hallazgos bajo el gráfico es lo más cómodo en pantallas pequeñas."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "You are signed in and the practice is active (no pending clinical safety review banner).",
+   "ar": "أنت مسجل الدخول والعيادة مفعّلة (لا يوجد شريط انتظار المراجعة السريرية للسلامة).",
+   "fr": "Vous êtes connecté et le cabinet est actif (pas de bandeau de revue de sécurité clinique en attente).",
+   "es": "Ha iniciado sesión y la clínica está activa (sin aviso de revisión clínica de seguridad pendiente)."
+  },
+  {
+   "en": "The patient is already registered. Registration is a front-desk task.",
+   "ar": "المريض مسجل بالفعل. التسجيل من مهام الاستقبال.",
+   "fr": "Le patient est déjà enregistré. L'enregistrement relève de l'accueil.",
+   "es": "El paciente ya está registrado. El registro es tarea de recepción."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.patients"
+  },
+  {
+   "id": "s2",
+   "a": "enter",
+   "k": "search",
+   "n": {
+    "en": "Type a name, phone or number, then select the patient's name in the list.",
+    "ar": "اكتب الاسم أو الهاتف أو الرقم ثم اضغط على اسم المريض في القائمة.",
+    "fr": "Saisissez un nom, un téléphone ou un numéro, puis sélectionnez le nom du patient dans la liste.",
+    "es": "Escriba un nombre, teléfono o número y seleccione el nombre del paciente en la lista."
+   }
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "tab.chart"
+  },
+  {
+   "id": "s4",
+   "a": "select",
+   "k": "chart.numbering",
+   "n": {
+    "en": "Pick {num.FDI}, {num.UNIVERSAL} or {num.PALMER}. This changes how tooth numbers are shown on your screen only.",
+    "ar": "اختر {num.FDI} أو {num.UNIVERSAL} أو {num.PALMER}. هذا يغيّر طريقة عرض أرقام الأسنان على شاشتك فقط.",
+    "fr": "Choisissez {num.FDI}, {num.UNIVERSAL} ou {num.PALMER}. Cela ne change que l'affichage des numéros sur votre écran.",
+    "es": "Elija {num.FDI}, {num.UNIVERSAL} o {num.PALMER}. Solo cambia cómo se muestran los números en su pantalla."
+   }
+  },
+  {
+   "id": "s5",
+   "a": "text",
+   "t": {
+    "en": "Select a tooth on the chart. Its recorded findings appear in the panel beside the chart.",
+    "ar": "اضغط على سن في المخطط. تظهر النتائج المسجلة له في اللوحة بجانب المخطط.",
+    "fr": "Sélectionnez une dent sur le schéma. Ses constatations enregistrées s'affichent dans le panneau à côté.",
+    "es": "Seleccione un diente en el gráfico. Sus hallazgos registrados aparecen en el panel lateral."
+   }
+  },
+  {
+   "id": "s6",
+   "a": "read",
+   "k": "chart.surfaces",
+   "n": {
+    "en": "Surfaces are shown with letters (M, D, B, L, P, O, I). Select a surface on the chart to see it highlighted.",
+    "ar": "تظهر الأسطح بحروف (M وD وB وL وP وO وI). اضغط على سطح في المخطط لتراه مظللًا.",
+    "fr": "Les faces sont indiquées par des lettres (M, D, B, L, P, O, I). Sélectionnez une face sur le schéma pour la voir en surbrillance.",
+    "es": "Las superficies se indican con letras (M, D, B, L, P, O, I). Seleccione una superficie en el gráfico para resaltarla."
+   }
+  },
+  {
+   "id": "s7",
+   "a": "read",
+   "k": "chart.legend",
+   "n": {
+    "en": "The legend explains the colours and symbols.",
+    "ar": "يشرح الدليل الألوان والرموز.",
+    "fr": "La légende explique les couleurs et les symboles.",
+    "es": "La leyenda explica los colores y símbolos."
+   }
+  },
+  {
+   "id": "s8",
+   "a": "read",
+   "k": "chart.asText",
+   "n": {
+    "en": "Use the table for a plain-text view of all findings.",
+    "ar": "استخدم الجدول لعرض كل النتائج كنص بسيط.",
+    "fr": "Utilisez le tableau pour une vue texte de toutes les constatations.",
+    "es": "Use la tabla para ver todos los hallazgos en texto."
+   }
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Read-only",
+    "ar": "للقراءة فقط",
+    "fr": "Lecture seule",
+    "es": "Solo lectura"
+   },
+   "when": "!perm:dental.chart",
+   "text": {
+    "en": "You can look but not change anything. Chart controls for adding findings are not shown.",
+    "ar": "تقدر تشاهد فقط ولا تعدّل. أزرار إضافة النتائج لا تظهر.",
+    "fr": "Vous pouvez consulter sans modifier. Les commandes d'ajout de constatations ne sont pas affichées.",
+    "es": "Puede consultar pero no modificar. No se muestran los controles para añadir hallazgos."
+   }
+  },
+  {
+   "label": {
+    "en": "Signed examination",
+    "ar": "فحص موقّع",
+    "fr": "Examen signé",
+    "es": "Examen firmado"
+   },
+   "when": "state:exam=SIGNED",
+   "text": {
+    "en": "A signed examination is sealed: {chart.signedReadOnly}",
+    "ar": "الفحص الموقّع مختوم: {chart.signedReadOnly}",
+    "fr": "Un examen signé est scellé : {chart.signedReadOnly}",
+    "es": "Un examen firmado queda sellado: {chart.signedReadOnly}"
+   }
+  },
+  {
+   "label": {
+    "en": "No examination yet",
+    "ar": "لا يوجد فحص بعد",
+    "fr": "Aucun examen",
+    "es": "Sin examen aún"
+   },
+   "when": "state:exam=NONE",
+   "text": {
+    "en": "The chart shows {chart.none}. A clinician starts the first one (see the recording guide).",
+    "ar": "يعرض المخطط {chart.none}. يبدأ الطبيب أول فحص (راجع دليل التسجيل).",
+    "fr": "Le schéma affiche {chart.none}. Un clinicien démarre le premier (voir le guide d'enregistrement).",
+    "es": "El gráfico muestra {chart.none}. Un clínico inicia el primero (vea la guía de registro)."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "The chart opens with the version number and the signed or draft status of the latest examination, and your chosen numbering is applied to every tooth label.",
+  "ar": "يفتح المخطط ويعرض رقم النسخة وحالة آخر فحص (مسودة أو موقّع)، ويُطبَّق الترقيم الذي اخترته على كل أسنان المخطط.",
+  "fr": "Le schéma s'ouvre avec le numéro de version et le statut (brouillon ou signé) du dernier examen ; la numérotation choisie s'applique à chaque dent.",
+  "es": "El gráfico se abre con el número de versión y el estado (borrador o firmado) del último examen; la numeración elegida se aplica a cada diente."
+ },
+ "undo": [
+  {
+   "en": "Nothing is changed by reading. To go back to your usual numbering, pick it again in the same control.",
+   "ar": "القراءة لا تغيّر أي بيانات. للعودة إلى الترقيم المعتاد اخترْه مرة أخرى من نفس الأداة.",
+   "fr": "La lecture ne modifie rien. Pour revenir à votre numérotation habituelle, choisissez-la de nouveau dans la même commande.",
+   "es": "Leer no modifica nada. Para volver a su numeración habitual, elíjala de nuevo en el mismo control."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "err.FORBIDDEN",
+   "reason": {
+    "en": "Your role does not include this action.",
+    "ar": "دورك الحالي لا يتضمن هذا الإجراء.",
+    "fr": "Votre rôle ne comprend pas cette action.",
+    "es": "Su rol no incluye esta acción."
+   },
+   "next": {
+    "en": "Ask your practice administrator to check your access.",
+    "ar": "اطلب من مدير العيادة مراجعة صلاحياتك.",
+    "fr": "Demandez à l'administrateur du cabinet de vérifier vos accès.",
+    "es": "Pida al administrador de la clínica que revise sus accesos."
+   }
+  },
+  {
+   "see": {
+    "en": "The 3D view is missing",
+    "ar": "العرض ثلاثي الأبعاد غير موجود",
+    "fr": "La vue 3D est absente",
+    "es": "Falta la vista 3D"
+   },
+   "reason": {
+    "en": "The 3D detail is optional and may be unavailable on this device.",
+    "ar": "العرض ثلاثي الأبعاد اختياري وقد لا يعمل على هذا الجهاز.",
+    "fr": "Le détail 3D est facultatif et peut être indisponible sur cet appareil.",
+    "es": "El detalle 3D es opcional y puede no estar disponible en este dispositivo."
+   },
+   "next": {
+    "en": "Use the chart and the table: they are the record.",
+    "ar": "استخدم المخطط والجدول؛ هما السجل المعتمد.",
+    "fr": "Utilisez le schéma et le tableau : ils font foi.",
+    "es": "Use el gráfico y la tabla: son el registro."
+   }
+  }
+ ],
+ "related": [
+  "d-chart-record",
+  "d-plan-build"
+ ],
+ "faq": [
+  {
+   "q": {
+    "en": "How do I read FDI numbers?",
+    "ar": "كيف أقرأ أرقام FDI؟",
+    "fr": "Comment lire les numéros FDI ?",
+    "es": "¿Cómo se leen los números FDI?"
+   },
+   "a": {
+    "en": "Two digits: the first is the quadrant (1 upper right, 2 upper left, 3 lower left, 4 lower right of the patient), the second counts from the middle line.",
+    "ar": "رقمان: الأول هو الربع (1 علوي أيمن، 2 علوي أيسر، 3 سفلي أيسر، 4 سفلي أيمن بالنسبة للمريض)، والثاني يُعدّ من خط المنتصف.",
+    "fr": "Deux chiffres : le premier est le quadrant (1 supérieur droit, 2 supérieur gauche, 3 inférieur gauche, 4 inférieur droit du patient), le second compte depuis la ligne médiane.",
+    "es": "Dos dígitos: el primero es el cuadrante (1 superior derecho, 2 superior izquierdo, 3 inferior izquierdo, 4 inferior derecho del paciente), el segundo cuenta desde la línea media."
+   }
+  }
+ ]
+}

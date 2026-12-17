@@ -1,0 +1,234 @@
+{
+ "product": "dental",
+ "sourceVersion": "origin/main@7221308",
+ "denominator": {
+  "inventoryActionRows": 125,
+  "navEntries": 15,
+  "apiRoutes": 328
+ },
+ "controlRowsInGuides": 93,
+ "distinctControlLabels": 84,
+ "tasks": 12,
+ "byDisposition": {
+  "BACKLOG_NEXT_BATCH": 66,
+  "COVERED": 37,
+  "ADMIN_PERSONA_LATER": 20,
+  "EXCLUDED_INTERNAL_ADMIN": 2
+ },
+ "perFile": {
+  "agency.js": {
+   "BACKLOG_NEXT_BATCH": 2
+  },
+  "billing.js": {
+   "COVERED": 6,
+   "BACKLOG_NEXT_BATCH": 11
+  },
+  "calendar.js": {
+   "BACKLOG_NEXT_BATCH": 1
+  },
+  "chairside.js": {
+   "COVERED": 1,
+   "BACKLOG_NEXT_BATCH": 1
+  },
+  "chart.js": {
+   "COVERED": 4,
+   "BACKLOG_NEXT_BATCH": 4
+  },
+  "command.js": {
+   "ADMIN_PERSONA_LATER": 5,
+   "COVERED": 1
+  },
+  "fi.js": {
+   "COVERED": 1,
+   "ADMIN_PERSONA_LATER": 1
+  },
+  "lab.js": {
+   "COVERED": 2,
+   "BACKLOG_NEXT_BATCH": 1
+  },
+  "patients.js": {
+   "BACKLOG_NEXT_BATCH": 4
+  },
+  "perio.js": {
+   "BACKLOG_NEXT_BATCH": 2,
+   "COVERED": 1
+  },
+  "plans.js": {
+   "COVERED": 9,
+   "BACKLOG_NEXT_BATCH": 5
+  },
+  "platform.js": {
+   "EXCLUDED_INTERNAL_ADMIN": 2
+  },
+  "practice.js": {
+   "BACKLOG_NEXT_BATCH": 1
+  },
+  "recalls.js": {
+   "BACKLOG_NEXT_BATCH": 3
+  },
+  "records.js": {
+   "COVERED": 6,
+   "BACKLOG_NEXT_BATCH": 15
+  },
+  "reports.js": {
+   "ADMIN_PERSONA_LATER": 1
+  },
+  "schedule.js": {
+   "COVERED": 3,
+   "BACKLOG_NEXT_BATCH": 3
+  },
+  "settings.js": {
+   "ADMIN_PERSONA_LATER": 13,
+   "COVERED": 2
+  },
+  "sterilization.js": {
+   "BACKLOG_NEXT_BATCH": 8
+  },
+  "today.js": {
+   "BACKLOG_NEXT_BATCH": 5,
+   "COVERED": 1
+  }
+ },
+ "perLocale": {
+  "en": {
+   "articles": 12,
+   "total": 84,
+   "served": 84,
+   "fb": 0,
+   "status": "SOURCE_AUTHORED"
+  },
+  "ar": {
+   "articles": 12,
+   "total": 84,
+   "served": 84,
+   "fb": 0,
+   "status": "SOURCE_AUTHORED"
+  },
+  "fr": {
+   "articles": 12,
+   "total": 84,
+   "served": 67,
+   "fb": 17,
+   "status": "MACHINE_DRAFT"
+  },
+  "es": {
+   "articles": 12,
+   "total": 84,
+   "served": 67,
+   "fb": 17,
+   "status": "MACHINE_DRAFT"
+  }
+ },
+ "perSurface": [
+  {
+   "surface": "Staff web, desktop browser (ar, en, fr, es)",
+   "result": "COVERED",
+   "note": "Guides and matrix built from code; labels verified against shipped locale resources"
+  },
+  {
+   "surface": "Staff web, tablet and phone browser",
+   "result": "COVERED_STATIC",
+   "note": "Same screens, responsive; no separate touch capture in this pass"
+  },
+  {
+   "surface": "Kiorly staff mobile app (native)",
+   "result": "JUSTIFIED_NA_IN_THIS_REPO",
+   "note": "The native app lives in another repository (KFB-ACCOUNT-MOBILE); this repo only serves its bootstrap API. Blocker for native capture: needs device or simulator build of that app"
+  },
+  {
+   "surface": "Local capture (Playwright, synthetic data)",
+   "result": "SEE_CAPTURE_REPORT",
+   "note": "See capture/REPORT.md"
+  }
+ ],
+ "uncovered": [
+  "apps/dental-web/public/js/views/agency.js:12 agency.accept [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/agency.js:15 agency.decline [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:14 pdf.download [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:15 paylink.title [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:15 print [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:34 billing.refund [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:34 billing.void [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:44 cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:48 claims.coverage [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:54 claims.deny [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:54 claims.approvePart [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:54 claims.settle [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/billing.js:64 claims.payers [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/calendar.js:29 cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/chairside.js:51 pr.print [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/chart.js:22 chart.newExam [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/chart.js:22 chart.amend [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/chart.js:22 chart.compare [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/chart.js:45 chart.clearTooth [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/command.js:14 reports.run [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/command.js:53 ac.assign [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/command.js:70 mt.receive [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/command.js:80 mt.recall [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/command.js:87 mt.trace [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/fi.js:41 fi.evidence [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/lab.js:10 lab.ev.request_remake [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/patients.js:23 patients.new [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/patients.js:23 patients.register [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/patients.js:44 back [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/patients.js:44 patient.edit [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/perio.js:14 perio.start [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/perio.js:38 perio.new [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/plans.js:32 cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/plans.js:37 plans.guardian [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/plans.js:55 qt.DECLINE [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/plans.js:65 pdf.download [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/plans.js:68 plans.cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/platform.js:9 platform.onboard [EXCLUDED_INTERNAL_ADMIN]",
+  "apps/dental-web/public/js/views/platform.js:22 back [EXCLUDED_INTERNAL_ADMIN]",
+  "apps/dental-web/public/js/views/practice.js:20 px.addItem [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/recalls.js:8 recalls.runReminders [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/recalls.js:8 recalls.new [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/recalls.js:13 recalls.cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:21 consent.clearSig [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:23 cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:34 consent.withdraw [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:45 notes.addendum [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:47 edit [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:56 download [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:72 rx.new [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:74 rx.issue [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:75 rx.print [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:75 print [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:78 rx.cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:87 specialty.ortho [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:88 specialty.implant [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:89 specialty.endo [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/records.js:91 specialty.fixture [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/reports.js:10 reports.run [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/schedule.js:19 settings.chairs [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/schedule.js:32 cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/schedule.js:42 ap.cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/settings.js:25 staff.invite [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:28 staff.revoke [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:45 settings.rollback [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:49 settings.addChair [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:54 settings.addEquipment [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:67 forms.view [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:67 edit [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:67 forms.approve [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:86 cred.add [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:91 cred.verify [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:92 cred.revoke [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:106 cx.payout [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/settings.js:107 cx.request [ADMIN_PERSONA_LATER]",
+  "apps/dental-web/public/js/views/sterilization.js:8 cc3.startLoad [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/sterilization.js:8 ster.record [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/sterilization.js:12 cc3.abort [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/sterilization.js:18 ster.makePack [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/sterilization.js:19 ster.bio [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/sterilization.js:21 cc3.results [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/sterilization.js:23 ster.recordBio [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/sterilization.js:23 cc3.unload [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/today.js:26 cc2.waitlist [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/today.js:26 patients.new [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/today.js:67 cc3.customize [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/today.js:68 cancel [BACKLOG_NEXT_BATCH]",
+  "apps/dental-web/public/js/views/today.js:76 open [BACKLOG_NEXT_BATCH]"
+ ]
+}

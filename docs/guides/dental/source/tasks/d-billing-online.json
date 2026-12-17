@@ -1,0 +1,216 @@
+{
+ "taskId": "d-billing-online",
+ "module": "billing",
+ "riskTier": "FINANCIAL",
+ "personas": [
+  "billing"
+ ],
+ "basePerm": "dental.billing.manage",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "constraints": "Gate: flag dental.kiorly_pay ON for the practice and a merchant set up by a Kiorly administrator.",
+ "sources": [
+  "apps/dental-web/public/js/views/billing.js"
+ ],
+ "title": {
+  "en": "Send a Kiorly Pay payment link for the whole or part of an invoice",
+  "ar": "إرسال رابط دفع كيورلي باي لكامل الفاتورة أو جزء منها",
+  "fr": "Envoyer un lien de paiement Kiorly Pay pour tout ou partie d'une facture",
+  "es": "Enviar un enlace de pago Kiorly Pay por toda o parte de una factura"
+ },
+ "who": {
+  "en": "Billing staff with billing-management permission, in practices where Kiorly Pay is switched on.",
+  "ar": "موظف الفواتير صاحب صلاحية الإدارة في العيادات التي فُعّل فيها كيورلي باي.",
+  "fr": "Personnel de facturation autorisé, dans les cabinets où Kiorly Pay est activé.",
+  "es": "Personal de facturación con permiso de gestión, en clínicas con Kiorly Pay activado."
+ },
+ "result": {
+  "en": "The patient receives a link to the secure payment page; the invoice shows the payment only after the payment service confirms it.",
+  "ar": "يحصل المريض على رابط لصفحة الدفع الآمنة؛ وتعرض الفاتورة الدفعة فقط بعد تأكيد خدمة الدفع لها.",
+  "fr": "Le patient reçoit un lien vers la page de paiement sécurisée ; la facture n'affiche le paiement qu'après confirmation du service de paiement.",
+  "es": "El paciente recibe un enlace a la página de pago segura; la factura muestra el pago solo cuando el servicio de pago lo confirma."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.billing",
+   "billing.invoices"
+  ],
+  "shortcut": "#/billing/invoices",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Kiorly Pay is available only when Kiorly has switched it on for your practice. The screen does not show whether the payment service is in test or live mode, so confirm with Kiorly before using it with real patients.",
+   "ar": "كيورلي باي متاح فقط عندما تفعّله كيورلي لعيادتك. الشاشة لا تعرض إن كانت خدمة الدفع في وضع التجربة أو الفعلي، لذا تأكد من كيورلي قبل استخدامه مع مرضى حقيقيين.",
+   "fr": "Kiorly Pay n'est disponible que si Kiorly l'a activé pour votre cabinet. L'écran n'indique pas si le service est en mode test ou réel : confirmez auprès de Kiorly avant de l'utiliser avec de vrais patients.",
+   "es": "Kiorly Pay solo está disponible si Kiorly lo activó para su clínica. La pantalla no indica si el servicio está en modo de prueba o real: confirme con Kiorly antes de usarlo con pacientes reales."
+  },
+  {
+   "en": "The invoice must be issued and have a balance.",
+   "ar": "يجب أن تكون الفاتورة صادرة وعليها رصيد.",
+   "fr": "La facture doit être émise et avoir un solde.",
+   "es": "La factura debe estar emitida y con saldo."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.billing",
+   "w": [
+    "perm:dental.billing.view"
+   ]
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "kp.payOnline",
+   "n": {
+    "en": "On the invoice row. Enter the {billing.amount}: keep the full balance, or lower it for a part payment.",
+    "ar": "في صف الفاتورة. اكتب {billing.amount}: اتركه الرصيد كاملًا أو قلله لدفعة جزئية.",
+    "fr": "Sur la ligne de la facture. Saisissez {billing.amount} : laissez tout le solde ou diminuez-le pour un paiement partiel.",
+    "es": "En la fila de la factura. Indique {billing.amount}: deje todo el saldo o redúzcalo para un pago parcial."
+   },
+   "w": [
+    "perm:dental.billing.manage",
+    "flag:dental.kiorly_pay",
+    "state:invoice=ISSUED"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "kp.createLink",
+   "w": [
+    "perm:dental.billing.manage",
+    "flag:dental.kiorly_pay"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "read",
+   "k": "kp.link",
+   "n": {
+    "en": "Share the link with the patient. It shows the amount and its status.",
+    "ar": "شارك الرابط مع المريض. يعرض المبلغ وحالته.",
+    "fr": "Partagez le lien avec le patient. Il indique le montant et son statut.",
+    "es": "Comparta el enlace con el paciente. Muestra el importe y su estado."
+   },
+   "w": [
+    "flag:dental.kiorly_pay"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "paylink.copy",
+   "n": {
+    "en": "Alternative: open the invoice number, select {paylink.title}, then copy the link.",
+    "ar": "بديل: افتح رقم الفاتورة ثم اضغط {paylink.title} ثم انسخ الرابط.",
+    "fr": "Variante : ouvrez le numéro de facture, sélectionnez {paylink.title}, puis copiez le lien.",
+    "es": "Alternativa: abra el número de factura, seleccione {paylink.title} y copie el enlace."
+   },
+   "w": [
+    "perm:dental.billing.manage",
+    "flag:dental.kiorly_pay"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Kiorly Pay off",
+    "ar": "كيورلي باي غير مفعّل",
+    "fr": "Kiorly Pay désactivé",
+    "es": "Kiorly Pay desactivado"
+   },
+   "when": "!flag:dental.kiorly_pay",
+   "text": {
+    "en": "The online payment and link buttons are not shown. Record cash, card or bank-transfer payments with the take-payment guide.",
+    "ar": "أزرار الدفع الإلكتروني والرابط لا تظهر. سجّل الدفع النقدي أو بالبطاقة أو بالتحويل من دليل تحصيل الدفعات.",
+    "fr": "Les boutons de paiement en ligne et de lien n'apparaissent pas. Enregistrez espèces, carte ou virement avec le guide d'encaissement.",
+    "es": "No se muestran los botones de pago en línea ni de enlace. Registre efectivo, tarjeta o transferencia con la guía de cobro."
+   }
+  },
+  {
+   "label": {
+    "en": "Part payments",
+    "ar": "دفعات جزئية",
+    "fr": "Paiements partiels",
+    "es": "Pagos parciales"
+   },
+   "when": "flag:dental.kiorly_pay",
+   "text": {
+    "en": "Each part payment is its own link. Create another link for the next part once the invoice shows the first one.",
+    "ar": "كل دفعة جزئية لها رابط مستقل. أنشئ رابطًا آخر للجزء التالي بعد أن تظهر الدفعة الأولى في الفاتورة.",
+    "fr": "Chaque paiement partiel a son propre lien. Créez un autre lien pour la suite une fois le premier visible sur la facture.",
+    "es": "Cada pago parcial tiene su propio enlace. Cree otro para el siguiente cuando la factura muestre el primero."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "The dialog shows the link with the amount and a status. The invoice's paid amount changes only after the payment service confirms; never mark it paid yourself.",
+  "ar": "تعرض النافذة الرابط مع المبلغ والحالة. لا يتغير المبلغ المدفوع في الفاتورة إلا بعد تأكيد خدمة الدفع؛ لا تسجّله مدفوعًا بنفسك.",
+  "fr": "La fenêtre montre le lien avec le montant et un statut. Le montant payé de la facture ne change qu'après confirmation du service ; ne le marquez jamais payé vous-même.",
+  "es": "El cuadro muestra el enlace con importe y estado. El pagado de la factura cambia solo cuando el servicio confirma; nunca lo marque como pagado usted."
+ },
+ "undo": [
+  {
+   "en": "If the status is unclear, do not create a second link for the same amount. Reload the invoice and check its receipts first; only if no payment shows and the patient has not paid, create a new link.",
+   "ar": "إذا كانت الحالة غير واضحة فلا تنشئ رابطًا ثانيًا لنفس المبلغ. أعد تحميل الفاتورة وراجع إيصالاتها أولًا؛ وإذا لم تظهر دفعة ولم يدفع المريض فأنشئ رابطًا جديدًا.",
+   "fr": "Si le statut n'est pas clair, ne créez pas un second lien pour le même montant. Rechargez la facture et vérifiez ses reçus d'abord ; seulement si aucun paiement n'apparaît et que le patient n'a pas payé, créez un nouveau lien.",
+   "es": "Si el estado no está claro, no cree un segundo enlace por el mismo importe. Recargue la factura y revise sus recibos; solo si no aparece pago y el paciente no pagó, cree otro enlace."
+  },
+  {
+   "en": "To return money already paid online use {billing.refund} on the invoice.",
+   "ar": "لإعادة مبلغ دُفع إلكترونيًا استخدم {billing.refund} على الفاتورة.",
+   "fr": "Pour rembourser un paiement fait en ligne, utilisez {billing.refund} sur la facture.",
+   "es": "Para devolver un pago hecho en línea use {billing.refund} en la factura."
+  }
+ ],
+ "errors": [
+  {
+   "see": {
+    "en": "The payment buttons are missing",
+    "ar": "أزرار الدفع غير موجودة",
+    "fr": "Les boutons de paiement manquent",
+    "es": "Faltan los botones de pago"
+   },
+   "reason": {
+    "en": "Kiorly Pay is off for your practice or your role cannot manage billing.",
+    "ar": "كيورلي باي غير مفعّل لعيادتك أو دورك لا يدير الفواتير.",
+    "fr": "Kiorly Pay est désactivé pour votre cabinet ou votre rôle ne gère pas la facturation.",
+    "es": "Kiorly Pay está desactivado en su clínica o su rol no gestiona facturación."
+   },
+   "next": {
+    "en": "Ask your practice administrator to check your access.",
+    "ar": "اطلب من مدير العيادة مراجعة صلاحياتك.",
+    "fr": "Demandez à l'administrateur du cabinet de vérifier vos accès.",
+    "es": "Pida al administrador de la clínica que revise sus accesos."
+   }
+  },
+  {
+   "seeKey": "err.FORBIDDEN",
+   "reason": {
+    "en": "Your role does not include this action.",
+    "ar": "دورك الحالي لا يتضمن هذا الإجراء.",
+    "fr": "Votre rôle ne comprend pas cette action.",
+    "es": "Su rol no incluye esta acción."
+   },
+   "next": {
+    "en": "Ask your practice administrator to check your access.",
+    "ar": "اطلب من مدير العيادة مراجعة صلاحياتك.",
+    "fr": "Demandez à l'administrateur du cabinet de vérifier vos accès.",
+    "es": "Pida al administrador de la clínica que revise sus accesos."
+   }
+  }
+ ],
+ "related": [
+  "d-billing-balance"
+ ]
+}
