@@ -1,0 +1,477 @@
+[
+ {
+  "id": "d-chart-en",
+  "task": "d-chart-navigate",
+  "role": "dentist",
+  "lang": "en",
+  "hash": "#/patients/p-001/chart",
+  "wait": "[role=tablist], .tabs, main",
+  "file": "d-chart-en.png",
+  "annotated": "d-chart-en.annotated.png",
+  "viewport": "1360x900",
+  "pageTitle": "Patients · Kiorly Dental",
+  "callouts": [
+   {
+    "n": 1,
+    "label": "Edit",
+    "x": 1278,
+    "y": 93,
+    "w": 46,
+    "h": 32
+   },
+   {
+    "n": 2,
+    "label": "Overview",
+    "x": 284,
+    "y": 154,
+    "w": 89,
+    "h": 42
+   },
+   {
+    "n": 3,
+    "label": "Chairside",
+    "x": 377,
+    "y": 154,
+    "w": 90,
+    "h": 42
+   },
+   {
+    "n": 4,
+    "label": "Chart",
+    "x": 472,
+    "y": 154,
+    "w": 64,
+    "h": 42
+   },
+   {
+    "n": 5,
+    "label": "Gums",
+    "x": 540,
+    "y": 154,
+    "w": 65,
+    "h": 42
+   },
+   {
+    "n": 6,
+    "label": "Treatment plans",
+    "x": 609,
+    "y": 154,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "n": 7,
+    "label": "Notes",
+    "x": 744,
+    "y": 154,
+    "w": 66,
+    "h": 42
+   },
+   {
+    "n": 8,
+    "label": "Images and files",
+    "x": 813,
+    "y": 154,
+    "w": 134,
+    "h": 42
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "d-chart-ar",
+  "task": "d-chart-navigate",
+  "role": "dentist",
+  "lang": "ar",
+  "hash": "#/patients/p-001/chart",
+  "file": "d-chart-ar.png",
+  "annotated": "d-chart-ar.annotated.png",
+  "viewport": "1360x900",
+  "pageTitle": "المرضى · Kiorly Dental",
+  "callouts": [
+   {
+    "n": 1,
+    "label": "تعديل",
+    "x": 36,
+    "y": 94,
+    "w": 54,
+    "h": 32
+   },
+   {
+    "n": 2,
+    "label": "نظرة عامة",
+    "x": 992,
+    "y": 156,
+    "w": 84,
+    "h": 42
+   },
+   {
+    "n": 3,
+    "label": "عند الكرسي",
+    "x": 897,
+    "y": 156,
+    "w": 91,
+    "h": 42
+   },
+   {
+    "n": 4,
+    "label": "الأسنان",
+    "x": 825,
+    "y": 156,
+    "w": 68,
+    "h": 42
+   },
+   {
+    "n": 5,
+    "label": "اللثة",
+    "x": 769,
+    "y": 156,
+    "w": 52,
+    "h": 42
+   },
+   {
+    "n": 6,
+    "label": "خطط العلاج",
+    "x": 670,
+    "y": 156,
+    "w": 95,
+    "h": 42
+   },
+   {
+    "n": 7,
+    "label": "الملاحظات",
+    "x": 577,
+    "y": 156,
+    "w": 88,
+    "h": 42
+   },
+   {
+    "n": 8,
+    "label": "الصور والملفات",
+    "x": 460,
+    "y": 156,
+    "w": 113,
+    "h": 42
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "d-plan-en",
+  "task": "d-plan-build",
+  "role": "dentist",
+  "lang": "en",
+  "hash": "#/patients/p-001/plans",
+  "file": "d-plan-en.png",
+  "annotated": "d-plan-en.annotated.png",
+  "viewport": "1360x900",
+  "pageTitle": "Patients · Kiorly Dental",
+  "callouts": [
+   {
+    "n": 1,
+    "label": "Edit",
+    "x": 1278,
+    "y": 93,
+    "w": 46,
+    "h": 32
+   },
+   {
+    "n": 2,
+    "label": "Overview",
+    "x": 284,
+    "y": 154,
+    "w": 89,
+    "h": 42
+   },
+   {
+    "n": 3,
+    "label": "Chairside",
+    "x": 377,
+    "y": 154,
+    "w": 90,
+    "h": 42
+   },
+   {
+    "n": 4,
+    "label": "Chart",
+    "x": 472,
+    "y": 154,
+    "w": 64,
+    "h": 42
+   },
+   {
+    "n": 5,
+    "label": "Gums",
+    "x": 540,
+    "y": 154,
+    "w": 65,
+    "h": 42
+   },
+   {
+    "n": 6,
+    "label": "Treatment plans",
+    "x": 609,
+    "y": 154,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "n": 7,
+    "label": "Notes",
+    "x": 744,
+    "y": 154,
+    "w": 66,
+    "h": 42
+   },
+   {
+    "n": 8,
+    "label": "Images and files",
+    "x": 813,
+    "y": 154,
+    "w": 134,
+    "h": 42
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "d-plan-ar",
+  "task": "d-plan-build",
+  "role": "dentist",
+  "lang": "ar",
+  "hash": "#/patients/p-001/plans",
+  "file": "d-plan-ar.png",
+  "annotated": "d-plan-ar.annotated.png",
+  "viewport": "1360x900",
+  "pageTitle": "المرضى · Kiorly Dental",
+  "callouts": [
+   {
+    "n": 1,
+    "label": "تعديل",
+    "x": 36,
+    "y": 94,
+    "w": 54,
+    "h": 32
+   },
+   {
+    "n": 2,
+    "label": "نظرة عامة",
+    "x": 992,
+    "y": 156,
+    "w": 84,
+    "h": 42
+   },
+   {
+    "n": 3,
+    "label": "عند الكرسي",
+    "x": 897,
+    "y": 156,
+    "w": 91,
+    "h": 42
+   },
+   {
+    "n": 4,
+    "label": "الأسنان",
+    "x": 825,
+    "y": 156,
+    "w": 68,
+    "h": 42
+   },
+   {
+    "n": 5,
+    "label": "اللثة",
+    "x": 769,
+    "y": 156,
+    "w": 52,
+    "h": 42
+   },
+   {
+    "n": 6,
+    "label": "خطط العلاج",
+    "x": 670,
+    "y": 156,
+    "w": 95,
+    "h": 42
+   },
+   {
+    "n": 7,
+    "label": "الملاحظات",
+    "x": 577,
+    "y": 156,
+    "w": 88,
+    "h": 42
+   },
+   {
+    "n": 8,
+    "label": "الصور والملفات",
+    "x": 460,
+    "y": 156,
+    "w": 113,
+    "h": 42
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "d-billing-en",
+  "task": "d-billing-balance",
+  "role": "billing",
+  "lang": "en",
+  "hash": "#/patients/p-001/billing",
+  "file": "d-billing-en.png",
+  "annotated": "d-billing-en.annotated.png",
+  "viewport": "1360x900",
+  "pageTitle": "Patients · Kiorly Dental",
+  "callouts": [
+   {
+    "n": 1,
+    "label": "Overview",
+    "x": 284,
+    "y": 154,
+    "w": 89,
+    "h": 42
+   },
+   {
+    "n": 2,
+    "label": "Chairside",
+    "x": 377,
+    "y": 154,
+    "w": 90,
+    "h": 42
+   },
+   {
+    "n": 3,
+    "label": "Chart",
+    "x": 472,
+    "y": 154,
+    "w": 64,
+    "h": 42
+   },
+   {
+    "n": 4,
+    "label": "Gums",
+    "x": 540,
+    "y": 154,
+    "w": 65,
+    "h": 42
+   },
+   {
+    "n": 5,
+    "label": "Treatment plans",
+    "x": 609,
+    "y": 154,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "n": 6,
+    "label": "Notes",
+    "x": 744,
+    "y": 154,
+    "w": 66,
+    "h": 42
+   },
+   {
+    "n": 7,
+    "label": "Images and files",
+    "x": 813,
+    "y": 154,
+    "w": 134,
+    "h": 42
+   },
+   {
+    "n": 8,
+    "label": "Consents",
+    "x": 951,
+    "y": 154,
+    "w": 86,
+    "h": 42
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "d-billing-ar",
+  "task": "d-billing-balance",
+  "role": "billing",
+  "lang": "ar",
+  "hash": "#/patients/p-001/billing",
+  "file": "d-billing-ar.png",
+  "annotated": "d-billing-ar.annotated.png",
+  "viewport": "1360x900",
+  "pageTitle": "المرضى · Kiorly Dental",
+  "callouts": [
+   {
+    "n": 1,
+    "label": "نظرة عامة",
+    "x": 992,
+    "y": 156,
+    "w": 84,
+    "h": 42
+   },
+   {
+    "n": 2,
+    "label": "عند الكرسي",
+    "x": 897,
+    "y": 156,
+    "w": 91,
+    "h": 42
+   },
+   {
+    "n": 3,
+    "label": "الأسنان",
+    "x": 825,
+    "y": 156,
+    "w": 68,
+    "h": 42
+   },
+   {
+    "n": 4,
+    "label": "اللثة",
+    "x": 769,
+    "y": 156,
+    "w": 52,
+    "h": 42
+   },
+   {
+    "n": 5,
+    "label": "خطط العلاج",
+    "x": 670,
+    "y": 156,
+    "w": 95,
+    "h": 42
+   },
+   {
+    "n": 6,
+    "label": "الملاحظات",
+    "x": 577,
+    "y": 156,
+    "w": 88,
+    "h": 42
+   },
+   {
+    "n": 7,
+    "label": "الصور والملفات",
+    "x": 460,
+    "y": 156,
+    "w": 113,
+    "h": 42
+   },
+   {
+    "n": 8,
+    "label": "الموافقات",
+    "x": 373,
+    "y": 156,
+    "w": 84,
+    "h": 42
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ }
+]
