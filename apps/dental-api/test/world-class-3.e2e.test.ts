@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { objectStore, providerMalware } from "@kiorly/engines";
 import { buildSite, createWorld, ok, who } from "./helpers.ts";
 import type { World } from "./helpers.ts";
+import { givePhotoConsent } from "./photo-consent-helpers.ts";
 
 /** Wave 2 world-class rows, part 3: S12 staff credentials and alerts; S26 attachments in an object store (engines objectStore, malware scan fails closed). */
 const objects = new Map<string, { bytes: Buffer; contentType: string }>(); let verdict: providerMalware.ScanResult["verdict"] = "CLEAN";
@@ -23,6 +24,7 @@ const fd = (org: string) => ({ ...who.viewer(org), userId: "fd-1", permissions: 
 
 test("S26 an attachment goes to the object store, not the database; the key names no patient; a tampered object is refused; an unscanned file is quarantined", async () => {
   const s = await buildSite(w, { label: "s26" }); const f = fd(s.orgId);
+  await givePhotoConsent(w, s.orgId, s.patient, "c-photo-s26");
   const up = ok(await w.call(f, "POST", "/v1/attachments", { attachmentId: "ph1", patientRef: s.patient, kind: "PHOTO", filename: "smile.png", mime: "image/png", dataBase64: PNG.toString("base64") }));
   assert.equal(up.id, "ph1");
   const row = await w.db.system(async (c) => (await c.query("select data, object_key from attachments where org_id=$1 and id='ph1'", [s.orgId])).rows[0]);

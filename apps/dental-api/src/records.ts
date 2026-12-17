@@ -21,6 +21,20 @@ const CLIN = ["dental.chart", "dental.treat", "dental.plan"];
 /** S26: which engine file category each attachment kind uses in the object store; a kind with none (3D scans) stays in the database. */
 const OBJECT_CATEGORY: Partial<Record<AttachmentKind, objectStore.FileCategory>> = { PHOTO: "CLINICAL_PHOTO", XRAY_IMAGE: "CLINICAL_PHOTO", DICOM_FILE: "DICOM", DOCUMENT: "DOCUMENT" };
 
+/**
+ * PHOTO_USE consent gate for PHOTO attachments. The patient's latest PHOTO_USE consent record decides: it must exist,
+ * belong to this patient and not have been withdrawn. The newest record is the one signed last (the signed-at time,
+ * insertion order breaking ties). Withdrawing that latest form blocks photo upload, download and compare until a new
+ * PHOTO_USE consent is signed; signing again after a withdrawal restores access. Only the PHOTO kind is gated —
+ * XRAY_IMAGE, DICOM_FILE, DOCUMENT and SCAN_3D are clinical/record media and keep their existing rules.
+ */
+export async function requirePhotoConsent(x: Ctx, patientRef: string): Promise<void> {
+  const r = await x.c.query("select consent, withdrawn from consents where org_id=$1 and patient_ref=$2 and kind='PHOTO_USE' order by coalesce((consent->>'at')::timestamptz, created_at) desc, created_at desc, id desc limit 1", [x.orgId, patientRef]);
+  const latest = r.rows[0] as { consent: ConsentRecord; withdrawn: boolean } | undefined;
+  if (!latest || latest.withdrawn || latest.consent.kind !== "PHOTO_USE" || !consentSupports(latest.consent, patientRef).ok)
+    throw new DomainError("PHOTO_CONSENT_REQUIRED", "an active PHOTO_USE consent for this patient is required to upload, view or compare dental photos");
+}
+
 export function recordsApi(d: Deps, op: Op, scanUpload: (orgId: string, subjectId: string, filename: string, bytes: Uint8Array) => Promise<{ scanned: boolean }> = async () => ({ scanned: false })) {
   // ------------------------------------------------------------------ clinical notes
   const noteDraft = op({ name: "draft-note", perm: CLIN, write: true, entity: "note" }, async (x, i: Rec) => {
@@ -139,6 +153,7 @@ export function recordsApi(d: Deps, op: Op, scanUpload: (orgId: string, subjectI
   const atUpload = op({ name: "upload-attachment", perm: [...CLIN, "dental.assist", "dental.front_desk"], write: true, entity: "attachment" }, async (x, i: Rec) => {
     const id = ident(i.attachmentId, "attachmentId"); const patientRef = ident(i.patientRef, "patientRef"); await patientDob(x.c, x.orgId, patientRef);
     const kind = oneOf(i.kind, "kind", ATTACHMENT_KINDS); const b64 = str(i.dataBase64, "dataBase64", 9_000_000);
+    if (kind === "PHOTO") await requirePhotoConsent(x, patientRef); // no PHOTO bytes are scanned, stored or recorded without an active PHOTO_USE consent
     if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) throw bad("dataBase64 is not valid base64");
     const data = Buffer.from(b64, "base64"); const chk = checkAttachment(kind, typeof i.mime === "string" ? i.mime : "", data);
     await scanUpload(x.orgId, id, String(i.filename ?? "upload"), data); // E47: with dental.upload_scan ON only a verified-clean file is stored (fail closed); OFF = unchanged
@@ -157,6 +172,7 @@ export function recordsApi(d: Deps, op: Op, scanUpload: (orgId: string, subjectI
     attachments: (await x.c.query("select id,patient_ref,kind,filename,mime,size_bytes,sha256,teeth,appointment_id,exam_id,study_uid,caption,created_by,created_at,archived_at from attachments where org_id=$1 and patient_ref=$2 and archived_at is null and ($3::int is null or teeth @> to_jsonb($3::int)) order by created_at desc limit 300", [x.orgId, i.patientRef, i.tooth ?? null])).rows.map((r) => atView(r as Rec)) }));
   const atGet = op({ name: "get-attachment", perm: ["dental.view"], audit: true, entity: "attachment" }, async (x, i: { attachmentId: string }) => {
     const r = await row(x.c, "attachments" as never, x.orgId, i.attachmentId);
+    if (r.kind === "PHOTO") await requirePhotoConsent(x, String(r.patient_ref)); // withdrawn photo consent also blocks reading photos recorded while it was active
     if (!r.object_key) return { ...atView(r), data: r.data as Buffer };
     if (!d.objects) throw new DomainError("PROVIDER_NOT_CONFIGURED", "this file is in the object store, which is not configured here");
     try { return { ...atView(r), data: await objectStore.readFor(d.objects.store, x.orgId, { key: r.object_key, orgRef: x.orgId, category: OBJECT_CATEGORY[r.kind as AttachmentKind]!, contentType: r.mime, sizeBytes: Number(r.size_bytes), sha256: r.sha256, state: "AVAILABLE" }) }; }
