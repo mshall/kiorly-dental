@@ -12,9 +12,11 @@ import { GateError } from "./core.ts";
 import { csvWriter, ledgerExport, requestStats, xlsxWriter } from "@kiorly/engines";
 import { WORKSPACE_HEADER, workspaceGateOn, workspaceStale } from "./workspace-gate.ts";
 import { handlePartnerMarketplaceRead } from "./partner-marketplace-reads.ts";
+import { pickLocale, publicBaseFor, renderNotFound, renderPortal } from "./passport-portal.core.ts";
 
 const STATUS: Record<string, number> = { CREDENTIAL_LAPSED: 403, FOUR_EYES_REQUIRED: 403, NOT_QUALIFIED: 403, APPROVAL_REQUIRED: 409, APPROVAL_MISMATCH: 409, APPROVAL_USED: 409, WRITE_OFF_TOO_LARGE: 409, GATE_RECORDER_REQUIRED: 403, GATE_EVIDENCE_REQUIRED: 400, IDENTITY_NOT_CONFIGURED: 503, SAFETY_BLOCK: 409, CLINICAL_APPROVER_REQUIRED: 403, PAYOUT_GROSS_MISMATCH: 409, PAYMENT_NOT_CAPTURED: 409, ALREADY_PAID_OUT: 409, AMOUNT_MISMATCH: 409, ALREADY_MATCHED: 409, MAKER_CANNOT_CHECK: 403, CHECKER_LACKS_ROLE: 403, NOT_PENDING: 409, ALREADY_APPROVED: 409, ALREADY_ON_ORDER: 409, NOTHING_TO_ORDER: 409, NOT_APPROVED: 409, REVIEW_NOT_FOUND: 404, KIOREX_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, SECRETS_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
   BAD_REQUEST: 400, INVALID_INPUT: 400, NO_ACTIVE_PRICE: 409, PAN_NOT_ACCEPTED: 400, REASON_REQUIRED: 400, DEV_ROLE_UNKNOWN: 400, NOT_STAFF: 403, ORG_CHOICE_REQUIRED: 409, PASSPORT_NOT_CONFIGURED: 503, PASSPORT_UNAVAILABLE: 503, CHECKOUT_HOST_NOT_ALLOWED: 502, IDEMPOTENCY_KEY_REQUIRED: 400, WORKSPACE_STALE: 409, UNAUTHENTICATED: 401, FORBIDDEN: 403, FEATURE_DISABLED: 403, CREDENTIAL_REQUIRED: 403, NOT_FOUND: 404,
+  PORTAL_SLUG_INVALID: 400, PORTAL_COLOR_INVALID: 400, PORTAL_LOGO_INVALID: 400, PORTAL_ORIGIN_INVALID: 400, PORTAL_SERVICES_INVALID: 400, PORTAL_SLUG_TAKEN: 409, PORTAL_NOT_READY: 409,
   VERSION_CONFLICT: 409, SLOT_UNAVAILABLE: 409, DUPLICATE: 409, INVALID_TRANSITION: 409, TERMINAL_STATE: 409, SIGNED_IMMUTABLE: 409, BASE_NOT_SIGNED: 409, CANNOT_START: 409,
   DISINFECTION_REQUIRED: 409, PACK_NOT_RELEASED: 409, PACK_EXPIRED: 409, PACK_ALREADY_USED: 409, PACK_RECALLED: 409, CYCLE_MISMATCH: 409, NO_POLICY_CONFIGURED: 409, BI_ALREADY_RECORDED: 409,
   MARKETPLACE_CLOSED: 409, CONSENT_REQUIRED: 409, TEMPLATE_NOT_APPROVED: 409, CYCLE_NOT_UNLOADED: 409, ALREADY_UNLOADED: 409, LOAD_RUNNING: 409, LOAD_CLOSED: 409, LEGAL_REVIEW_REQUIRED: 409, ALLERGY_CHECK_REQUIRED: 409, CONTROLLED_NOT_PERMITTED: 422, INVALID_SIGNATURE: 401, COMMS_NOT_CONFIGURED: 503, OVERPAYMENT: 409, REFUND_TOO_LARGE: 409, HAS_RECEIPTS: 409, PRICE_MISSING: 409, COVERAGE_REQUIRED: 409, COVERAGE_EXPIRED: 409, NOT_LINKED: 403, LINK_CODE_INVALID: 400, ATTACHMENT_TOO_LARGE: 413, INTEGRATION_NOT_CONFIGURED: 501, GUARDIAN_REQUIRED: 409, CHAIR_UNAVAILABLE: 409, IDEMPOTENCY_KEY_REUSED: 409, NOT_A_BI_FAILURE: 409, ITEM_DONE: 409, QUOTE_PRICE_MISSING: 409, QUOTE_PLAN_CLOSED: 409, QUOTE_EXPIRED: 409, QUOTE_STALE: 409, LOT_EXPIRED: 409, LOT_RECALLED: 409, LOT_EXHAUSTED: 409, REGISTRATION_INCOMPLETE: 422,
@@ -43,7 +45,7 @@ const status = (e: unknown) => {
   return d ? STATUS[d.code] ?? 422 : 500;
 };
 
-interface Req { p: Principal; body: Rec; params: string[]; query: URLSearchParams; key: string }
+interface Req { headers: IncomingMessage["headers"]; p: Principal; body: Rec; params: string[]; query: URLSearchParams; key: string }
 /** A handler may answer with raw bytes (file download, CSV) instead of JSON. */
 export interface RawReply { __raw: true; status?: number; headers: Record<string, string>; body: Buffer | string }
 type Rec = Record<string, any>;
@@ -55,7 +57,7 @@ async function staffWorkspaceStale(app: App, p: Principal, contextId: string | s
   return !!sub && workspaceStale({ sub, localOrgId: p.orgId, contextId });
 }
 
-export interface ServerOptions { /** rollout of the French and Spanish interface (platform.i18n_fr, platform.i18n_es); both OFF unless the environment turns them on */ i18n?: { fr?: boolean; es?: boolean }; db?: Db; devLogin?: boolean; staff?: import("./staff-signin.ts").StaffSignIn; webRoot?: string; corsOrigins?: string[]; metricsToken?: string; log?: (line: string) => void; metrics?: Metrics; ready?: () => Promise<boolean>; scrapeGauges?: () => Promise<Record<string, number>> }
+export interface ServerOptions { /** KD_PUBLIC_URL: the origin printed in the public page QR (else the request host) */ publicBaseUrl?: string; /** rollout of the French and Spanish interface (platform.i18n_fr, platform.i18n_es); both OFF unless the environment turns them on */ i18n?: { fr?: boolean; es?: boolean }; db?: Db; devLogin?: boolean; staff?: import("./staff-signin.ts").StaffSignIn; webRoot?: string; corsOrigins?: string[]; metricsToken?: string; log?: (line: string) => void; metrics?: Metrics; ready?: () => Promise<boolean>; scrapeGauges?: () => Promise<Record<string, number>> }
 /** The linked patient a service-plane call speaks for (nothing else from the body reaches the read operations). */
 const svcWho = (b: Rec | undefined) => ({ patientRef: b?.patientRef, kiorexUserRef: b?.kiorexUserRef });
 export function buildServer(app: App, tokens: TokenService, opts: ServerOptions = {}): Server & { routeTable: { method: string; path: string; auth: boolean }[] } {
@@ -366,6 +368,24 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   // S17 sealed documents: issue (records the hash under a verification code), download the PDF, public check of a code (no patient data)
   w("/v1/documents", ({ p, body, key }) => app.docIssue(p, body, key));
   r("/v1/documents/:code/pdf", async ({ p, params }): Promise<RawReply> => { const o = await app.docPdf(p, { code: params[0]! }); return { __raw: true, headers: { "content-type": "application/pdf", "content-disposition": `attachment; filename="${o.filename}"`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" }, body: o.bytes }; });
+  // Branded public page (PASSPORT_SCALE_01 section 08, flag dental.passport_portal, launch-locked OFF). Staff: /v1/passport-portal/*; public: /v1/public/portal/:slug (JSON) and /p/:slug (HTML).
+  // Every case that is not a published page of an active practice with the flag ON answers the same 404, byte for byte.
+  r("/v1/passport-portal/portal", ({ p }) => app.passportPortalGet(p, {}));
+  w("/v1/passport-portal/portal", ({ p, body, key }) => app.passportPortalSave(p, body ?? {}, key), "PUT");
+  w("/v1/passport-portal/portal/publish", ({ p, key }) => app.passportPortalPublish(p, {}, key));
+  w("/v1/passport-portal/portal/unpublish", ({ p, key }) => app.passportPortalUnpublish(p, {}, key));
+  r("/v1/passport-portal/portal/qr", ({ p, query }) => app.passportPortalQr(p, { source: query.get("source") ?? "poster" }));
+  add("GET", "/v1/public/portal/:slug", async ({ params }): Promise<RawReply> => {
+    const pp = await app.passportPortalPublic(String(params[0]).toLowerCase());
+    if (!pp) return { __raw: true, status: 404, headers: { "content-type": "application/json", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow", "x-content-type-options": "nosniff" }, body: JSON.stringify({ error: "NOT_FOUND", code: "NOT_FOUND" }) };
+    return { __raw: true, headers: { "content-type": "application/json", "cache-control": "public, max-age=60", "x-robots-tag": "index, follow", "x-content-type-options": "nosniff" }, body: JSON.stringify(pp) };
+  }, { auth: false, read: true });
+  add("GET", "/p/:slug", async ({ params, query, headers }): Promise<RawReply> => {
+    const locale = pickLocale(query.get("l"), String(headers["accept-language"] ?? ""));
+    const pp = await app.passportPortalPublic(String(params[0]).toLowerCase());
+    const out = pp ? renderPortal(pp, locale, publicBaseFor(opts.publicBaseUrl, String(headers.host ?? ""), String(headers["x-forwarded-proto"] ?? ""))) : renderNotFound(locale);
+    return { __raw: true, status: out.status, headers: { ...out.headers, vary: "accept-language" }, body: out.body };
+  }, { auth: false, read: true });
   add("GET", "/v1/public/documents/:org/:code", ({ params }) => app.verifyDocument(params[0]!, params[1]!), { auth: false, read: true });
   r("/v1/patients/:ref/perio", ({ p, params }) => wc.perioList(p, { patientRef: params[0]! }));
   w("/v1/credentials", ({ p, body, key }) => app.st.credRecord(p, body, key));
@@ -551,7 +571,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
       const body = await readBody(req, route.big ? 9_500_000 : 1_000_000);
       const key = String(req.headers["idempotency-key"] ?? "");
       if (route.needsKey && route.auth && !/^[A-Za-z0-9_.:~-]{8,120}$/.test(key)) throw new DomainError("IDEMPOTENCY_KEY_REQUIRED", "send an Idempotency-Key header (8 to 120 characters)");
-      const out = await route.h({ p, body, params: route.re.exec(url.pathname)!.slice(1).map(decodeURIComponent), query: url.searchParams, key });
+      const out = await route.h({ headers: req.headers, p, body, params: route.re.exec(url.pathname)!.slice(1).map(decodeURIComponent), query: url.searchParams, key });
       if (out && typeof out === "object" && (out as RawReply).__raw) { const o = out as RawReply; res.writeHead(o.status ?? 200, o.headers); return res.end(o.body); }
       send(res, 200, out);
     } catch (e) {

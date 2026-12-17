@@ -94,6 +94,7 @@ export const dentalManifest: VerticalManifest = {
     { key: "dental.rx_templates", description: "Prescription record templates; eRx hand-off stays off (D09)", defaultOn: true, launchLocked: false },
     { key: "dental.credential_events", description: "OB-30: emit ProviderCredentialStatusChanged (contracts 1.72.0) for staff credentials (verified, revoked, expiring, expired) to Kiorly; ids, codes and dates only. Launch-locked until Kiorly consumes it (gate as clinic.credential_events)", defaultOn: false, launchLocked: true },
     { key: "dental.agency_requests", description: "Visit requests from medical travel agencies, shown only after the patient agrees in Kiorly: list, accept, decline, complete (needs counsel sign-off)", defaultOn: false, launchLocked: true },
+    { key: "dental.passport_portal", description: "Branded public page /p/:slug for the practice (PASSPORT_SCALE_01 section 08): a draft by default, published only by the practice, indexable only once published. Launch-locked: a Kiorly admin records the gate per practice; OFF answers the same 404 as an unknown page", defaultOn: false, launchLocked: true },
     { key: "dental.dictation", description: "Voice dictation (clinical AI): not built, stays off", defaultOn: false, launchLocked: true },
     { key: "dental.ai", description: "AI assistants (non-diagnostic only); diagnostic dental AI is not built and stays disabled", defaultOn: false, launchLocked: true },
   ],

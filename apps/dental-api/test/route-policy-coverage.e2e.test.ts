@@ -24,6 +24,8 @@ const PUBLIC: Record<string, string> = {
   "GET /v1/public/pay-links/:org/:token": "S04 pay-by-link: needs the link's random secret (hash compared in constant time), active and unexpired, Kiorly Pay on; answers only practice, invoice number and amount due",
   "POST /v1/public/pay-links/:org/:token/start": "S04 pay-by-link: same link checks, then the Kiorly Pay patient flow for that one invoice (idempotent by attemptKey); OFF while dental.kiorly_pay is off",
   "POST /v1/public/checkin/:org": "S23 QR self check-in: needs a signed, expiring token bound to the organisation, branch and visit; answers only the last four characters of the visit",
+  "GET /v1/public/portal/:slug": "PASSPORT_SCALE_01 branded page, JSON: only a PUBLISHED page of an activated practice with dental.passport_portal on, through an explicit allow-list (no ids, no patient data); every other case is one 404",
+  "GET /p/:slug": "PASSPORT_SCALE_01 branded page, HTML: same visibility rule and the same byte-identical 404; noindex unless published; strict CSP; no personal data in the URL",
   "GET /v1/auth/dev-orgs": "development and simulated mode only (devLogin option), not mounted in production", "POST /v1/auth/dev-login": "development and simulated mode only, not mounted in production",
 };
 const fill = (path: string) => path.replace(/:[a-zA-Z]+/g, "x");
