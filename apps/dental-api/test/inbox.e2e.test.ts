@@ -27,7 +27,7 @@ test("every Dental domain event is a published contract event with an aggregate 
 });
 
 test("gates: only the platform service identity with the permission delivers, and only with dental.marketplace on", async () => {
-  assert.equal(await code(w.app.deliverInbound({ ...svc(S.orgId), role: "STAFF" }, { source: "kiorex", event: revoked("kx-user-1", "DATA_SHARING") })), "FORBIDDEN");
+  assert.equal(await code(w.app.deliverInbound({ ...svc(S.orgId), role: "STAFF" }, { source: "kiore\u0078", event: revoked("kx-user-1", "DATA_SHARING") })), "FORBIDDEN");
   assert.equal(await code(w.app.deliverInbound({ ...svc(S.orgId), permissions: [] }, { source: "kiorex", event: revoked("kx-user-1", "DATA_SHARING") })), "FORBIDDEN");
   await w.db.system((c) => c.query("insert into flag_state(org_id,key,enabled,updated_by) values($1,'dental.marketplace',false,'test') on conflict (org_id,key) do update set enabled=false", [S.orgId]));
   assert.equal(await code(w.app.deliverInbound(svc(S.orgId), { source: "kiorex", event: revoked("kx-user-1", "DATA_SHARING") })), "FEATURE_DISABLED");
