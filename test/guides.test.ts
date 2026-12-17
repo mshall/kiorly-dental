@@ -27,7 +27,7 @@ test("steps are numbered 1..n with no gaps and filtering by predicate keeps them
   for (const t of tasks()) {
     const md = readFileSync(join(G, "articles", "en", `${t.guideId}.md`), "utf8"); const nums = [...md.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
     assert.deepEqual(nums, nums.map((_, i) => i + 1), t.guideId);
-    for (const perms of [[], t.steps.flatMap((s) => s.when).filter((w: string) => w.startsWith("perm:")).map((w: string) => w.slice(5))]) {
+    for (const perms of [[], t.steps.flatMap((s: { when: string[] }) => s.when).filter((w: string) => w.startsWith("perm:")).map((w: string) => w.slice(5))]) {
       const kept = t.steps.filter((s: { when: string[] }) => s.when.every((w) => (w.startsWith("perm:") ? perms.includes(w.slice(5)) : !w.startsWith("!perm:") || !perms.includes(w.slice(6)))));
       const ungated = t.steps.filter((s: { when: string[] }) => !s.when.some((w) => w.includes("perm:"))).length;
       assert.ok(kept.length >= ungated && kept.length <= t.steps.length, `${t.guideId}: filtered steps stay within bounds`);
