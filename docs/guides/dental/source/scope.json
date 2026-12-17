@@ -1,0 +1,30 @@
+{
+ "dispositions": [
+  {"match": "views/platform.js", "status": "EXCLUDED_INTERNAL_ADMIN", "reason": "Kiorly platform administration; never published in public guides"},
+  {"match": "views/settings.js", "status": "ADMIN_PERSONA_LATER", "reason": "Practice administrator persona; separate guide batch"},
+  {"match": "views/reports.js", "status": "ADMIN_PERSONA_LATER", "reason": "Practice administrator persona; separate guide batch"},
+  {"match": "views/fi.js", "status": "ADMIN_PERSONA_LATER", "reason": "Financial intelligence for owners; separate guide batch"},
+  {"match": "views/command.js", "status": "ADMIN_PERSONA_LATER", "reason": "Billing command centre; separate guide batch"},
+  {"match": "views/agency.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Agency requests, flag-gated; next batch"},
+  {"match": "views/perio.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Gum chart; next batch"},
+  {"match": "views/recalls.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Recalls; next batch"},
+  {"match": "views/sterilization.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Sterilisation; next batch"},
+  {"match": "views/today.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Today dashboard; next batch"},
+  {"match": "views/practice.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Practice overview; next batch"},
+  {"match": "views/chairside.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Residual controls of chairside (open chart / open perio links); next batch"},
+  {"match": "views/records.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Residual controls: prescription records and specialty records; next batch"},
+  {"match": "views/plans.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Residual plan-card controls (decline, cancel, PDF); next batch"},
+  {"match": "views/billing.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Residual controls: insurance coverage and claims, payers; next batch"},
+  {"match": "views/patients.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Patient registration and profile editing (front desk); next batch"},
+  {"match": "views/schedule.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Residual schedule controls; next batch"},
+  {"match": "views/calendar.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Calendar controls beyond the move dialog; next batch"},
+  {"match": "views/lab.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Residual lab controls; next batch"},
+  {"match": "views/chart.js", "status": "BACKLOG_NEXT_BATCH", "reason": "Residual chart controls; next batch"}
+ ],
+ "surfaces": [
+  {"surface": "Staff web, desktop browser (ar, en, fr, es)", "result": "COVERED", "note": "Guides and matrix built from code; labels verified against shipped locale resources"},
+  {"surface": "Staff web, tablet and phone browser", "result": "COVERED_STATIC", "note": "Same screens, responsive; no separate touch capture in this pass"},
+  {"surface": "Kiorly staff mobile app (native)", "result": "JUSTIFIED_NA_IN_THIS_REPO", "note": "The native app lives in another repository (KFB-ACCOUNT-MOBILE); this repo only serves its bootstrap API. Blocker for native capture: needs device or simulator build of that app"},
+  {"surface": "Local capture (Playwright, synthetic data)", "result": "SEE_CAPTURE_REPORT", "note": "See capture/REPORT.md"}
+ ]
+}

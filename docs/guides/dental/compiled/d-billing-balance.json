@@ -1,0 +1,219 @@
+{
+ "guideId": "d-billing-balance",
+ "product": "dental",
+ "module": "billing",
+ "personas": [
+  "billing",
+  "coordinator"
+ ],
+ "riskTier": "FINANCIAL",
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.billing"
+  ],
+  "shortcut": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "tab.billing",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.billing.view"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Billing"
+    ],
+    "ar": [
+     "الفواتير"
+    ],
+    "fr": [
+     "Billing"
+    ],
+    "es": [
+     "Billing"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "billing.fromPlan",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.billing.manage"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Invoice from plan"
+    ],
+    "ar": [
+     "فاتورة من الخطة"
+    ],
+    "fr": [
+     "Invoice from plan"
+    ],
+    "es": [
+     "Invoice from plan"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "click",
+   "labelKey": "billing.issue",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.billing.manage",
+    "state:invoice=DRAFT"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Issue"
+    ],
+    "ar": [
+     "إصدار"
+    ],
+    "fr": [
+     "Issue"
+    ],
+    "es": [
+     "Issue"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "click",
+   "labelKey": "billing.takePayment",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.billing.manage",
+    "state:invoice=ISSUED"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Take payment"
+    ],
+    "ar": [
+     "تحصيل دفعة"
+    ],
+    "fr": [
+     "Take payment"
+    ],
+    "es": [
+     "Take payment"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "read",
+   "labelKey": "billing.balance",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Balance"
+    ],
+    "ar": [
+     "الرصيد"
+    ],
+    "fr": [
+     "Balance"
+    ],
+    "es": [
+     "Balance"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "click",
+   "labelKey": "billing.exportCsv",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.billing.view"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Export CSV for your accountant"
+    ],
+    "ar": [
+     "تصدير CSV للمحاسب"
+    ],
+    "fr": [
+     "Export CSV for your accountant"
+    ],
+    "es": [
+     "Export CSV for your accountant"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

@@ -1,0 +1,3789 @@
+[
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.tab.billing",
+  "taskId": "d-billing-balance",
+  "route": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "actionType": "click",
+  "preconditions": [
+   "A plan that is accepted, in progress or completed, with prices in your fee schedule.",
+   "This is the clinic's own payment record. Kiorly Dental does not report to any tax authority."
+  ],
+  "persona": [
+   "billing",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.billing.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-balance",
+  "stepId": "s1",
+  "deepLink": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "tab.billing",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.billing.fromPlan",
+  "taskId": "d-billing-balance",
+  "route": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "actionType": "click",
+  "preconditions": [
+   "A plan that is accepted, in progress or completed, with prices in your fee schedule.",
+   "This is the clinic's own payment record. Kiorly Dental does not report to any tax authority."
+  ],
+  "persona": [
+   "billing",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.billing.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-balance",
+  "stepId": "s2",
+  "deepLink": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "billing.fromPlan",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.billing.issue",
+  "taskId": "d-billing-balance",
+  "route": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "actionType": "click",
+  "preconditions": [
+   "A plan that is accepted, in progress or completed, with prices in your fee schedule.",
+   "This is the clinic's own payment record. Kiorly Dental does not report to any tax authority."
+  ],
+  "persona": [
+   "billing",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.billing.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-balance",
+  "stepId": "s3",
+  "deepLink": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "billing.issue",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.billing.takePayment",
+  "taskId": "d-billing-balance",
+  "route": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "actionType": "click",
+  "preconditions": [
+   "A plan that is accepted, in progress or completed, with prices in your fee schedule.",
+   "This is the clinic's own payment record. Kiorly Dental does not report to any tax authority."
+  ],
+  "persona": [
+   "billing",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.billing.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-balance",
+  "stepId": "s4",
+  "deepLink": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "billing.takePayment",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.billing.balance",
+  "taskId": "d-billing-balance",
+  "route": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "actionType": "read",
+  "preconditions": [
+   "A plan that is accepted, in progress or completed, with prices in your fee schedule.",
+   "This is the clinic's own payment record. Kiorly Dental does not report to any tax authority."
+  ],
+  "persona": [
+   "billing",
+   "coordinator"
+  ],
+  "permissionPredicate": "dental.billing.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-balance",
+  "stepId": "s5",
+  "deepLink": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "billing.balance",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.billing.exportCsv",
+  "taskId": "d-billing-balance",
+  "route": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "actionType": "click",
+  "preconditions": [
+   "A plan that is accepted, in progress or completed, with prices in your fee schedule.",
+   "This is the clinic's own payment record. Kiorly Dental does not report to any tax authority."
+  ],
+  "persona": [
+   "billing",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.billing.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-balance",
+  "stepId": "s6",
+  "deepLink": "#/patients/<patient ref>/billing  (all invoices: #/billing)",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "billing.exportCsv",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.nav.billing",
+  "taskId": "d-billing-online",
+  "route": "#/billing/invoices",
+  "actionType": "click",
+  "preconditions": [
+   "Kiorly Pay is available only when Kiorly has switched it on for your practice. The screen does not show whether the payment service is in test or live mode, so confirm with Kiorly before using it with real patients.",
+   "The invoice must be issued and have a balance."
+  ],
+  "persona": [
+   "billing"
+  ],
+  "permissionPredicate": "perm:dental.billing.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Gate: flag dental.kiorly_pay ON for the practice and a merchant set up by a Kiorly administrator.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-online",
+  "stepId": "s1",
+  "deepLink": "#/billing/invoices",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.billing",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.kp.payOnline",
+  "taskId": "d-billing-online",
+  "route": "#/billing/invoices",
+  "actionType": "click",
+  "preconditions": [
+   "Kiorly Pay is available only when Kiorly has switched it on for your practice. The screen does not show whether the payment service is in test or live mode, so confirm with Kiorly before using it with real patients.",
+   "The invoice must be issued and have a balance."
+  ],
+  "persona": [
+   "billing"
+  ],
+  "permissionPredicate": "perm:dental.billing.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Gate: flag dental.kiorly_pay ON for the practice and a merchant set up by a Kiorly administrator.",
+  "gates": [
+   "flag:dental.kiorly_pay"
+  ],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-online",
+  "stepId": "s2",
+  "deepLink": "#/billing/invoices",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "kp.payOnline",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.kp.createLink",
+  "taskId": "d-billing-online",
+  "route": "#/billing/invoices",
+  "actionType": "click",
+  "preconditions": [
+   "Kiorly Pay is available only when Kiorly has switched it on for your practice. The screen does not show whether the payment service is in test or live mode, so confirm with Kiorly before using it with real patients.",
+   "The invoice must be issued and have a balance."
+  ],
+  "persona": [
+   "billing"
+  ],
+  "permissionPredicate": "perm:dental.billing.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Gate: flag dental.kiorly_pay ON for the practice and a merchant set up by a Kiorly administrator.",
+  "gates": [
+   "flag:dental.kiorly_pay"
+  ],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-online",
+  "stepId": "s3",
+  "deepLink": "#/billing/invoices",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "kp.createLink",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.kp.link",
+  "taskId": "d-billing-online",
+  "route": "#/billing/invoices",
+  "actionType": "read",
+  "preconditions": [
+   "Kiorly Pay is available only when Kiorly has switched it on for your practice. The screen does not show whether the payment service is in test or live mode, so confirm with Kiorly before using it with real patients.",
+   "The invoice must be issued and have a balance."
+  ],
+  "persona": [
+   "billing"
+  ],
+  "permissionPredicate": "dental.billing.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Gate: flag dental.kiorly_pay ON for the practice and a merchant set up by a Kiorly administrator.",
+  "gates": [
+   "flag:dental.kiorly_pay"
+  ],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-online",
+  "stepId": "s4",
+  "deepLink": "#/billing/invoices",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "kp.link",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "billing",
+  "featureId": "billing.paylink.copy",
+  "taskId": "d-billing-online",
+  "route": "#/billing/invoices",
+  "actionType": "click",
+  "preconditions": [
+   "Kiorly Pay is available only when Kiorly has switched it on for your practice. The screen does not show whether the payment service is in test or live mode, so confirm with Kiorly before using it with real patients.",
+   "The invoice must be issued and have a balance."
+  ],
+  "persona": [
+   "billing"
+  ],
+  "permissionPredicate": "perm:dental.billing.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Gate: flag dental.kiorly_pay ON for the practice and a merchant set up by a Kiorly administrator.",
+  "gates": [
+   "flag:dental.kiorly_pay"
+  ],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "d-billing-online",
+  "stepId": "s5",
+  "deepLink": "#/billing/invoices",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "paylink.copy",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/billing.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.nav.schedule",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "click",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s1",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.schedule",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.schedule.book",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "click",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s2",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "schedule.book",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.patient",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "select",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s3",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "patient",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.schedule.chair",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "select",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s4",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "schedule.chair",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.date",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "enter",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s5",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "date",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.schedule.minutes",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "select",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s6",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "schedule.minutes",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.schedule.pickTime",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "select",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s7",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "schedule.pickTime",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.schedule.book",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "click",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s8",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "schedule.book",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.ap.checkIn",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "click",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "any(perm:dental.front_desk|perm:dental.assist|perm:dental.plan)",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s9",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "ap.checkIn",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "schedule",
+  "featureId": "schedule.ap.reschedule",
+  "taskId": "d-chair-schedule",
+  "route": "#/schedule",
+  "actionType": "click",
+  "preconditions": [
+   "At least one active chair exists. An administrator adds chairs in Settings.",
+   "Only free times are offered: the system refuses a chair or dentist double-booking."
+  ],
+  "persona": [
+   "coordinator",
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "any(perm:dental.front_desk|perm:dental.assist|perm:dental.plan)",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-chair-schedule",
+  "stepId": "s10",
+  "deepLink": "#/schedule",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "ap.reschedule",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/schedule.js",
+   "apps/dental-web/public/js/views/calendar.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.nav.patients",
+  "taskId": "d-chart-navigate",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "click",
+  "preconditions": [
+   "You are signed in and the practice is active (no pending clinical safety review banner).",
+   "The patient is already registered. Registration is a front-desk task."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_READ",
+  "guideId": "d-chart-navigate",
+  "stepId": "s1",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.patients",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.search",
+  "taskId": "d-chart-navigate",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "enter",
+  "preconditions": [
+   "You are signed in and the practice is active (no pending clinical safety review banner).",
+   "The patient is already registered. Registration is a front-desk task."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_READ",
+  "guideId": "d-chart-navigate",
+  "stepId": "s2",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "search",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.tab.chart",
+  "taskId": "d-chart-navigate",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "click",
+  "preconditions": [
+   "You are signed in and the practice is active (no pending clinical safety review banner).",
+   "The patient is already registered. Registration is a front-desk task."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_READ",
+  "guideId": "d-chart-navigate",
+  "stepId": "s3",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "tab.chart",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.numbering",
+  "taskId": "d-chart-navigate",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "select",
+  "preconditions": [
+   "You are signed in and the practice is active (no pending clinical safety review banner).",
+   "The patient is already registered. Registration is a front-desk task."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_READ",
+  "guideId": "d-chart-navigate",
+  "stepId": "s4",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.numbering",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.surfaces",
+  "taskId": "d-chart-navigate",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "read",
+  "preconditions": [
+   "You are signed in and the practice is active (no pending clinical safety review banner).",
+   "The patient is already registered. Registration is a front-desk task."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_READ",
+  "guideId": "d-chart-navigate",
+  "stepId": "s6",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.surfaces",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.legend",
+  "taskId": "d-chart-navigate",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "read",
+  "preconditions": [
+   "You are signed in and the practice is active (no pending clinical safety review banner).",
+   "The patient is already registered. Registration is a front-desk task."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_READ",
+  "guideId": "d-chart-navigate",
+  "stepId": "s7",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.legend",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.asText",
+  "taskId": "d-chart-navigate",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "read",
+  "preconditions": [
+   "You are signed in and the practice is active (no pending clinical safety review banner).",
+   "The patient is already registered. Registration is a front-desk task."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_READ",
+  "guideId": "d-chart-navigate",
+  "stepId": "s8",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.asText",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.tab.chart",
+  "taskId": "d-chart-record",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "click",
+  "preconditions": [
+   "You have chart permission. The examination must still be a draft to add or remove findings.",
+   "The record is what you observed. This guide covers how to record, not what to treat."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-chart-record",
+  "stepId": "s1",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "tab.chart",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.start",
+  "taskId": "d-chart-record",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "click",
+  "preconditions": [
+   "You have chart permission. The examination must still be a draft to add or remove findings.",
+   "The record is what you observed. This guide covers how to record, not what to treat."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-chart-record",
+  "stepId": "s2",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.start",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.condition",
+  "taskId": "d-chart-record",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "select",
+  "preconditions": [
+   "You have chart permission. The examination must still be a draft to add or remove findings.",
+   "The record is what you observed. This guide covers how to record, not what to treat."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-chart-record",
+  "stepId": "s4",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.condition",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.surfaces",
+  "taskId": "d-chart-record",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "select",
+  "preconditions": [
+   "You have chart permission. The examination must still be a draft to add or remove findings.",
+   "The record is what you observed. This guide covers how to record, not what to treat."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-chart-record",
+  "stepId": "s5",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.surfaces",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.material",
+  "taskId": "d-chart-record",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "select",
+  "preconditions": [
+   "You have chart permission. The examination must still be a draft to add or remove findings.",
+   "The record is what you observed. This guide covers how to record, not what to treat."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-chart-record",
+  "stepId": "s6",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.material",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.note",
+  "taskId": "d-chart-record",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "enter",
+  "preconditions": [
+   "You have chart permission. The examination must still be a draft to add or remove findings.",
+   "The record is what you observed. This guide covers how to record, not what to treat."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-chart-record",
+  "stepId": "s7",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "note",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.add",
+  "taskId": "d-chart-record",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "click",
+  "preconditions": [
+   "You have chart permission. The examination must still be a draft to add or remove findings.",
+   "The record is what you observed. This guide covers how to record, not what to treat."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-chart-record",
+  "stepId": "s8",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.add",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chart",
+  "featureId": "chart.chart.sign",
+  "taskId": "d-chart-record",
+  "route": "#/patients/<patient ref>/chart",
+  "actionType": "click",
+  "preconditions": [
+   "You have chart permission. The examination must still be a draft to add or remove findings.",
+   "The record is what you observed. This guide covers how to record, not what to treat."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.sign",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-chart-record",
+  "stepId": "s9",
+  "deepLink": "#/patients/<patient ref>/chart",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.sign",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/chart.js",
+   "apps/dental-web/public/js/odontogram.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "consent",
+  "featureId": "consent.tab.consents",
+  "taskId": "d-consent",
+  "route": "#/patients/<patient ref>/consents",
+  "actionType": "click",
+  "preconditions": [
+   "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist"
+  ],
+  "permissionPredicate": "dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT",
+  "guideId": "d-consent",
+  "stepId": "s1",
+  "deepLink": "#/patients/<patient ref>/consents",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "tab.consents",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "consent",
+  "featureId": "consent.consent.sign",
+  "taskId": "d-consent",
+  "route": "#/patients/<patient ref>/consents",
+  "actionType": "click",
+  "preconditions": [
+   "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT",
+  "guideId": "d-consent",
+  "stepId": "s2",
+  "deepLink": "#/patients/<patient ref>/consents",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "consent.sign",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "consent",
+  "featureId": "consent.consent.form",
+  "taskId": "d-consent",
+  "route": "#/patients/<patient ref>/consents",
+  "actionType": "select",
+  "preconditions": [
+   "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT",
+  "guideId": "d-consent",
+  "stepId": "s3",
+  "deepLink": "#/patients/<patient ref>/consents",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "consent.form",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "consent",
+  "featureId": "consent.consent.signedBy",
+  "taskId": "d-consent",
+  "route": "#/patients/<patient ref>/consents",
+  "actionType": "select",
+  "preconditions": [
+   "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT",
+  "guideId": "d-consent",
+  "stepId": "s4",
+  "deepLink": "#/patients/<patient ref>/consents",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "consent.signedBy",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "consent",
+  "featureId": "consent.consent.signerName",
+  "taskId": "d-consent",
+  "route": "#/patients/<patient ref>/consents",
+  "actionType": "enter",
+  "preconditions": [
+   "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT",
+  "guideId": "d-consent",
+  "stepId": "s5",
+  "deepLink": "#/patients/<patient ref>/consents",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "consent.signerName",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "consent",
+  "featureId": "consent.consent.guardianRef",
+  "taskId": "d-consent",
+  "route": "#/patients/<patient ref>/consents",
+  "actionType": "enter",
+  "preconditions": [
+   "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT",
+  "guideId": "d-consent",
+  "stepId": "s6",
+  "deepLink": "#/patients/<patient ref>/consents",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "consent.guardianRef",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "consent",
+  "featureId": "consent.consent.witness",
+  "taskId": "d-consent",
+  "route": "#/patients/<patient ref>/consents",
+  "actionType": "enter",
+  "preconditions": [
+   "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT",
+  "guideId": "d-consent",
+  "stepId": "s7",
+  "deepLink": "#/patients/<patient ref>/consents",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "consent.witness",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "consent",
+  "featureId": "consent.consent.method",
+  "taskId": "d-consent",
+  "route": "#/patients/<patient ref>/consents",
+  "actionType": "select",
+  "preconditions": [
+   "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT",
+  "guideId": "d-consent",
+  "stepId": "s8",
+  "deepLink": "#/patients/<patient ref>/consents",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "consent.method",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "consent",
+  "featureId": "consent.consent.signNow",
+  "taskId": "d-consent",
+  "route": "#/patients/<patient ref>/consents",
+  "actionType": "click",
+  "preconditions": [
+   "A consent form approved by legal review must exist. If none is approved, signing is blocked.",
+   "For a patient under the guardian-consent age, a guardian signs and you need the guardian identifier."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.front_desk",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT",
+  "guideId": "d-consent",
+  "stepId": "s9",
+  "deepLink": "#/patients/<patient ref>/consents",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "consent.signNow",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.tab.files",
+  "taskId": "d-files",
+  "route": "#/patients/<patient ref>/files",
+  "actionType": "click",
+  "preconditions": [
+   "Files must be JPEG, PNG, WebP, PDF, DICOM or STL and no larger than 6 MB.",
+   "Use synthetic or real patient files only inside the practice account where the patient is registered."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant",
+   "coordinator"
+  ],
+  "permissionPredicate": "dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-files",
+  "stepId": "s1",
+  "deepLink": "#/patients/<patient ref>/files",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "tab.files",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.files.upload",
+  "taskId": "d-files",
+  "route": "#/patients/<patient ref>/files",
+  "actionType": "click",
+  "preconditions": [
+   "Files must be JPEG, PNG, WebP, PDF, DICOM or STL and no larger than 6 MB.",
+   "Use synthetic or real patient files only inside the practice account where the patient is registered."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-files",
+  "stepId": "s2",
+  "deepLink": "#/patients/<patient ref>/files",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "files.upload",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.files.file",
+  "taskId": "d-files",
+  "route": "#/patients/<patient ref>/files",
+  "actionType": "select",
+  "preconditions": [
+   "Files must be JPEG, PNG, WebP, PDF, DICOM or STL and no larger than 6 MB.",
+   "Use synthetic or real patient files only inside the practice account where the patient is registered."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-files",
+  "stepId": "s3",
+  "deepLink": "#/patients/<patient ref>/files",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "files.file",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.files.kind",
+  "taskId": "d-files",
+  "route": "#/patients/<patient ref>/files",
+  "actionType": "select",
+  "preconditions": [
+   "Files must be JPEG, PNG, WebP, PDF, DICOM or STL and no larger than 6 MB.",
+   "Use synthetic or real patient files only inside the practice account where the patient is registered."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-files",
+  "stepId": "s4",
+  "deepLink": "#/patients/<patient ref>/files",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "files.kind",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.files.teeth",
+  "taskId": "d-files",
+  "route": "#/patients/<patient ref>/files",
+  "actionType": "enter",
+  "preconditions": [
+   "Files must be JPEG, PNG, WebP, PDF, DICOM or STL and no larger than 6 MB.",
+   "Use synthetic or real patient files only inside the practice account where the patient is registered."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-files",
+  "stepId": "s5",
+  "deepLink": "#/patients/<patient ref>/files",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "files.teeth",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.note",
+  "taskId": "d-files",
+  "route": "#/patients/<patient ref>/files",
+  "actionType": "enter",
+  "preconditions": [
+   "Files must be JPEG, PNG, WebP, PDF, DICOM or STL and no larger than 6 MB.",
+   "Use synthetic or real patient files only inside the practice account where the patient is registered."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-files",
+  "stepId": "s6",
+  "deepLink": "#/patients/<patient ref>/files",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "note",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.files.upload",
+  "taskId": "d-files",
+  "route": "#/patients/<patient ref>/files",
+  "actionType": "click",
+  "preconditions": [
+   "Files must be JPEG, PNG, WebP, PDF, DICOM or STL and no larger than 6 MB.",
+   "Use synthetic or real patient files only inside the practice account where the patient is registered."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-files",
+  "stepId": "s7",
+  "deepLink": "#/patients/<patient ref>/files",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "files.upload",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.imaging.request",
+  "taskId": "d-files",
+  "route": "#/patients/<patient ref>/files",
+  "actionType": "click",
+  "preconditions": [
+   "Files must be JPEG, PNG, WebP, PDF, DICOM or STL and no larger than 6 MB.",
+   "Use synthetic or real patient files only inside the practice account where the patient is registered."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist",
+   "assistant",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.imaging.request",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [
+   "flag:dental.imaging"
+  ],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-files",
+  "stepId": "s8",
+  "deepLink": "#/patients/<patient ref>/files",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "imaging.request",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.nav.lab",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "click",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s1",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.lab",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.lab.new",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "click",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s2",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "lab.new",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.patient",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "select",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s3",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "patient",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.lab.type",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "select",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s4",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "lab.type",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.files.teeth",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "enter",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s5",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "files.teeth",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.lab.material",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "select",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s6",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "lab.material",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.lab.shade",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "enter",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s7",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "lab.shade",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.lab.vendorKind",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "select",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s8",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "lab.vendorKind",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.lab.impression",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "select",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s9",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "lab.impression",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.lab.disinfect",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "click",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s10",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "lab.disinfect",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "lab",
+  "featureId": "lab.lab.ev.send",
+  "taskId": "d-lab-order",
+  "route": "#/lab",
+  "actionType": "click",
+  "preconditions": [
+   "Dental lab work only. Biopsies and pathology go to a pathology laboratory, never through this screen.",
+   "A physical impression must be disinfected before it leaves the clinic."
+  ],
+  "persona": [
+   "assistant",
+   "dentist"
+  ],
+  "permissionPredicate": "perm:dental.lab.manage",
+  "plan": "dental.access",
+  "orgBranchConstraints": "Requires the dental.lab_work_orders flag for the mobile workorders screen; the web Lab work screen needs the lab permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "d-lab-order",
+  "stepId": "s11",
+  "deepLink": "#/lab",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "lab.ev.send",
+  "sourceFiles": [
+   "apps/dental-web/public/js/main.js",
+   "apps/dental-web/public/js/views/lab.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.tab.notes",
+  "taskId": "d-notes",
+  "route": "#/patients/<patient ref>/notes",
+  "actionType": "click",
+  "preconditions": [
+   "The patient is open and you have chart permission."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-notes",
+  "stepId": "s1",
+  "deepLink": "#/patients/<patient ref>/notes",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "tab.notes",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.notes.new",
+  "taskId": "d-notes",
+  "route": "#/patients/<patient ref>/notes",
+  "actionType": "click",
+  "preconditions": [
+   "The patient is open and you have chart permission."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-notes",
+  "stepId": "s2",
+  "deepLink": "#/patients/<patient ref>/notes",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "notes.new",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.notes.kind",
+  "taskId": "d-notes",
+  "route": "#/patients/<patient ref>/notes",
+  "actionType": "select",
+  "preconditions": [
+   "The patient is open and you have chart permission."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-notes",
+  "stepId": "s3",
+  "deepLink": "#/patients/<patient ref>/notes",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "notes.kind",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.notes.subjective",
+  "taskId": "d-notes",
+  "route": "#/patients/<patient ref>/notes",
+  "actionType": "enter",
+  "preconditions": [
+   "The patient is open and you have chart permission."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-notes",
+  "stepId": "s4",
+  "deepLink": "#/patients/<patient ref>/notes",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "notes.subjective",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.save",
+  "taskId": "d-notes",
+  "route": "#/patients/<patient ref>/notes",
+  "actionType": "click",
+  "preconditions": [
+   "The patient is open and you have chart permission."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.chart",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-notes",
+  "stepId": "s5",
+  "deepLink": "#/patients/<patient ref>/notes",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "save",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "records",
+  "featureId": "records.chart.sign",
+  "taskId": "d-notes",
+  "route": "#/patients/<patient ref>/notes",
+  "actionType": "click",
+  "preconditions": [
+   "The patient is open and you have chart permission."
+  ],
+  "persona": [
+   "dentist",
+   "hygienist"
+  ],
+  "permissionPredicate": "perm:dental.sign",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-notes",
+  "stepId": "s6",
+  "deepLink": "#/patients/<patient ref>/notes",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "chart.sign",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.tab.plans",
+  "taskId": "d-plan-accept",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "The plan has been presented to the patient.",
+   "Accepting a price is not accepting treatment and is not consent. Both are recorded separately."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist",
+   "billing"
+  ],
+  "permissionPredicate": "dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT_FINANCIAL",
+  "guideId": "d-plan-accept",
+  "stepId": "s1",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "tab.plans",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.qt.title",
+  "taskId": "d-plan-accept",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "The plan has been presented to the patient.",
+   "Accepting a price is not accepting treatment and is not consent. Both are recorded separately."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist",
+   "billing"
+  ],
+  "permissionPredicate": "dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT_FINANCIAL",
+  "guideId": "d-plan-accept",
+  "stepId": "s2",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "qt.title",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.qt.issue",
+  "taskId": "d-plan-accept",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "The plan has been presented to the patient.",
+   "Accepting a price is not accepting treatment and is not consent. Both are recorded separately."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist",
+   "billing"
+  ],
+  "permissionPredicate": "any(perm:dental.plan|perm:dental.billing.manage)",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT_FINANCIAL",
+  "guideId": "d-plan-accept",
+  "stepId": "s3",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "qt.issue",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.qt.ACCEPT",
+  "taskId": "d-plan-accept",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "The plan has been presented to the patient.",
+   "Accepting a price is not accepting treatment and is not consent. Both are recorded separately."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist",
+   "billing"
+  ],
+  "permissionPredicate": "dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT_FINANCIAL",
+  "guideId": "d-plan-accept",
+  "stepId": "s4",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "qt.ACCEPT",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.close",
+  "taskId": "d-plan-accept",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "The plan has been presented to the patient.",
+   "Accepting a price is not accepting treatment and is not consent. Both are recorded separately."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist",
+   "billing"
+  ],
+  "permissionPredicate": "dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT_FINANCIAL",
+  "guideId": "d-plan-accept",
+  "stepId": "s5",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "close",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.accept",
+  "taskId": "d-plan-accept",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "The plan has been presented to the patient.",
+   "Accepting a price is not accepting treatment and is not consent. Both are recorded separately."
+  ],
+  "persona": [
+   "coordinator",
+   "dentist",
+   "billing"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CONSENT_FINANCIAL",
+  "guideId": "d-plan-accept",
+  "stepId": "s6",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.accept",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/records.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.tab.plans",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s1",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "tab.plans",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.new",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s2",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.new",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.procedure",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "select",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s3",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.procedure",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.phase",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "enter",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s4",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.phase",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.sessions",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "enter",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s5",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.sessions",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.dependsOn",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "select",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s6",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.dependsOn",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.addItem",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s7",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.addItem",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.saveDraft",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s8",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.saveDraft",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.estimate",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "any(perm:dental.plan|perm:dental.front_desk|perm:dental.billing.view)",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s9",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.estimate",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.pr.open",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "any(perm:dental.plan|perm:dental.front_desk|perm:dental.billing.view)",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s10",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pr.open",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "plans",
+  "featureId": "plans.plans.present",
+  "taskId": "d-plan-build",
+  "route": "#/patients/<patient ref>/plans",
+  "actionType": "click",
+  "preconditions": [
+   "Procedures and prices come from your practice fee schedule. A procedure without a price is allowed in the plan but the estimate is then incomplete.",
+   "Planning records what is proposed. Payment and insurance never block clinical work."
+  ],
+  "persona": [
+   "dentist",
+   "coordinator"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PLAN_FINANCIAL",
+  "guideId": "d-plan-build",
+  "stepId": "s11",
+  "deepLink": "#/patients/<patient ref>/plans",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.present",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chairside",
+  "featureId": "chairside.tab.chairside",
+  "taskId": "d-plan-progress",
+  "route": "#/patients/<patient ref>/chairside",
+  "actionType": "click",
+  "preconditions": [
+   "The plan is accepted. Items that need written consent show a no-consent badge until consent is signed."
+  ],
+  "persona": [
+   "dentist",
+   "assistant"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-plan-progress",
+  "stepId": "s1",
+  "deepLink": "#/patients/<patient ref>/chairside",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "tab.chairside",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/chairside.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chairside",
+  "featureId": "chairside.cs.work",
+  "taskId": "d-plan-progress",
+  "route": "#/patients/<patient ref>/chairside",
+  "actionType": "read",
+  "preconditions": [
+   "The plan is accepted. Items that need written consent show a no-consent badge until consent is signed."
+  ],
+  "persona": [
+   "dentist",
+   "assistant"
+  ],
+  "permissionPredicate": "dental.view",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-plan-progress",
+  "stepId": "s2",
+  "deepLink": "#/patients/<patient ref>/chairside",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "cs.work",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/chairside.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chairside",
+  "featureId": "chairside.plans.signConsent",
+  "taskId": "d-plan-progress",
+  "route": "#/patients/<patient ref>/chairside",
+  "actionType": "click",
+  "preconditions": [
+   "The plan is accepted. Items that need written consent show a no-consent badge until consent is signed."
+  ],
+  "persona": [
+   "dentist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:dental.treat",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-plan-progress",
+  "stepId": "s3",
+  "deepLink": "#/patients/<patient ref>/chairside",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.signConsent",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/chairside.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chairside",
+  "featureId": "chairside.mt.use",
+  "taskId": "d-plan-progress",
+  "route": "#/patients/<patient ref>/chairside",
+  "actionType": "click",
+  "preconditions": [
+   "The plan is accepted. Items that need written consent show a no-consent badge until consent is signed."
+  ],
+  "persona": [
+   "dentist",
+   "assistant"
+  ],
+  "permissionPredicate": "any(perm:dental.treat|perm:dental.assist)",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-plan-progress",
+  "stepId": "s4",
+  "deepLink": "#/patients/<patient ref>/chairside",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "mt.use",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/chairside.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chairside",
+  "featureId": "chairside.plans.completeSession",
+  "taskId": "d-plan-progress",
+  "route": "#/patients/<patient ref>/chairside",
+  "actionType": "click",
+  "preconditions": [
+   "The plan is accepted. Items that need written consent show a no-consent badge until consent is signed."
+  ],
+  "persona": [
+   "dentist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:dental.treat",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-plan-progress",
+  "stepId": "s5",
+  "deepLink": "#/patients/<patient ref>/chairside",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.completeSession",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/chairside.js"
+  ]
+ },
+ {
+  "product": "dental",
+  "module": "chairside",
+  "featureId": "chairside.plans.defer",
+  "taskId": "d-plan-progress",
+  "route": "#/patients/<patient ref>/chairside",
+  "actionType": "click",
+  "preconditions": [
+   "The plan is accepted. Items that need written consent show a no-consent badge until consent is signed."
+  ],
+  "persona": [
+   "dentist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:dental.plan",
+  "plan": "dental.access",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "d-plan-progress",
+  "stepId": "s6",
+  "deepLink": "#/patients/<patient ref>/chairside",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+  "sourceVersion": "origin/main@7221308",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "plans.defer",
+  "sourceFiles": [
+   "apps/dental-web/public/js/views/patients.js",
+   "apps/dental-web/public/js/views/plans.js",
+   "apps/dental-web/public/js/views/chairside.js"
+  ]
+ }
+]

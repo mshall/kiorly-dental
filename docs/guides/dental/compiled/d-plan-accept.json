@@ -1,0 +1,214 @@
+{
+ "guideId": "d-plan-accept",
+ "product": "dental",
+ "module": "plans",
+ "personas": [
+  "coordinator",
+  "dentist",
+  "billing"
+ ],
+ "riskTier": "CONSENT_FINANCIAL",
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.plans"
+  ],
+  "shortcut": "#/patients/<patient ref>/plans",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "tab.plans",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Treatment plans"
+    ],
+    "ar": [
+     "خطط العلاج"
+    ],
+    "fr": [
+     "Plans de traitement"
+    ],
+    "es": [
+     "Planes de tratamiento"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "qt.title",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Quotations"
+    ],
+    "ar": [
+     "عروض الأسعار"
+    ],
+    "fr": [
+     "Devis"
+    ],
+    "es": [
+     "Presupuestos"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "click",
+   "labelKey": "qt.issue",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [
+    "perm:dental.plan",
+    "perm:dental.billing.manage"
+   ],
+   "labels": {
+    "en": [
+     "Issue a quotation"
+    ],
+    "ar": [
+     "إصدار عرض سعر"
+    ],
+    "fr": [
+     "Émettre un devis"
+    ],
+    "es": [
+     "Emitir un presupuesto"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "click",
+   "labelKey": "qt.ACCEPT",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Accept price"
+    ],
+    "ar": [
+     "قبول السعر"
+    ],
+    "fr": [
+     "Accepter le prix"
+    ],
+    "es": [
+     "Aceptar el precio"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "click",
+   "labelKey": "close",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Close"
+    ],
+    "ar": [
+     "إغلاق"
+    ],
+    "fr": [
+     "Fermer"
+    ],
+    "es": [
+     "Cerrar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "click",
+   "labelKey": "plans.accept",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.plan",
+    "state:plan=PRESENTED"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Record acceptance"
+    ],
+    "ar": [
+     "تسجيل الموافقة"
+    ],
+    "fr": [
+     "Enregistrer l'acceptation"
+    ],
+    "es": [
+     "Registrar la aceptación"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

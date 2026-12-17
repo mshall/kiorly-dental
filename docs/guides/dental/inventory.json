@@ -1,0 +1,1507 @@
+{
+ "generatedFrom": "apps/dental-web/public/js/views/*.js",
+ "method": "line-based regex over h(button|a) and dialog/confirm/submit labels; NAV and TABS tables parsed from main.js and patients.js",
+ "apiRouteCountHttpTs": 328,
+ "nav": [
+  {
+   "route": "#/today",
+   "labelKey": "nav.today",
+   "perm": "dental.view",
+   "flag": null
+  },
+  {
+   "route": "#/patients",
+   "labelKey": "nav.patients",
+   "perm": "dental.view",
+   "flag": null
+  },
+  {
+   "route": "#/schedule",
+   "labelKey": "nav.schedule",
+   "perm": "dental.view",
+   "flag": null
+  },
+  {
+   "route": "#/calendar",
+   "labelKey": "nav.calendar",
+   "perm": "dental.view",
+   "flag": null
+  },
+  {
+   "route": "#/practice",
+   "labelKey": "nav.practice",
+   "perm": "dental.view",
+   "flag": null
+  },
+  {
+   "route": "#/recalls",
+   "labelKey": "nav.recalls",
+   "perm": "dental.front_desk",
+   "flag": null
+  },
+  {
+   "route": "#/agency",
+   "labelKey": "nav.agency",
+   "perm": "dental.front_desk",
+   "flag": "dental.agency_requests"
+  },
+  {
+   "route": "#/billing",
+   "labelKey": "nav.billing",
+   "perm": "dental.billing.view",
+   "flag": null
+  },
+  {
+   "route": "#/command",
+   "labelKey": "nav.command",
+   "perm": "dental.billing.view",
+   "flag": null
+  },
+  {
+   "route": "#/actions",
+   "labelKey": "nav.actions",
+   "perm": "dental.view",
+   "flag": null
+  },
+  {
+   "route": "#/materials",
+   "labelKey": "nav.materials",
+   "perm": "dental.view",
+   "flag": null
+  },
+  {
+   "route": "#/lab",
+   "labelKey": "nav.lab",
+   "perm": "dental.lab.manage",
+   "flag": null
+  },
+  {
+   "route": "#/sterilization",
+   "labelKey": "nav.sterilization",
+   "perm": "dental.sterilization.manage",
+   "flag": null
+  },
+  {
+   "route": "#/reports",
+   "labelKey": "nav.reports",
+   "perm": "dental.admin",
+   "flag": null
+  },
+  {
+   "route": "#/settings",
+   "labelKey": "nav.settings",
+   "perm": "dental.admin",
+   "flag": null
+  }
+ ],
+ "patientTabs": [
+  {
+   "route": "#/patients/<ref>/overview",
+   "labelKey": "tab.overview",
+   "perm": null
+  },
+  {
+   "route": "#/patients/<ref>/chairside",
+   "labelKey": "tab.chairside",
+   "perm": "dental.view"
+  },
+  {
+   "route": "#/patients/<ref>/chart",
+   "labelKey": "tab.chart",
+   "perm": "dental.view"
+  },
+  {
+   "route": "#/patients/<ref>/perio",
+   "labelKey": "tab.perio",
+   "perm": null
+  },
+  {
+   "route": "#/patients/<ref>/plans",
+   "labelKey": "tab.plans",
+   "perm": null
+  },
+  {
+   "route": "#/patients/<ref>/notes",
+   "labelKey": "tab.notes",
+   "perm": null
+  },
+  {
+   "route": "#/patients/<ref>/files",
+   "labelKey": "tab.files",
+   "perm": null
+  },
+  {
+   "route": "#/patients/<ref>/consents",
+   "labelKey": "tab.consents",
+   "perm": null
+  },
+  {
+   "route": "#/patients/<ref>/rx",
+   "labelKey": "tab.rx",
+   "perm": null
+  },
+  {
+   "route": "#/patients/<ref>/specialty",
+   "labelKey": "tab.specialty",
+   "perm": null
+  },
+  {
+   "route": "#/patients/<ref>/billing",
+   "labelKey": "tab.billing",
+   "perm": "dental.billing.view"
+  }
+ ],
+ "actionRows": [
+  {
+   "file": "apps/dental-web/public/js/views/agency.js",
+   "line": 12,
+   "kind": "dialog",
+   "labelKey": "agency.accept",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/agency.js",
+   "line": 15,
+   "kind": "dialog",
+   "labelKey": "agency.decline",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 14,
+   "kind": "button",
+   "labelKey": "close",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 14,
+   "kind": "button",
+   "labelKey": "pdf.download",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 15,
+   "kind": "dialog",
+   "labelKey": "paylink.title",
+   "perms": [
+    "dental.billing.manage"
+   ],
+   "flags": [
+    "dental.kiorly_pay"
+   ],
+   "api": [
+    "/v1/invoices/${i.id}/pay-links"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 15,
+   "kind": "button",
+   "labelKey": "print",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/invoices/${i.id}/pay-links"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 24,
+   "kind": "dialog",
+   "labelKey": "kp.payOnline",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 24,
+   "kind": "button",
+   "labelKey": "kp.createLink",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 29,
+   "kind": "dialog",
+   "labelKey": "kp.link",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 34,
+   "kind": "button",
+   "labelKey": "billing.takePayment",
+   "perms": [
+    "dental.billing.manage"
+   ],
+   "flags": [
+    "dental.kiorly_pay"
+   ],
+   "api": [
+    "/v1/invoices/${r.id}/issue",
+    "/v1/invoices/${r.id}/void"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 34,
+   "kind": "button",
+   "labelKey": "billing.refund",
+   "perms": [],
+   "flags": [
+    "dental.kiorly_pay"
+   ],
+   "api": [
+    "/v1/invoices/${r.id}/issue",
+    "/v1/invoices/${r.id}/void"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 34,
+   "kind": "dialog",
+   "labelKey": "billing.void",
+   "perms": [],
+   "flags": [
+    "dental.kiorly_pay"
+   ],
+   "api": [
+    "/v1/invoices/${r.id}/issue",
+    "/v1/invoices/${r.id}/void"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 44,
+   "kind": "dialog",
+   "labelKey": "billing.fromPlan",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/invoices"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 44,
+   "kind": "button",
+   "labelKey": "cancel",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/invoices"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 48,
+   "kind": "dialog",
+   "labelKey": "claims.coverage",
+   "perms": [
+    "dental.billing.manage"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/patients/${encodeURIComponent(ref)}/coverage"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 54,
+   "kind": "dialog",
+   "labelKey": "claims.deny",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 54,
+   "kind": "dialog",
+   "labelKey": "claims.approvePart",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 54,
+   "kind": "dialog",
+   "labelKey": "claims.settle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/billing.js",
+   "line": 64,
+   "kind": "dialog",
+   "labelKey": "claims.payers",
+   "perms": [
+    "dental.billing.manage"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/claims",
+    "/v1/payers",
+    "/v1/payers/${uid("
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/calendar.js",
+   "line": 29,
+   "kind": "button",
+   "labelKey": "cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chairside.js",
+   "line": 18,
+   "kind": "dialog",
+   "labelKey": "mt.use",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chairside.js",
+   "line": 51,
+   "kind": "button",
+   "labelKey": "pr.print",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chart.js",
+   "line": 14,
+   "kind": "button",
+   "labelKey": "chart.start",
+   "perms": [
+    "dental.chart"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chart.js",
+   "line": 22,
+   "kind": "button",
+   "labelKey": "chart.sign",
+   "perms": [
+    "dental.sign"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chart.js",
+   "line": 22,
+   "kind": "button",
+   "labelKey": "chart.newExam",
+   "perms": [
+    "dental.sign",
+    "dental.chart"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chart.js",
+   "line": 22,
+   "kind": "button",
+   "labelKey": "chart.amend",
+   "perms": [
+    "dental.sign",
+    "dental.chart"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chart.js",
+   "line": 22,
+   "kind": "button",
+   "labelKey": "chart.compare",
+   "perms": [
+    "dental.sign",
+    "dental.chart"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chart.js",
+   "line": 29,
+   "kind": "button",
+   "labelKey": "close",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/exams/${prev.id}/compare/${exam.id}"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chart.js",
+   "line": 45,
+   "kind": "button",
+   "labelKey": "chart.add",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/chart.js",
+   "line": 45,
+   "kind": "button",
+   "labelKey": "chart.clearTooth",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/command.js",
+   "line": 14,
+   "kind": "button",
+   "labelKey": "reports.run",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/command.js",
+   "line": 22,
+   "kind": "button",
+   "labelKey": "close",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/command.js",
+   "line": 53,
+   "kind": "dialog",
+   "labelKey": "ac.assign",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/command.js",
+   "line": 70,
+   "kind": "button",
+   "labelKey": "mt.receive",
+   "perms": [
+    "dental.admin",
+    "dental.assist"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/command.js",
+   "line": 80,
+   "kind": "dialog",
+   "labelKey": "mt.recall",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/command.js",
+   "line": 87,
+   "kind": "button",
+   "labelKey": "mt.trace",
+   "perms": [
+    "dental.admin",
+    "dental.treat"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/fi.js",
+   "line": 33,
+   "kind": "button",
+   "labelKey": "close",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/fi.js",
+   "line": 41,
+   "kind": "button",
+   "labelKey": "fi.evidence",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/lab.js",
+   "line": 9,
+   "kind": "button",
+   "labelKey": "lab.new",
+   "perms": [
+    "dental.lab.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/lab.js",
+   "line": 10,
+   "kind": "dialog",
+   "labelKey": "lab.ev.request_remake",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/lab.js",
+   "line": 12,
+   "kind": "dialog",
+   "labelKey": "lab.disinfect",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/work-orders/${r.id}/events/${e}",
+    "/v1/work-orders/${r.id}/disinfect"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/patients.js",
+   "line": 23,
+   "kind": "dialog",
+   "labelKey": "patients.new",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/patients.js",
+   "line": 23,
+   "kind": "button",
+   "labelKey": "patients.register",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/patients.js",
+   "line": 44,
+   "kind": "link",
+   "labelKey": "back",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/patients/${encodeURIComponent(ref)}/profile"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/patients.js",
+   "line": 44,
+   "kind": "dialog",
+   "labelKey": "patient.edit",
+   "perms": [
+    "dental.front_desk"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/patients/${encodeURIComponent(ref)}/profile"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/perio.js",
+   "line": 14,
+   "kind": "button",
+   "labelKey": "perio.start",
+   "perms": [
+    "dental.chart"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/perio.js",
+   "line": 38,
+   "kind": "dialog",
+   "labelKey": "chart.sign",
+   "perms": [
+    "dental.sign"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/perio/${chart.id}/sign"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/perio.js",
+   "line": 38,
+   "kind": "button",
+   "labelKey": "perio.new",
+   "perms": [
+    "dental.sign",
+    "dental.chart"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/perio/${chart.id}/sign"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 31,
+   "kind": "button",
+   "labelKey": "plans.addItem",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 32,
+   "kind": "dialog",
+   "labelKey": "plans.new",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/plans"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 32,
+   "kind": "button",
+   "labelKey": "cancel",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/plans"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 37,
+   "kind": "dialog",
+   "labelKey": "plans.guardian",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 41,
+   "kind": "dialog",
+   "labelKey": "plans.estimate",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/plans/${p.id}/items/${it.id}/consent",
+    "/v1/plans/${p.id}/estimate"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 41,
+   "kind": "button",
+   "labelKey": "close",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/plans/${p.id}/items/${it.id}/consent",
+    "/v1/plans/${p.id}/estimate"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 52,
+   "kind": "dialog",
+   "labelKey": "qt.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 55,
+   "kind": "button",
+   "labelKey": "qt.ACCEPT",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 55,
+   "kind": "button",
+   "labelKey": "qt.DECLINE",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 65,
+   "kind": "button",
+   "labelKey": "pdf.download",
+   "perms": [
+    "dental.plan",
+    "dental.front_desk",
+    "dental.billing.view"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 67,
+   "kind": "button",
+   "labelKey": "plans.accept",
+   "perms": [
+    "dental.plan"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/plans/${p.id}/present",
+    "/v1/plans/${p.id}/decline"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 68,
+   "kind": "dialog",
+   "labelKey": "plans.cancel",
+   "perms": [
+    "dental.plan"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/plans/${p.id}/decline",
+    "/v1/plans/${p.id}/cancel"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 73,
+   "kind": "button",
+   "labelKey": "plans.signConsent",
+   "perms": [
+    "dental.treat"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/plans.js",
+   "line": 75,
+   "kind": "dialog",
+   "labelKey": "plans.defer",
+   "perms": [
+    "dental.plan"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/plans/${p.id}/items/${i.id}/session",
+    "/v1/plans/${p.id}/items/${i.id}/status"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/platform.js",
+   "line": 9,
+   "kind": "button",
+   "labelKey": "platform.onboard",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/platform.js",
+   "line": 22,
+   "kind": "link",
+   "labelKey": "back",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/practice.js",
+   "line": 20,
+   "kind": "dialog",
+   "labelKey": "px.addItem",
+   "perms": [
+    "dental.admin"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/inventory",
+    "/v1/inventory/items"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/recalls.js",
+   "line": 8,
+   "kind": "button",
+   "labelKey": "recalls.runReminders",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/recalls.js",
+   "line": 8,
+   "kind": "button",
+   "labelKey": "recalls.new",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/recalls.js",
+   "line": 13,
+   "kind": "dialog",
+   "labelKey": "recalls.cancel",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/recalls${qs({ status: sel.value })}",
+    "/v1/recalls/${r.id}/remind",
+    "/v1/recalls/${r.id}/events/cancel"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 16,
+   "kind": "dialog",
+   "labelKey": "consent.sign",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/consent-templates"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 16,
+   "kind": "button",
+   "labelKey": "close",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/consent-templates"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 21,
+   "kind": "button",
+   "labelKey": "consent.clearSig",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 23,
+   "kind": "button",
+   "labelKey": "cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 34,
+   "kind": "dialog",
+   "labelKey": "consent.withdraw",
+   "perms": [
+    "dental.front_desk"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/consents/${c.id}/withdraw"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 41,
+   "kind": "button",
+   "labelKey": "save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 45,
+   "kind": "dialog",
+   "labelKey": "notes.addendum",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/notes"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 47,
+   "kind": "button",
+   "labelKey": "edit",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/notes/${n.id}/sign"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 49,
+   "kind": "button",
+   "labelKey": "notes.new",
+   "perms": [
+    "dental.chart"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 56,
+   "kind": "link",
+   "labelKey": "download",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/patients/${encodeURIComponent(ref)}/attachments",
+    "/v1/patients/${encodeURIComponent(ref)}/imaging-availability"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 59,
+   "kind": "dialog",
+   "labelKey": "files.upload",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 63,
+   "kind": "dialog",
+   "labelKey": "imaging.request",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/imaging-requests"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 72,
+   "kind": "dialog",
+   "labelKey": "rx.new",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/patients/${encodeURIComponent(ref)}/prescriptions"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 74,
+   "kind": "dialog",
+   "labelKey": "rx.issue",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/prescriptions",
+    "/v1/prescriptions/${r.id}/issue"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 75,
+   "kind": "dialog",
+   "labelKey": "rx.print",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/prescriptions/${r.id}/issue"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 75,
+   "kind": "button",
+   "labelKey": "print",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/prescriptions/${r.id}/issue"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 78,
+   "kind": "dialog",
+   "labelKey": "rx.cancel",
+   "perms": [
+    "dental.prescribe"
+   ],
+   "flags": [
+    "dental.erx_handoff"
+   ],
+   "api": [
+    "/v1/prescriptions/${r.id}/handoff",
+    "/v1/prescriptions/${r.id}/cancel"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 87,
+   "kind": "dialog",
+   "labelKey": "specialty.ortho",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/specialty/ortho"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 88,
+   "kind": "dialog",
+   "labelKey": "specialty.implant",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/specialty/ortho",
+    "/v1/specialty/implants"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 89,
+   "kind": "dialog",
+   "labelKey": "specialty.endo",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/specialty/implants",
+    "/v1/specialty/endo"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/records.js",
+   "line": 91,
+   "kind": "dialog",
+   "labelKey": "specialty.fixture",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/specialty/implants/${r.id}/place"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/reports.js",
+   "line": 10,
+   "kind": "button",
+   "labelKey": "reports.run",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/schedule.js",
+   "line": 13,
+   "kind": "button",
+   "labelKey": "schedule.book",
+   "perms": [
+    "dental.front_desk"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/schedule.js",
+   "line": 19,
+   "kind": "link",
+   "labelKey": "settings.chairs",
+   "perms": [
+    "dental.admin"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/chairs",
+    "/v1/appointments?from=${from}&to=${to}"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/schedule.js",
+   "line": 32,
+   "kind": "button",
+   "labelKey": "cancel",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/appointments"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/schedule.js",
+   "line": 37,
+   "kind": "button",
+   "labelKey": "close",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/schedule.js",
+   "line": 40,
+   "kind": "dialog",
+   "labelKey": "ap.reschedule",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/appointments/${x.id}/events/${e}"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/schedule.js",
+   "line": 42,
+   "kind": "dialog",
+   "labelKey": "ap.cancel",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/appointments/${x.id}/reschedule",
+    "/v1/appointments/${x.id}/events/cancel"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 25,
+   "kind": "dialog",
+   "labelKey": "staff.invite",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 28,
+   "kind": "dialog",
+   "labelKey": "staff.revoke",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/staff/${s.id}/revoke"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 44,
+   "kind": "button",
+   "labelKey": "save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 45,
+   "kind": "dialog",
+   "labelKey": "settings.rollback",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/config/dental/ORGANIZATION/rollback"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 49,
+   "kind": "dialog",
+   "labelKey": "settings.addChair",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/chairs"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 54,
+   "kind": "dialog",
+   "labelKey": "settings.addEquipment",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/equipment"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 67,
+   "kind": "button",
+   "labelKey": "forms.view",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/consent-templates/${x.id}/approve"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 67,
+   "kind": "button",
+   "labelKey": "edit",
+   "perms": [
+    "dental.admin"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/consent-templates/${x.id}/approve"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 67,
+   "kind": "dialog",
+   "labelKey": "forms.approve",
+   "perms": [
+    "dental.admin"
+   ],
+   "flags": [],
+   "api": [
+    "/v1/consent-templates/${x.id}/approve"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 68,
+   "kind": "button",
+   "labelKey": "close",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/consent-templates/${x.id}/approve"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 86,
+   "kind": "dialog",
+   "labelKey": "cred.add",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 91,
+   "kind": "dialog",
+   "labelKey": "cred.verify",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/credentials/${encodeURIComponent(c.credentialId)}/verify"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 92,
+   "kind": "dialog",
+   "labelKey": "cred.revoke",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/credentials/${encodeURIComponent(c.credentialId)}/verify",
+    "/v1/credentials/${encodeURIComponent(c.credentialId)}/revoke"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 106,
+   "kind": "dialog",
+   "labelKey": "cx.payout",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/kiorly-connect/payout"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/settings.js",
+   "line": 107,
+   "kind": "dialog",
+   "labelKey": "cx.request",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/kiorly-connect/payout",
+    "/v1/kiorly-connect/request"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/sterilization.js",
+   "line": 8,
+   "kind": "button",
+   "labelKey": "cc3.startLoad",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/sterilization.js",
+   "line": 8,
+   "kind": "button",
+   "labelKey": "ster.record",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/sterilization.js",
+   "line": 12,
+   "kind": "dialog",
+   "labelKey": "cc3.abort",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/sterilizer-loads",
+    "/v1/sterilizer-loads/${encodeURIComponent(l.id)}/abort"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/sterilization.js",
+   "line": 18,
+   "kind": "dialog",
+   "labelKey": "ster.makePack",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/sterilizer-cycles",
+    "/v1/packs"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/sterilization.js",
+   "line": 19,
+   "kind": "dialog",
+   "labelKey": "ster.bio",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/packs",
+    "/v1/sterilizer-cycles/${c.id}/bi-result"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/sterilization.js",
+   "line": 21,
+   "kind": "button",
+   "labelKey": "cc3.results",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/sterilizer-cycles",
+    "/v1/packs",
+    "/v1/sterilizer-loads"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/sterilization.js",
+   "line": 23,
+   "kind": "button",
+   "labelKey": "ster.recordBio",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/sterilization.js",
+   "line": 23,
+   "kind": "button",
+   "labelKey": "cc3.unload",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/today.js",
+   "line": 26,
+   "kind": "link",
+   "labelKey": "cc2.waitlist",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/today.js",
+   "line": 26,
+   "kind": "link",
+   "labelKey": "patients.new",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/today.js",
+   "line": 26,
+   "kind": "link",
+   "labelKey": "schedule.book",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/today.js",
+   "line": 67,
+   "kind": "dialog",
+   "labelKey": "cc3.customize",
+   "perms": [],
+   "flags": [],
+   "api": [
+    "/v1/me/layout"
+   ]
+  },
+  {
+   "file": "apps/dental-web/public/js/views/today.js",
+   "line": 68,
+   "kind": "button",
+   "labelKey": "cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/dental-web/public/js/views/today.js",
+   "line": 76,
+   "kind": "link",
+   "labelKey": "open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  }
+ ]
+}

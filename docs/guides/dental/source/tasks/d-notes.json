@@ -1,0 +1,204 @@
+{
+ "taskId": "d-notes",
+ "module": "records",
+ "riskTier": "CLINICAL_RECORD_WRITE",
+ "personas": [
+  "dentist",
+  "hygienist"
+ ],
+ "basePerm": "dental.chart",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/views/patients.js",
+  "apps/dental-web/public/js/views/records.js"
+ ],
+ "title": {
+  "en": "Write, sign and add to a clinical note",
+  "ar": "كتابة ملاحظة سريرية وتوقيعها والإضافة عليها",
+  "fr": "Rédiger, signer et compléter une note clinique",
+  "es": "Redactar, firmar y complementar una nota clínica"
+ },
+ "who": {
+  "en": "Clinician with chart permission to write; clinician with signing permission to sign.",
+  "ar": "الطبيب صاحب صلاحية المخطط للكتابة، وصاحب صلاحية التوقيع للتوقيع.",
+  "fr": "Clinicien autorisé à saisir ; clinicien autorisé à signer.",
+  "es": "Clínico con permiso para escribir; clínico con permiso de firma para firmar."
+ },
+ "result": {
+  "en": "A signed, sealed note on the patient's record; later additions are addenda, never silent edits.",
+  "ar": "ملاحظة موقّعة ومختومة في ملف المريض؛ والإضافات اللاحقة تكون تذييلات وليست تعديلات خفية.",
+  "fr": "Une note signée et scellée au dossier ; les ajouts ultérieurs sont des addenda, jamais des modifications silencieuses.",
+  "es": "Una nota firmada y sellada en el expediente; los añadidos posteriores son adendas, nunca ediciones silenciosas."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.notes"
+  ],
+  "shortcut": "#/patients/<patient ref>/notes",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "The patient is open and you have chart permission.",
+   "ar": "ملف المريض مفتوح ولديك صلاحية المخطط.",
+   "fr": "Le dossier du patient est ouvert et vous avez l'autorisation de schéma.",
+   "es": "El expediente del paciente está abierto y tiene permiso de odontograma."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "tab.notes"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "notes.new",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "select",
+   "k": "notes.kind",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "enter",
+   "k": "notes.subjective",
+   "n": {
+    "en": "Then {notes.objective}, {notes.assessment} and {notes.plan} as needed, or just {notes.text}.",
+    "ar": "ثم {notes.objective} و{notes.assessment} و{notes.plan} حسب الحاجة، أو {notes.text} فقط.",
+    "fr": "Puis {notes.objective}, {notes.assessment} et {notes.plan} selon le besoin, ou seulement {notes.text}.",
+    "es": "Luego {notes.objective}, {notes.assessment} y {notes.plan} según haga falta, o solo {notes.text}."
+   },
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "save",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "chart.sign",
+   "n": {
+    "en": "This button is on the note card. Signing seals the note.",
+    "ar": "هذا الزر في بطاقة الملاحظة. التوقيع يختم الملاحظة.",
+    "fr": "Ce bouton se trouve sur la fiche de la note. La signature scelle la note.",
+    "es": "Este botón está en la tarjeta de la nota. Firmar sella la nota."
+   },
+   "w": [
+    "perm:dental.sign",
+    "state:note=DRAFT"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Edit a draft",
+    "ar": "تعديل مسودة",
+    "fr": "Modifier un brouillon",
+    "es": "Editar un borrador"
+   },
+   "when": "state:note=DRAFT",
+   "text": {
+    "en": "{edit} is available on a draft note that you wrote yourself.",
+    "ar": "{edit} متاح على المسودة التي كتبتها أنت.",
+    "fr": "{edit} est disponible sur un brouillon que vous avez rédigé.",
+    "es": "{edit} está disponible en un borrador que usted escribió."
+   }
+  },
+  {
+   "label": {
+    "en": "Signed note",
+    "ar": "ملاحظة موقّعة",
+    "fr": "Note signée",
+    "es": "Nota firmada"
+   },
+   "when": "state:note=SIGNED",
+   "text": {
+    "en": "A signed note cannot be edited. Use {notes.addendum} to add more.",
+    "ar": "لا يمكن تعديل الملاحظة الموقّعة. استخدم {notes.addendum} للإضافة.",
+    "fr": "Une note signée n'est plus modifiable. Utilisez {notes.addendum} pour ajouter.",
+    "es": "Una nota firmada no se edita. Use {notes.addendum} para añadir."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "The note shows a draft or signed badge. After signing, the message \"Note signed\" appears and the card shows its seal with a check mark.",
+  "ar": "تظهر على الملاحظة شارة مسودة أو موقّعة. بعد التوقيع تظهر رسالة \"تم توقيع الملاحظة\" ويظهر ختم الملاحظة مع علامة صح.",
+  "fr": "La note affiche un badge brouillon ou signé. Après signature, « Note signée » apparaît et la fiche montre son sceau validé.",
+  "es": "La nota muestra una insignia de borrador o firmada. Al firmar aparece «Nota firmada» y la tarjeta muestra su sello con una marca de validación."
+ },
+ "undo": [
+  {
+   "en": "Draft: use {edit}, correct the text and {save}.",
+   "ar": "المسودة: استخدم {edit} وصحّح النص ثم {save}.",
+   "fr": "Brouillon : utilisez {edit}, corrigez le texte puis {save}.",
+   "es": "Borrador: use {edit}, corrija el texto y {save}."
+  },
+  {
+   "en": "Signed (approved correction): add {notes.addendum} explaining the correction. The original stays unchanged.",
+   "ar": "الموقّعة (التصحيح المعتمد): أضف {notes.addendum} يشرح التصحيح. تبقى الملاحظة الأصلية كما هي.",
+   "fr": "Signée (correction approuvée) : ajoutez {notes.addendum} expliquant la correction. L'original reste inchangé.",
+   "es": "Firmada (corrección aprobada): añada {notes.addendum} explicando la corrección. El original no cambia."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "err.VERSION_CONFLICT",
+   "reason": {
+    "en": "The note was changed elsewhere.",
+    "ar": "تم تعديل الملاحظة من مكان آخر.",
+    "fr": "La note a été modifiée ailleurs.",
+    "es": "La nota se modificó en otro lugar."
+   },
+   "next": {
+    "en": "Someone else changed this record. Reload the page and try again; nothing was lost.",
+    "ar": "شخص آخر عدّل هذا السجل. أعد تحميل الصفحة وجرّب تاني؛ لم يضع شيء.",
+    "fr": "Quelqu'un d'autre a modifié cet enregistrement. Rechargez la page puis réessayez ; rien n'est perdu.",
+    "es": "Otra persona modificó este registro. Recargue la página y vuelva a intentarlo; no se perdió nada."
+   }
+  },
+  {
+   "seeKey": "err.FORBIDDEN",
+   "reason": {
+    "en": "Your role does not include this action.",
+    "ar": "دورك الحالي لا يتضمن هذا الإجراء.",
+    "fr": "Votre rôle ne comprend pas cette action.",
+    "es": "Su rol no incluye esta acción."
+   },
+   "next": {
+    "en": "Ask your practice administrator to check your access.",
+    "ar": "اطلب من مدير العيادة مراجعة صلاحياتك.",
+    "fr": "Demandez à l'administrateur du cabinet de vérifier vos accès.",
+    "es": "Pida al administrador de la clínica que revise sus accesos."
+   }
+  }
+ ],
+ "related": [
+  "d-chart-record",
+  "d-files"
+ ]
+}

@@ -1,0 +1,218 @@
+{
+ "guideId": "d-notes",
+ "product": "dental",
+ "module": "records",
+ "personas": [
+  "dentist",
+  "hygienist"
+ ],
+ "riskTier": "CLINICAL_RECORD_WRITE",
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.notes"
+  ],
+  "shortcut": "#/patients/<patient ref>/notes",
+  "mobile": {
+   "en": "Works in a phone or tablet browser; desktop is easier for long forms.",
+   "ar": "يعمل على متصفح الموبايل أو التابلت؛ الكمبيوتر أسهل للنماذج الطويلة.",
+   "fr": "Fonctionne dans un navigateur de téléphone ou de tablette ; un ordinateur est plus confortable pour les longs formulaires.",
+   "es": "Funciona en el navegador de un teléfono o tableta; un ordenador es más cómodo para formularios largos."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "tab.notes",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Notes"
+    ],
+    "ar": [
+     "الملاحظات"
+    ],
+    "fr": [
+     "Notes"
+    ],
+    "es": [
+     "Notas"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "notes.new",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "New note"
+    ],
+    "ar": [
+     "ملاحظة جديدة"
+    ],
+    "fr": [
+     "Nouvelle note"
+    ],
+    "es": [
+     "Nueva nota"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "select",
+   "labelKey": "notes.kind",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Type"
+    ],
+    "ar": [
+     "النوع"
+    ],
+    "fr": [
+     "Type"
+    ],
+    "es": [
+     "Tipo"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "enter",
+   "labelKey": "notes.subjective",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Complaint (S)"
+    ],
+    "ar": [
+     "الشكوى (S)"
+    ],
+    "fr": [
+     "Motif de consultation (S)"
+    ],
+    "es": [
+     "Motivo de consulta (S)"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "click",
+   "labelKey": "save",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.chart"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Save"
+    ],
+    "ar": [
+     "حفظ"
+    ],
+    "fr": [
+     "Enregistrer"
+    ],
+    "es": [
+     "Guardar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "click",
+   "labelKey": "chart.sign",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.sign",
+    "state:note=DRAFT"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Sign"
+    ],
+    "ar": [
+     "توقيع"
+    ],
+    "fr": [
+     "Signer"
+    ],
+    "es": [
+     "Firmar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

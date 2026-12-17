@@ -1,0 +1,216 @@
+{
+ "taskId": "d-plan-progress",
+ "module": "chairside",
+ "riskTier": "CLINICAL_RECORD_WRITE",
+ "personas": [
+  "dentist",
+  "assistant"
+ ],
+ "basePerm": "dental.view",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/views/patients.js",
+  "apps/dental-web/public/js/views/plans.js",
+  "apps/dental-web/public/js/views/chairside.js"
+ ],
+ "title": {
+  "en": "Follow a multi-visit plan: record a session, item consent and materials",
+  "ar": "متابعة خطة متعددة الزيارات: تسجيل جلسة وموافقة البند والمواد",
+  "fr": "Suivre un plan sur plusieurs visites : séance, consentement d'élément et matériaux",
+  "es": "Seguir un plan de varias visitas: registrar sesión, consentimiento del elemento y materiales"
+ },
+ "who": {
+  "en": "Dentist with treat permission; assistant with assist permission can record materials.",
+  "ar": "الطبيب صاحب صلاحية العلاج؛ ويمكن للمساعد صاحب صلاحية المساعدة تسجيل المواد.",
+  "fr": "Dentiste autorisé à traiter ; l'assistant(e) autorisé(e) peut enregistrer les matériaux.",
+  "es": "Odontólogo con permiso de tratar; el asistente con permiso de asistencia puede registrar materiales."
+ },
+ "result": {
+  "en": "Each visit adds to the plan's progress; the plan moves from accepted to in progress to completed as items finish.",
+  "ar": "كل زيارة تضيف إلى تقدم الخطة؛ وتنتقل الخطة من مقبولة إلى جارية إلى مكتملة مع انتهاء البنود.",
+  "fr": "Chaque visite fait avancer le plan, de accepté à en cours puis terminé, au fil des éléments.",
+  "es": "Cada visita avanza el plan, de aceptado a en curso y completado, a medida que terminan los elementos."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.chairside"
+  ],
+  "shortcut": "#/patients/<patient ref>/chairside",
+  "mobile": {
+   "en": "Made for tablet use at the chair.",
+   "ar": "مصمّم للاستخدام على التابلت عند الكرسي.",
+   "fr": "Pensé pour la tablette au fauteuil.",
+   "es": "Pensado para usar la tableta junto al sillón."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "The plan is accepted. Items that need written consent show a no-consent badge until consent is signed.",
+   "ar": "الخطة مقبولة. البنود التي تحتاج موافقة مكتوبة تظهر عليها شارة بلا موافقة حتى يتم التوقيع.",
+   "fr": "Le plan est accepté. Les éléments exigeant un consentement écrit portent un badge « sans consentement » jusqu'à signature.",
+   "es": "El plan está aceptado. Los elementos con consentimiento escrito muestran una insignia de sin consentimiento hasta firmarlo."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "tab.chairside"
+  },
+  {
+   "id": "s2",
+   "a": "read",
+   "k": "cs.work",
+   "n": {
+    "en": "Each row shows sessions done out of planned and the consent badge.",
+    "ar": "يعرض كل صف الجلسات المنجزة من المخططة وشارة الموافقة.",
+    "fr": "Chaque ligne indique les séances faites sur prévues et le badge de consentement.",
+    "es": "Cada fila muestra sesiones hechas de las previstas y la insignia de consentimiento."
+   }
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "plans.signConsent",
+   "n": {
+    "en": "On the plan card in the plans tab. Complete the consent form as in the consent guide.",
+    "ar": "في بطاقة الخطة داخل تبويب الخطط. أكمل نموذج الموافقة كما في دليل الموافقات.",
+    "fr": "Sur la fiche du plan dans l'onglet des plans. Complétez le formulaire comme dans le guide du consentement.",
+    "es": "En la tarjeta del plan dentro de la pestaña de planes. Complete el formulario como en la guía de consentimientos."
+   },
+   "w": [
+    "perm:dental.treat",
+    "state:item=NEEDS_CONSENT"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "click",
+   "k": "mt.use",
+   "n": {
+    "en": "Choose the lot and the quantity. A recalled or expired lot cannot be chosen.",
+    "ar": "اختر التشغيلة والكمية. لا يمكن اختيار تشغيلة مسحوبة أو منتهية.",
+    "fr": "Choisissez le lot et la quantité. Un lot rappelé ou périmé ne peut pas être choisi.",
+    "es": "Elija el lote y la cantidad. Un lote retirado o caducado no puede elegirse."
+   },
+   "wAny": [
+    "perm:dental.treat",
+    "perm:dental.assist"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "plans.completeSession",
+   "n": {
+    "en": "Use it once per visit, after the work was done.",
+    "ar": "استخدمه مرة لكل زيارة بعد إنجاز العمل.",
+    "fr": "Utilisez-le une fois par visite, une fois le travail fait.",
+    "es": "Úselo una vez por visita, cuando el trabajo esté hecho."
+   },
+   "w": [
+    "perm:dental.treat"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "plans.defer",
+   "n": {
+    "en": "Only if an item is set aside; enter the reason.",
+    "ar": "فقط إذا تم تأجيل بند؛ اكتب السبب.",
+    "fr": "Seulement si un élément est mis de côté ; indiquez le motif.",
+    "es": "Solo si un elemento se aparta; indique el motivo."
+   },
+   "w": [
+    "perm:dental.plan"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Assistant",
+    "ar": "مساعد",
+    "fr": "Assistant(e)",
+    "es": "Asistente"
+   },
+   "when": "perm:dental.assist AND !perm:dental.treat",
+   "text": {
+    "en": "You can record materials. {plans.completeSession} is not shown: the treating dentist records the session.",
+    "ar": "تقدر تسجّل المواد. {plans.completeSession} لا يظهر: الطبيب المعالج يسجّل الجلسة.",
+    "fr": "Vous pouvez enregistrer les matériaux. {plans.completeSession} n'apparaît pas : le dentiste traitant enregistre la séance.",
+    "es": "Puede registrar materiales. No se muestra {plans.completeSession}: el odontólogo tratante registra la sesión."
+   }
+  },
+  {
+   "label": {
+    "en": "Plan not accepted",
+    "ar": "الخطة غير مقبولة",
+    "fr": "Plan non accepté",
+    "es": "Plan no aceptado"
+   },
+   "when": "!state:plan=ACCEPTED",
+   "text": {
+    "en": "Session buttons appear only for accepted or in-progress plans: the chairside tab shows {cs.nothing}.",
+    "ar": "أزرار الجلسات تظهر فقط للخطط المقبولة أو الجارية: يعرض تبويب الكرسي {cs.nothing}.",
+    "fr": "Les boutons de séance n'apparaissent que pour les plans acceptés ou en cours : l'onglet affiche {cs.nothing}.",
+    "es": "Los botones de sesión solo aparecen en planes aceptados o en curso: la pestaña muestra {cs.nothing}."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "\"Saved\" appears and the item shows one more session done, for example 1 / 3, and the progress bar of the plan moves.",
+  "ar": "تظهر \"تم الحفظ\" ويعرض البند جلسة إضافية منجزة مثل 1 / 3 ويتحرك شريط تقدم الخطة.",
+  "fr": "« Enregistré » apparaît ; l'élément affiche une séance de plus, par exemple 1 / 3, et la barre de progression avance.",
+  "es": "Aparece «Guardado»; el elemento muestra una sesión más, por ejemplo 1 / 3, y la barra de progreso avanza."
+ },
+ "undo": [
+  {
+   "en": "A recorded session is part of the record and has no undo button. If it was recorded by mistake, tell the treating dentist and your administrator so it can be corrected under your practice's correction process.",
+   "ar": "الجلسة المسجلة جزء من السجل وليس لها زر تراجع. إذا سُجلت بالخطأ أبلغ الطبيب المعالج ومدير العيادة لتصحيحها حسب إجراء التصحيح المعتمد في عيادتك.",
+   "fr": "Une séance enregistrée fait partie du dossier et n'a pas de bouton d'annulation. En cas d'erreur, prévenez le dentiste traitant et l'administrateur pour correction selon la procédure de votre cabinet.",
+   "es": "Una sesión registrada forma parte del expediente y no tiene botón de deshacer. Si se registró por error, avise al odontólogo tratante y al administrador para corregirla según el proceso de su clínica."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "mt.noUsable",
+   "reason": {
+    "en": "No active, unexpired lot with stock.",
+    "ar": "لا توجد تشغيلة سارية وغير منتهية ولها رصيد.",
+    "fr": "Aucun lot actif, non périmé, avec du stock.",
+    "es": "Ningún lote activo, vigente y con existencias."
+   },
+   "next": {
+    "en": "Ask the person who receives stock to add a lot.",
+    "ar": "اطلب ممن يستلم المخزون إضافة تشغيلة.",
+    "fr": "Demandez à la personne qui réceptionne le stock d'ajouter un lot.",
+    "es": "Pida a quien recibe el stock que añada un lote."
+   }
+  },
+  {
+   "seeKey": "err.VERSION_CONFLICT",
+   "reason": {
+    "en": "Someone else updated the plan.",
+    "ar": "شخص آخر حدّث الخطة.",
+    "fr": "Quelqu'un a mis à jour le plan.",
+    "es": "Otra persona actualizó el plan."
+   },
+   "next": {
+    "en": "Someone else changed this record. Reload the page and try again; nothing was lost.",
+    "ar": "شخص آخر عدّل هذا السجل. أعد تحميل الصفحة وجرّب تاني؛ لم يضع شيء.",
+    "fr": "Quelqu'un d'autre a modifié cet enregistrement. Rechargez la page puis réessayez ; rien n'est perdu.",
+    "es": "Otra persona modificó este registro. Recargue la página y vuelva a intentarlo; no se perdió nada."
+   }
+  }
+ ],
+ "related": [
+  "d-plan-build",
+  "d-consent",
+  "d-lab-order"
+ ]
+}

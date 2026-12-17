@@ -1,0 +1,348 @@
+{
+ "guideId": "d-chair-schedule",
+ "product": "dental",
+ "module": "schedule",
+ "personas": [
+  "coordinator",
+  "assistant",
+  "dentist"
+ ],
+ "riskTier": "OPERATIONAL",
+ "start": {
+  "breadcrumb": [
+   "nav.schedule"
+  ],
+  "shortcut": "#/schedule",
+  "mobile": {
+   "en": "The schedule is usable on a tablet; on a phone use the day view and the Book button.",
+   "ar": "الجدول مناسب على التابلت؛ وعلى الموبايل استخدم عرض اليوم وزر الحجز.",
+   "fr": "L'agenda est utilisable sur tablette ; sur téléphone, utilisez la vue du jour et le bouton de réservation.",
+   "es": "La agenda es usable en tableta; en teléfono use la vista del día y el botón de reservar."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.schedule",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Schedule"
+    ],
+    "ar": [
+     "المواعيد"
+    ],
+    "fr": [
+     "Planning"
+    ],
+    "es": [
+     "Agenda"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "schedule.book",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Book a visit"
+    ],
+    "ar": [
+     "حجز زيارة"
+    ],
+    "fr": [
+     "Réserver une visite"
+    ],
+    "es": [
+     "Programar una visita"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "select",
+   "labelKey": "patient",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Patient"
+    ],
+    "ar": [
+     "المريض"
+    ],
+    "fr": [
+     "Patient"
+    ],
+    "es": [
+     "Paciente"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "select",
+   "labelKey": "schedule.chair",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Chair"
+    ],
+    "ar": [
+     "الكرسي"
+    ],
+    "fr": [
+     "Fauteuil"
+    ],
+    "es": [
+     "Sillón"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "enter",
+   "labelKey": "date",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Date"
+    ],
+    "ar": [
+     "التاريخ"
+    ],
+    "fr": [
+     "Date"
+    ],
+    "es": [
+     "Fecha"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "select",
+   "labelKey": "schedule.minutes",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Minutes"
+    ],
+    "ar": [
+     "الدقائق"
+    ],
+    "fr": [
+     "Minutes"
+    ],
+    "es": [
+     "Minutos"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "select",
+   "labelKey": "schedule.pickTime",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Pick a time"
+    ],
+    "ar": [
+     "اختر وقتًا"
+    ],
+    "fr": [
+     "Choisir une heure"
+    ],
+    "es": [
+     "Elegir una hora"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "click",
+   "labelKey": "schedule.book",
+   "labelKeys": null,
+   "when": [
+    "perm:dental.front_desk"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Book a visit"
+    ],
+    "ar": [
+     "حجز زيارة"
+    ],
+    "fr": [
+     "Réserver une visite"
+    ],
+    "es": [
+     "Programar una visita"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "action": "click",
+   "labelKey": "ap.checkIn",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [
+    "perm:dental.front_desk",
+    "perm:dental.assist",
+    "perm:dental.plan"
+   ],
+   "labels": {
+    "en": [
+     "Check in"
+    ],
+    "ar": [
+     "تسجيل الحضور"
+    ],
+    "fr": [
+     "Enregistrer l'arrivée"
+    ],
+    "es": [
+     "Registrar la llegada"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "action": "click",
+   "labelKey": "ap.reschedule",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [
+    "perm:dental.front_desk",
+    "perm:dental.assist",
+    "perm:dental.plan"
+   ],
+   "labels": {
+    "en": [
+     "Reschedule"
+    ],
+    "ar": [
+     "إعادة جدولة"
+    ],
+    "fr": [
+     "Déplacer le rendez-vous"
+    ],
+    "es": [
+     "Cambiar la cita"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

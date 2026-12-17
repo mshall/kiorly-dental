@@ -1,0 +1,270 @@
+{
+ "taskId": "d-chart-record",
+ "module": "chart",
+ "riskTier": "CLINICAL_RECORD_WRITE",
+ "personas": [
+  "dentist",
+  "hygienist"
+ ],
+ "basePerm": "dental.chart",
+ "plan": "dental.access",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/dental-web/public/js/views/patients.js",
+  "apps/dental-web/public/js/views/chart.js",
+  "apps/dental-web/public/js/odontogram.js"
+ ],
+ "title": {
+  "en": "Record findings on the tooth chart, sign, and correct a recording error",
+  "ar": "تسجيل نتائج الأسنان على المخطط والتوقيع وتصحيح خطأ في التسجيل",
+  "fr": "Enregistrer des constatations sur le schéma, signer et corriger une erreur de saisie",
+  "es": "Registrar hallazgos en el odontograma, firmar y corregir un error de registro"
+ },
+ "who": {
+  "en": "Clinician with chart permission to record; clinician with signing permission to sign or amend.",
+  "ar": "الطبيب صاحب صلاحية التسجيل في المخطط؛ وصاحب صلاحية التوقيع للتوقيع أو التعديل.",
+  "fr": "Clinicien autorisé à saisir sur le schéma ; clinicien autorisé à signer pour signer ou amender.",
+  "es": "Clínico con permiso para registrar en el odontograma; clínico con permiso de firma para firmar o enmendar."
+ },
+ "result": {
+  "en": "A draft examination holds the findings you recorded; once signed it is sealed, and any later correction is a new version with a reason.",
+  "ar": "يحتوي الفحص المسودة على النتائج التي سجلتها؛ وبعد التوقيع يُختم، وأي تصحيح لاحق يكون نسخة جديدة مع ذكر السبب.",
+  "fr": "Un examen brouillon contient vos constatations ; une fois signé, il est scellé et toute correction ultérieure est une nouvelle version avec motif.",
+  "es": "Un examen en borrador contiene los hallazgos registrados; una vez firmado queda sellado y toda corrección posterior es una nueva versión con motivo."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.patients",
+   "=<patient>",
+   "tab.chart"
+  ],
+  "shortcut": "#/patients/<patient ref>/chart",
+  "mobile": {
+   "en": "Works in a tablet browser at the chair. Use a desktop for long sessions.",
+   "ar": "يعمل على متصفح التابلت عند الكرسي. استخدم الكمبيوتر للجلسات الطويلة.",
+   "fr": "Fonctionne dans un navigateur de tablette au fauteuil. Préférez un ordinateur pour les longues saisies.",
+   "es": "Funciona en el navegador de una tableta junto al sillón. Use un ordenador para sesiones largas."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "You have chart permission. The examination must still be a draft to add or remove findings.",
+   "ar": "لديك صلاحية المخطط. يجب أن يكون الفحص مسودة لإضافة النتائج أو حذفها.",
+   "fr": "Vous avez l'autorisation de schéma. L'examen doit encore être en brouillon pour ajouter ou retirer des constatations.",
+   "es": "Tiene permiso de odontograma. El examen debe seguir en borrador para añadir o quitar hallazgos."
+  },
+  {
+   "en": "The record is what you observed. This guide covers how to record, not what to treat.",
+   "ar": "السجل هو ما لاحظته أنت. هذا الدليل يشرح كيف تسجّل وليس ماذا تعالج.",
+   "fr": "Le dossier reflète ce que vous avez observé. Ce guide explique comment saisir, pas quoi traiter.",
+   "es": "El registro refleja lo que usted observó. Esta guía explica cómo registrar, no qué tratar."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "tab.chart"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "chart.start",
+   "n": {
+    "en": "Choose the {chart.dentition}, then confirm.",
+    "ar": "اختر {chart.dentition} ثم أكّد.",
+    "fr": "Choisissez {chart.dentition}, puis confirmez.",
+    "es": "Elija {chart.dentition} y confirme."
+   },
+   "w": [
+    "perm:dental.chart",
+    "state:exam=NONE"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "text",
+   "t": {
+    "en": "Select the tooth on the chart.",
+    "ar": "اضغط على السن في المخطط.",
+    "fr": "Sélectionnez la dent sur le schéma.",
+    "es": "Seleccione el diente en el gráfico."
+   },
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "select",
+   "k": "chart.condition",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "select",
+   "k": "chart.surfaces",
+   "n": {
+    "en": "Required for surface conditions: select at least one surface.",
+    "ar": "مطلوب لحالات الأسطح: اختر سطحًا واحدًا على الأقل.",
+    "fr": "Obligatoire pour les états de face : sélectionnez au moins une face.",
+    "es": "Obligatorio para estados de superficie: seleccione al menos una."
+   },
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "select",
+   "k": "chart.material",
+   "n": {
+    "en": "Shown for restorations and crowns.",
+    "ar": "يظهر للحشوات والتيجان.",
+    "fr": "Affiché pour les restaurations et couronnes.",
+    "es": "Se muestra para restauraciones y coronas."
+   },
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "enter",
+   "k": "note",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s8",
+   "a": "click",
+   "k": "chart.add",
+   "w": [
+    "perm:dental.chart"
+   ]
+  },
+  {
+   "id": "s9",
+   "a": "click",
+   "k": "chart.sign",
+   "n": {
+    "en": "Read the confirmation text, then confirm. Signing seals the examination.",
+    "ar": "اقرأ نص التأكيد ثم أكّد. التوقيع يختم الفحص.",
+    "fr": "Lisez le texte de confirmation, puis confirmez. La signature scelle l'examen.",
+    "es": "Lea el texto de confirmación y confirme. Firmar sella el examen."
+   },
+   "w": [
+    "perm:dental.sign",
+    "state:exam=DRAFT"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Cannot sign",
+    "ar": "لا تملك التوقيع",
+    "fr": "Pas de signature",
+    "es": "Sin firma"
+   },
+   "when": "!perm:dental.sign",
+   "text": {
+    "en": "You can record findings but the {chart.sign} button is not shown. A clinician with signing permission signs.",
+    "ar": "تقدر تسجّل النتائج لكن زر {chart.sign} لا يظهر. يوقّع طبيب لديه صلاحية التوقيع.",
+    "fr": "Vous pouvez saisir mais le bouton {chart.sign} n'apparaît pas. Un clinicien autorisé à signer le fait.",
+    "es": "Puede registrar, pero no se muestra {chart.sign}. Lo firma un clínico con permiso de firma."
+   }
+  },
+  {
+   "label": {
+    "en": "After signing",
+    "ar": "بعد التوقيع",
+    "fr": "Après signature",
+    "es": "Tras firmar"
+   },
+   "when": "state:exam=SIGNED",
+   "text": {
+    "en": "Findings can no longer be added or removed. Use {chart.newExam} for a new visit, or {chart.amend} to correct the signed one.",
+    "ar": "لا يمكن إضافة النتائج أو حذفها. استخدم {chart.newExam} لزيارة جديدة، أو {chart.amend} لتصحيح الفحص الموقّع.",
+    "fr": "Les constatations ne peuvent plus être ajoutées ni retirées. Utilisez {chart.newExam} pour une nouvelle visite ou {chart.amend} pour corriger l'examen signé.",
+    "es": "Ya no se pueden añadir ni quitar hallazgos. Use {chart.newExam} para una nueva visita o {chart.amend} para corregir el firmado."
+   }
+  },
+  {
+   "label": {
+    "en": "Two people editing",
+    "ar": "شخصان يعدّلان",
+    "fr": "Deux personnes éditent",
+    "es": "Dos personas editando"
+   },
+   "when": "any",
+   "text": {
+    "en": "Someone else changed this record. Reload the page and try again; nothing was lost.",
+    "ar": "شخص آخر عدّل هذا السجل. أعد تحميل الصفحة وجرّب تاني؛ لم يضع شيء.",
+    "fr": "Quelqu'un d'autre a modifié cet enregistrement. Rechargez la page puis réessayez ; rien n'est perdu.",
+    "es": "Otra persona modificó este registro. Recargue la página y vuelva a intentarlo; no se perdió nada."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "A \"Saved\" message appears after each finding; after signing you see \"Examination signed\" and the status changes to signed.",
+  "ar": "تظهر رسالة \"تم الحفظ\" بعد كل نتيجة؛ وبعد التوقيع تظهر \"تم توقيع الفحص\" وتتغير الحالة إلى موقّع.",
+  "fr": "Un message « Enregistré » s'affiche après chaque constatation ; après signature, « Examen signé » apparaît et le statut passe à signé.",
+  "es": "Aparece «Guardado» tras cada hallazgo; al firmar aparece «Examen firmado» y el estado pasa a firmado."
+ },
+ "undo": [
+  {
+   "en": "Before signing: select the tooth and use {remove} next to a wrong finding, or {chart.clearTooth} to clear that tooth.",
+   "ar": "قبل التوقيع: اضغط على السن ثم {remove} بجانب النتيجة الخاطئة، أو {chart.clearTooth} لمسح السن.",
+   "fr": "Avant signature : sélectionnez la dent et utilisez {remove} à côté de la constatation erronée, ou {chart.clearTooth} pour vider la dent.",
+   "es": "Antes de firmar: seleccione el diente y use {remove} junto al hallazgo erróneo, o {chart.clearTooth} para vaciar el diente."
+  },
+  {
+   "en": "After signing (approved correction): select {chart.amend}, enter the reason and confirm. A new version is created and the signed one stays on record. Use {chart.compare} to see the difference.",
+   "ar": "بعد التوقيع (التصحيح المعتمد): اضغط {chart.amend} واكتب السبب وأكّد. تُنشأ نسخة جديدة وتبقى النسخة الموقّعة محفوظة. استخدم {chart.compare} لرؤية الفرق.",
+   "fr": "Après signature (correction approuvée) : sélectionnez {chart.amend}, saisissez le motif et confirmez. Une nouvelle version est créée et l'examen signé reste au dossier. {chart.compare} montre la différence.",
+   "es": "Tras firmar (corrección aprobada): seleccione {chart.amend}, indique el motivo y confirme. Se crea una versión nueva y la firmada se conserva. {chart.compare} muestra la diferencia."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "chart.needSurface",
+   "reason": {
+    "en": "A surface condition needs at least one surface.",
+    "ar": "حالة السطح تحتاج سطحًا واحدًا على الأقل.",
+    "fr": "Un état de face exige au moins une face.",
+    "es": "Un estado de superficie necesita al menos una superficie."
+   },
+   "next": {
+    "en": "Select a surface on the chart or in the surface chips, then add again.",
+    "ar": "اختر سطحًا من المخطط أو من أزرار الأسطح ثم أضف مرة أخرى.",
+    "fr": "Sélectionnez une face sur le schéma ou dans les pastilles, puis ajoutez de nouveau.",
+    "es": "Seleccione una superficie en el gráfico o en las fichas y añada de nuevo."
+   }
+  },
+  {
+   "seeKey": "err.VERSION_CONFLICT",
+   "reason": {
+    "en": "Another user changed the same examination.",
+    "ar": "مستخدم آخر عدّل نفس الفحص.",
+    "fr": "Un autre utilisateur a modifié le même examen.",
+    "es": "Otro usuario modificó el mismo examen."
+   },
+   "next": {
+    "en": "Someone else changed this record. Reload the page and try again; nothing was lost.",
+    "ar": "شخص آخر عدّل هذا السجل. أعد تحميل الصفحة وجرّب تاني؛ لم يضع شيء.",
+    "fr": "Quelqu'un d'autre a modifié cet enregistrement. Rechargez la page puis réessayez ; rien n'est perdu.",
+    "es": "Otra persona modificó este registro. Recargue la página y vuelva a intentarlo; no se perdió nada."
+   }
+  }
+ ],
+ "related": [
+  "d-chart-navigate",
+  "d-notes",
+  "d-plan-build"
+ ],
+ "screenshots": {}
+}

@@ -1,0 +1,200 @@
+{
+ "sourceVersion": "origin/main@7221308",
+ "contentOwner": "KFB-DENTAL-PHARM (Kiorly Dental guides)",
+ "verifiedHow": {
+  "en": "checked against the shipped code and locale resources; local synthetic capture only where a screenshot is listed",
+  "ar": "تمت المطابقة مع الكود وملفات اللغة المرفقة؛ لقطات الشاشة من بيانات تجريبية محلية فقط حيث تُذكر",
+  "fr": "vérifié par rapport au code et aux ressources de langue livrés ; capture locale synthétique uniquement là où une capture est indiquée",
+  "es": "verificado con el código y los recursos de idioma entregados; captura local sintética solo donde se indica una captura"
+ },
+ "feedback": {
+  "en": "Use the feedback link in the guide panel to report anything that no longer matches the screen.",
+  "ar": "استخدم رابط الملاحظات في لوحة الدليل للإبلاغ عن أي شيء لم يعد يطابق الشاشة.",
+  "fr": "Utilisez le lien de commentaires du panneau du guide pour signaler tout écart avec l'écran.",
+  "es": "Use el enlace de comentarios del panel de la guía para indicar cualquier diferencia con la pantalla."
+ },
+ "desktopOnly": {
+  "en": "No separate mobile flow: open the same screen in the web app on a phone or tablet browser, or use a desktop.",
+  "ar": "لا يوجد مسار منفصل للموبايل: افتح نفس الشاشة من تطبيق الويب على متصفح الموبايل أو التابلت، أو استخدم الكمبيوتر.",
+  "fr": "Pas de parcours mobile distinct : ouvrez le même écran dans l'application web depuis un téléphone ou une tablette, ou utilisez un ordinateur.",
+  "es": "No hay un flujo móvil aparte: abra la misma pantalla en la aplicación web desde un teléfono o una tableta, o use un ordenador."
+ },
+ "fallbackNote": {
+  "en": "Shown in English on screen",
+  "ar": "يظهر بالإنجليزية على الشاشة",
+  "fr": "Ces libellés s'affichent en anglais à l'écran (texte en attente de relecture native)",
+  "es": "Estas etiquetas se muestran en inglés en pantalla (texto pendiente de revisión nativa)"
+ },
+ "nativeNote": {
+  "en": "",
+  "ar": "",
+  "fr": "NEEDS_NATIVE_REVIEW : étapes cliniques, financières ou de consentement ; traduction automatique, à faire relire par un locuteur natif avant publication.",
+  "es": "NEEDS_NATIVE_REVIEW: pasos clínicos, financieros o de consentimiento; traducción automática, debe revisarla un hablante nativo antes de publicarse."
+ },
+ "verbs": {
+  "click": {
+   "en": "Select {x}.",
+   "ar": "اضغط على {x}.",
+   "fr": "Sélectionnez {x}.",
+   "es": "Seleccione {x}."
+  },
+  "open": {
+   "en": "Open {x}.",
+   "ar": "افتح {x}.",
+   "fr": "Ouvrez {x}.",
+   "es": "Abra {x}."
+  },
+  "select": {
+   "en": "Choose {x}.",
+   "ar": "اختر {x}.",
+   "fr": "Choisissez {x}.",
+   "es": "Elija {x}."
+  },
+  "enter": {
+   "en": "Fill in {x}.",
+   "ar": "املأ الحقل {x}.",
+   "fr": "Renseignez {x}.",
+   "es": "Complete {x}."
+  },
+  "check": {
+   "en": "Tick {x} when it applies.",
+   "ar": "علّم على {x} إذا كان ينطبق.",
+   "fr": "Cochez {x} si cela s'applique.",
+   "es": "Marque {x} si corresponde."
+  },
+  "read": {
+   "en": "Check {x}.",
+   "ar": "راجع {x}.",
+   "fr": "Vérifiez {x}.",
+   "es": "Revise {x}."
+  }
+ },
+ "headings": {
+  "outcome": {
+   "en": "Outcome",
+   "ar": "النتيجة المطلوبة",
+   "fr": "Objectif",
+   "es": "Objetivo"
+  },
+  "who": {
+   "en": "Who",
+   "ar": "من يقوم بها",
+   "fr": "Qui",
+   "es": "Quién"
+  },
+  "result": {
+   "en": "Result",
+   "ar": "النتيجة",
+   "fr": "Résultat",
+   "es": "Resultado"
+  },
+  "start": {
+   "en": "Where to start",
+   "ar": "من أين تبدأ",
+   "fr": "Où commencer",
+   "es": "Dónde empezar"
+  },
+  "breadcrumb": {
+   "en": "Path",
+   "ar": "المسار",
+   "fr": "Chemin",
+   "es": "Ruta"
+  },
+  "shortcut": {
+   "en": "Open shortcut",
+   "ar": "اختصار الفتح",
+   "fr": "Raccourci d'ouverture",
+   "es": "Acceso directo"
+  },
+  "mobile": {
+   "en": "On a phone or tablet",
+   "ar": "على الموبايل أو التابلت",
+   "fr": "Sur téléphone ou tablette",
+   "es": "En teléfono o tableta"
+  },
+  "prereq": {
+   "en": "Before you begin",
+   "ar": "قبل ما تبدأ",
+   "fr": "Avant de commencer",
+   "es": "Antes de empezar"
+  },
+  "steps": {
+   "en": "Steps",
+   "ar": "الخطوات",
+   "fr": "Étapes",
+   "es": "Pasos"
+  },
+  "branches": {
+   "en": "What can differ for you",
+   "ar": "ما قد يختلف عندك",
+   "fr": "Ce qui peut différer pour vous",
+   "es": "Qué puede variar en su caso"
+  },
+  "confirm": {
+   "en": "What you should see when it worked",
+   "ar": "ماذا ستشاهد عند نجاح العملية",
+   "fr": "Ce que vous devez voir en cas de réussite",
+   "es": "Qué debe ver si salió bien"
+  },
+  "undo": {
+   "en": "Correct, cancel or reverse",
+   "ar": "التصحيح أو الإلغاء أو التراجع",
+   "fr": "Corriger, annuler ou revenir en arrière",
+   "es": "Corregir, cancelar o revertir"
+  },
+  "errors": {
+   "en": "Common problems",
+   "ar": "المشاكل الشائعة",
+   "fr": "Problèmes courants",
+   "es": "Problemas frecuentes"
+  },
+  "see": {
+   "en": "What you see",
+   "ar": "ما الذي يظهر لك",
+   "fr": "Ce que vous voyez",
+   "es": "Qué ve"
+  },
+  "reason": {
+   "en": "Likely reason",
+   "ar": "السبب المحتمل",
+   "fr": "Cause probable",
+   "es": "Causa probable"
+  },
+  "next": {
+   "en": "Safe next step",
+   "ar": "الخطوة الآمنة التالية",
+   "fr": "Prochaine étape sûre",
+   "es": "Siguiente paso seguro"
+  },
+  "related": {
+   "en": "Related, questions, version",
+   "ar": "أدلة ذات صلة وأسئلة ونسخة التحقق",
+   "fr": "Voir aussi, questions, version",
+   "es": "Relacionado, preguntas, versión"
+  },
+  "relatedGuides": {
+   "en": "Related guides",
+   "ar": "أدلة ذات صلة",
+   "fr": "Guides liés",
+   "es": "Guías relacionadas"
+  },
+  "lastVerified": {
+   "en": "Last verified against",
+   "ar": "آخر تحقق مقابل",
+   "fr": "Dernière vérification sur",
+   "es": "Última verificación sobre"
+  },
+  "feedback": {
+   "en": "Feedback",
+   "ar": "ملاحظاتك",
+   "fr": "Commentaires",
+   "es": "Comentarios"
+  },
+  "appliesWhen": {
+   "en": "applies when",
+   "ar": "ينطبق عندما",
+   "fr": "s'applique si",
+   "es": "se aplica si"
+  }
+ }
+}
