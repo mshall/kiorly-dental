@@ -8,7 +8,7 @@
 
 <!-- kiorex-handoff:begin -->
 ## Kiorly and Kiorly: read the workspace handoff first
-- Start with `_docs/LLM_HANDOFF.md` in the workspace repo `mshall/kiorex-workspace` (canonical handoff), then its `AGENT_ONBOARDING_PROMPT.md`, and the engine, event and flow registries in `platform/traceability/`.
+- Start with `_docs/LLM_HANDOFF.md` in the workspace repo `mshall/kiorly-workspace` (canonical handoff), then its `AGENT_ONBOARDING_PROMPT.md`, and the engine, event and flow registries in `platform/traceability/`.
 - This repo: Kiorly Dental. Push to `main` (omit `[skip ci]`) → green `ci` → **Deploy to kx-test**; if dark-axe CI is red, **workflow_dispatch**. Do not run local `ci:test` / Orthanc-less full e2e as a push tax. Map: workspace `_docs/environments/GITHUB_ACTIONS_KX_TEST_DEPLOY.md`. On-demand: `npm run ci:test`.
 - Rules: no laptop AWS deploy polls, no real credentials or PHI, providers stay mock, never touch Dr Ahmed's live data, additive migrations, evidence labels only, fetch and rebase before pushing, never force-push.
 <!-- kiorex-handoff:end -->
