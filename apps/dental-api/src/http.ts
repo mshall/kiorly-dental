@@ -11,6 +11,7 @@ import type { Principal, TokenService } from "./auth.ts";
 import { GateError } from "./core.ts";
 import { csvWriter, ledgerExport, requestStats, xlsxWriter } from "@kiorly/engines";
 import { WORKSPACE_HEADER, workspaceGateOn, workspaceStale } from "./workspace-gate.ts";
+import { activeFlagCache } from "./flag-snapshot-cache.ts";
 import { handlePartnerMarketplaceRead } from "./partner-marketplace-reads.ts";
 import { pickLocale, publicBaseFor, renderNotFound, renderPortal } from "./passport-portal.core.ts";
 
@@ -95,6 +96,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/config/price-list", ({ p, body, key }) => app.setPriceList(p, body, key), "PUT");
   r("/v1/config/price-list", ({ p }) => app.getPriceList(p, {}));
   r("/v1/mode", ({ p }) => app.mode(p, {}));
+  r("/v1/ops/flag-cache", async ({ p }) => { if (p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "platform operations only"); return activeFlagCache()?.meta() ?? { state: "UNMANAGED" }; });
   r("/v1/ops/slo", async ({ p }) => { if (p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "platform operations only: the figures cover every tenant served by this process"); return { ...requestStats.availabilityReport(metrics.stats, { name: "api-availability", target: 0.999 }), latency: metrics.stats.summary(() => true, 60) }; });
   w("/v1/queue/tickets", ({ p, body, key }) => app.queueJoin(p, body, key));
   w("/v1/queue/call-next", ({ p, body, key }) => app.queueCallNext(p, body, key));

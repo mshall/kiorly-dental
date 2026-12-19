@@ -1,0 +1,37 @@
+# Kiorly Dental: last-known-good flag cache and marketplace runtime calls
+
+Stage 1 of the marketplace / provider-services separation (design: marketplace `Docs/SERVICE_SEPARATION_DESIGN.md`, section 8). Evidence labels: BUILT, FIXTURE_TESTED. Nothing here is DEPLOYED_TEST or VERIFIED_TEST.
+
+## Before
+Dental evaluated flags only from its own `flag_state` rows plus the manifest (engines `flagGate`). It never read the marketplace control-plane snapshot, so there was nothing to cache and no fail-closed behaviour for a control-plane outage.
+
+## Now (opt in; standalone default is unchanged)
+`src/flag-snapshot-cache.ts`. Switched on only by `KIORLY_CONTROL_PLANE_URL` (`KIORLY_FLAGS_URL` alone does not, it is the reference-feed origin elsewhere). A half-configured control plane (URL without `KIORLY_FLAGS_PRODUCT_KEY` and `KIORLY_FLAGS_SECRET`) refuses to start.
+- Pulls the signed snapshot for product `kiorly-dental` (ETag, `KIORLY_FLAGS_POLL_MS`, default 30 s), verifies the signature, writes the last good copy atomically to `KIORLY_FLAGS_CACHE_PATH` (default in the OS temp dir: set it to a persistent volume), versioned, with the time it was last confirmed.
+- Evaluation reads memory only. The cache can only restrict: a global (or `KIORLY_FLAGS_MARKET`) OFF, or a launch-locked flag whose gate the snapshot says is not satisfied, turns a flag off. It never turns a flag on. Per-organisation OFF values in the snapshot are not applied (they are keyed by Kiorly organisation ids); a practice is switched off by its own flag row.
+- Fail closed: COLD (managed, no snapshot, no cache) and EXPIRED (older than `KIORLY_FLAGS_MAX_STALE_MS`, default 24 h, `0` = unbounded) hold launch-locked flags OFF; ordinary flags keep their last values. A cache file that fails verification is ignored.
+- Poll breaker: after 3 consecutive failures, probe every 5 minutes. State changes are logged once, versions and counts only.
+- Metrics (`/metrics` gauges): `kd_flag_cache_age_seconds`, `kd_flag_cache_state_code` (0 fresh, 1 stale, 2 expired, 3 cold), `kd_flag_cache_refresh_failed_total`, `kd_flag_cache_consecutive_failures`, `kd_flag_cache_stale_reads_total`. Admin read: `GET /v1/ops/flag-cache` (KIORLY_ADMIN).
+- Tests: `apps/dental-api/test/flag-cache.test.ts` (including the control-plane-down drill).
+
+Rollout caution: the control-plane catalogue marks some Dental keys launch-locked that the Dental manifest does not (for example `dental.enabled`). With the cache on, such a key follows the snapshot gate bit. Confirm gate evidence for the `dental.*` keys in the control plane before setting `KIORLY_CONTROL_PLANE_URL` on an environment.
+
+## Runtime calls from Dental to the marketplace API
+| Call | Where | Timeout | Class | Protection |
+|---|---|---|---|---|
+| Flag snapshot GET (opt in) | `flag-snapshot-cache.ts` | 8 s | ESSENTIAL (config), served from cache | LKG cache, bounded staleness, poll breaker |
+| Connection intake POST `/api/v1/partners/v1/connection-requests` | `kiorly-connect.ts` | 8 s | ESSENTIAL for onboarding (user initiated) | explicit error |
+| Outbox webhook POST to the Kiorly Dental webhook (`KD_KIORLY_WEBHOOK_URL`) | `main.ts` `marketplaceSender` | 10 s (framework default) | ESSENTIAL, asynchronous | durable outbox, retry, dead letter |
+| Reviews list and reply (engines reviews client) | `reviews.ts` | 10 s | NON-ESSENTIAL | breaker `PARTNER_API` (`guardedFetch`) |
+| Medical-travel agency requests list and respond | `agency-requests.ts` (flag `dental.agency_requests`, launch-locked OFF) | 8 s | NON-ESSENTIAL | breaker `PARTNER_API` |
+| Reference feed (procedure list), every 6 h | `terminology.ts` | 30 s per page | NON-ESSENTIAL, failure keeps the previous version | none needed (6-hourly) |
+
+Other services (not the marketplace): Passport identity authorize (2 s, observe only) and workspace check (1.5 s), Kiorly Pay, Messaging Hub, Kiorly Pro calendar (3 s).
+Inbound from the marketplace: plans admin and marketplace reads (HMAC), inbound inbox events, vertical routes.
+
+Breaker (`src/marketplace-circuit.ts`): opens after 5 consecutive failures (network error, timeout, HTTP 5xx; 4xx counts as success), fails fast for 30 s, then one probe; `KIORLY_MARKETPLACE_BREAKER_THRESHOLD` and `KIORLY_MARKETPLACE_BREAKER_COOLDOWN_MS`. Tests: `test/marketplace-circuit.test.ts`.
+
+## Open items (UNVERIFIED)
+- Not run against the live control plane or kx-test; the drill is offline. Whether a `kiorly-dental` product registration and key exist in the TEST control plane is not verified.
+- The cache directory must be on a persistent volume in the container; not verified on ECS.
+- Per-organisation and market scoping of control-plane OFF values is not applied (see above).

@@ -14,6 +14,8 @@ import { signControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
 import { loadDentalConfig, simulatedImaging, simulatedNotifier, unconfiguredImaging, unconfiguredNotifier } from "./production.ts";
 import { calendarReserve, calendarSync, calendarSyncConfig } from "./calendar-sync.ts";
 import { withKiorlyEnv } from "./env-alias.ts";
+import { guardedFetch } from "./marketplace-circuit.ts";
+import { FlagSnapshotCache, flagCacheConfig, installFlagCache, activeFlagCache } from "./flag-snapshot-cache.ts";
 
 // Fails closed: refuses to start with any configuration problem (all listed at once). KD_MODE=simulated runs the in-process imaging and messaging simulators
 // (local development, nothing leaves the system) and is refused on pilot and prod; KD_MODE=production runs no simulator: unconfigured dependencies fail closed.
@@ -22,11 +24,14 @@ const cfg = loadDentalConfig(env);
 const db = new Db(cfg.databaseUrl);
 await db.migrate();
 const production = cfg.mode === "production";
+// Stage 1 of the marketplace/provider separation: last-known-good flag cache. Off (standalone, today's behaviour) unless KIORLY_CONTROL_PLANE_URL is set; a half-configured control plane refuses to start.
+const flagCfg = flagCacheConfig(env, "kiorly-dental");
+if (flagCfg) { const fc = new FlagSnapshotCache(flagCfg); fc.load(); installFlagCache(fc); fc.start(); }
 const imaging: ImagingPort = production ? unconfiguredImaging : simulatedImaging;
 const notifier: Notifier = production ? unconfiguredNotifier : simulatedNotifier;
 const tokens = new TokenService(cfg.tokenSecret || undefined);
 const calendar = calendarSyncConfig(env);
-const app = buildApp({ db, tokens, ...(calendar ? { calendarReserve: calendarReserve(calendar) } : {}), imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), ...(env.KIORLY_API_URL && env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { kiorexReviews: { baseUrl: env.KIORLY_API_URL, clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), ...(env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { surveySigning: { clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
+const app = buildApp({ db, tokens, ...(calendar ? { calendarReserve: calendarReserve(calendar) } : {}), imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), ...(env.KIORLY_API_URL && env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { kiorexReviews: { baseUrl: env.KIORLY_API_URL, clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK, fetch: guardedFetch("PARTNER_API", { timeoutMs: 8000 }) } } : {}), ...(env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { surveySigning: { clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
   payClient: cfg.pay ? createPayClient({ baseUrl: cfg.pay.url, productKey: cfg.pay.productKey, productSecret: cfg.pay.productSecret, signer: signControlPlaneRequest as never }) as never : null, payCallbackSecrets: cfg.pay?.callbackSecrets ?? [], payVerify: verifyWebhook, now: () => new Date().toISOString(), kiorexReachable: () => true, commsCallbackSecrets: [env.KX_SECRET_COMMS_CALLBACK, env.KX_SECRET_COMMS_CALLBACK_PREVIOUS].filter((x): x is string => !!x) });
 // E20: the Kiorly-curated procedure list, pulled every 6 hours when the reference feed credential is configured (any failure keeps the previous version)
 if (feedConn()) { const tick = () => app.referenceSync().catch(() => undefined); setTimeout(tick, 10_000).unref(); setInterval(tick, 6 * 3_600_000).unref(); }
@@ -40,6 +45,7 @@ const gauges = async () => db.system(async (c) => {
   const one = async (sql: string) => Number((await c.query(sql)).rows[0]?.n ?? 0);
   return {
     kd_outbox_pending: await one("select count(*) n from outbox where status='PENDING'"), kd_outbox_dead: await one("select count(*) n from outbox where status='DEAD'"),
+    ...((): Record<string, number> => { const m = activeFlagCache()?.meta(); return m ? { kd_flag_cache_age_seconds: m.ageSeconds ?? -1, kd_flag_cache_state_code: ["FRESH", "STALE", "EXPIRED", "COLD"].indexOf(m.state), kd_flag_cache_refresh_failed_total: m.refreshFailed, kd_flag_cache_consecutive_failures: m.consecutiveFailures, kd_flag_cache_stale_reads_total: m.servedStaleReads } : {}; })(),
     kd_reminders_pending: await one("select count(*) n from reminders where state='PENDING' and scheduled_for < now()"), kd_reminders_failed: await one("select count(*) n from reminders where state='FAILED'"),
     kd_sterilizer_cycles_quarantined: await one("select count(*) n from sterilizer_cycles where decision<>'RELEASED' and not recalled"), kd_sterilizer_cycles_recalled: await one("select count(*) n from sterilizer_cycles where recalled"),
   };
