@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+// @ts-expect-error - plain .mjs script has no declaration file
 import { scanText } from '../scripts/separation-boundary.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
