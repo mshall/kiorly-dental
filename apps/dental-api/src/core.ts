@@ -9,6 +9,7 @@ import { localDate } from "./clinic-time.ts";
 import type { Db, Tx } from "./db.ts";
 import type { Principal, TokenService } from "./auth.ts";
 import { flagGate } from "@kiorly/engines";
+import { flagBlockedByControlPlane } from "./flag-snapshot-cache.ts";
 import { CLINICAL_PERMS, clinicalStanding, staffCredentials } from "./credential-standing.ts";
 
 /** Messaging port (NotificationPort). Simulated in development; a real provider needs the provider go-live and the dental.messaging flag. */
@@ -108,11 +109,12 @@ export function effectiveFlags(rows: { key: string; enabled: boolean; gate_evide
   const defs = dentalManifest.featureFlags.map((f) => { const sc = (f as { orgScope?: flagGate.OrgScope }).orgScope; return { key: f.key, dependsOn: ((f as { dependsOn?: string[] }).dependsOn ?? []) as readonly string[], launchLocked: !!f.launchLocked, ...(sc ? { orgScope: sc } : {}) }; });
   const byKey = new Map(rows.map((r) => [r.key, r]));
   const snapshot: flagGate.FlagSnapshot = { product: "kiorly-dental", version: 1, generatedAt: "1970-01-01T00:00:00.000Z", flags: dentalManifest.featureFlags.map((f) => {
-    const r = byKey.get(f.key); const on = r ? r.enabled : !!f.defaultOn;
+    // stage-1 last-known-good cache: the control-plane snapshot can only restrict (global/market OFF, gate not satisfied, cold or expired launch-locked); standalone = never blocks
+    const r = byKey.get(f.key); const on = (r ? r.enabled : !!f.defaultOn) && !flagBlockedByControlPlane(f.key, !!f.launchLocked);
     return { key: f.key, launchLocked: !!f.launchLocked, gateSatisfied: !f.launchLocked || !!r?.gate_evidence, values: { orgs: { org: on ? "ON" : "OFF" } } };
   }) };
   const on = new Set<string>(defs.filter((d) => flagGate.isEnabled(snapshot, defs, d.key, { orgId: "org", edition: "DENTAL", packs: [] })).map((d) => d.key));
-  for (const r of rows) if (!defs.some((d) => d.key === r.key) && r.enabled) on.add(r.key);
+  for (const r of rows) if (!defs.some((d) => d.key === r.key) && r.enabled && !flagBlockedByControlPlane(r.key, false)) on.add(r.key);
   return on;
 }
 export const KNOWN_FLAGS = dentalManifest.featureFlags.map((f) => f.key);
