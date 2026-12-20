@@ -13,7 +13,7 @@ after(async () => { await w.close(); });
 
 async function practice(label: string, entitlements = ALL_ENTITLEMENTS) {
   const orgId = `${label}_${Math.random().toString(36).slice(2, 10)}`; const K = who.kiorly(orgId);
-  ok(await w.call(K, "POST", "/v1/admin/organizations", { id: orgId, name: orgId, structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED", hostVerticals: [] }));
+  ok(await w.call(K, "POST", "/v1/admin/organizations", { id: orgId, name: orgId, structure: "INDEPENDENT_ORGANIZATION", kiorly: "DISCONNECTED", hostVerticals: [] }));
   ok(await w.call(K, "PUT", `/v1/admin/organizations/${orgId}/entitlements`, { keys: entitlements }));
   // dental.enabled is GA default-ON (manifest, programme flag register). A practice is HELD at the GDN1 gate by an explicit Kiorly-admin override of the master flag.
   ok(await w.call(K, "PUT", `/v1/admin/organizations/${orgId}/flags`, { flags: { "dental.enabled": false }, gateEvidence: {} }));

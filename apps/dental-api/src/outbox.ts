@@ -12,7 +12,7 @@ import { VERTICAL_EVENT_AGGREGATES } from "./vevents.ts";
 /**
  * Transactional outbox: the event row commits with the business change. Payloads are limited to the fields declared in DENTAL_EVENTS
  * (ids, versions, codes, hashes): anything else is dropped here, so a name, note or finding can never reach the outbox.
- * Queued for Kiorly (PENDING) only when the organisation is connected AND a Kiorly receiver accepts the type (KIOREX_ROUTED, empty today); everything else is the
+ * Queued for Kiorly (PENDING) only when the organisation is connected AND a Kiorly receiver accepts the type (KIORLY_ROUTED, empty today); everything else is the
  * local audit trail of domain events (SENT / LOCAL_ONLY).
  */
 export async function emit(c: Tx, orgId: string, name: DentalEventName, payload: Record<string, unknown>, idempotencyKey: string, at: string): Promise<void> {

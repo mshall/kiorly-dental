@@ -1,7 +1,6 @@
 import { signControlPlaneRequest } from "@kiorly/contracts";
 import { DomainError } from "@kiorly/vertical-framework";
 import type { Db } from "./db.ts";
-import { withKiorlyEnv } from "./env-alias.ts";
 
 const PATH = "/api/v1/professional/product";
 type Config = NonNullable<ReturnType<typeof calendarSyncConfig>>;
@@ -9,7 +8,7 @@ export interface Booking { orgId: string; id: string; dentistId: string; start: 
 
 /** Off unless every value is set. KD_PRO_CALENDAR_ORGS lists the organisations that take part; there is no "all". */
 export function calendarSyncConfig(raw: Record<string, string | undefined> = process.env) {
-  const env = withKiorlyEnv(raw);
+  const env = raw;
   const url = env.KIORLY_PRO_CALENDAR_URL?.trim().replace(/\/+$/, "");
   const productKey = env.KIORLY_PRO_CALENDAR_PRODUCT_KEY?.trim();
   const productSecret = env.KX_SECRET_PRO_CALENDAR?.trim();

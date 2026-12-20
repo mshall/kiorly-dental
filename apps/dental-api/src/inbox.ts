@@ -25,13 +25,13 @@ export const NON_CLINICAL_PURPOSES = ["MARKETING", "ANALYTICS", "NEWSLETTER", "P
 
 export const HANDLERS: Record<string, Handler> = {
   /**
-   * contracts 1.21.0 PatientConsentRevoked: `patientId` is the Kiorly reference the patient linked with (patient_links.kiorex_user_ref). The link that lets the
+   * contracts 1.21.0 PatientConsentRevoked: `patientId` is the Kiorly reference the patient linked with (patient_links.kiorly_user_ref). The link that lets the
    * Kiorly patient app read this practice's records is revoked; the practice's own records are untouched (they are the practice's legal record).
    */
   async PatientConsentRevoked(c, orgId, source, e, now) {
     const d = e.data; const patientId = s(d.patientId, "patientId", 128); const purpose = s(d.purposeCode, "purposeCode", 64); s(d.consentId, "consentId", 128);
     if (NON_CLINICAL_PURPOSES.includes(purpose.toUpperCase())) return;
-    const r = await c.query("update patient_links set revoked_at=$3 where org_id=$1 and kiorex_user_ref=$2 and revoked_at is null", [orgId, patientId, now]);
+    const r = await c.query("update patient_links set revoked_at=$3 where org_id=$1 and kiorly_user_ref=$2 and revoked_at is null", [orgId, patientId, now]);
     await audit(c, orgId, `inbox:${source}`, "CONSENT_REVOKED_APPLIED", "patient_consent", sha(patientId).slice(0, 16), { purposeCode: purpose, linksRevoked: r.rowCount ?? 0 });
   },
 };

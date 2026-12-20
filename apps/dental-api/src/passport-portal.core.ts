@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { qrSvg } from "./qr.ts";
 
 export const PORTAL_FLAG = "dental.passport_portal";
-export const RESERVED_SLUGS = new Set(["admin", "api", "app", "www", "passport", "kiorly", "kiorex", "login", "portal", "static", "assets", "health", "status", "help", "support", "billing", "pay", "marketplace"]);
+export const RESERVED_SLUGS = new Set(["admin", "api", "app", "www", "passport", "kiorly", "kiorly", "login", "portal", "static", "assets", "health", "status", "help", "support", "billing", "pay", "marketplace"]);
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 export const DEFAULT_COLOR = "#4338CA";
 

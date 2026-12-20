@@ -1,3 +1,4 @@
+import { NID_TOKEN_DOMAIN } from "./contract-wire.ts";
 import { blindIndex, hasArabicLetters, maskNationalId, normalizePhone, rankCandidates } from "@kiorly/patient-identity";
 import type { PatientRecord } from "@kiorly/patient-identity";
 import { DomainError } from "@kiorly/vertical-framework";
@@ -11,7 +12,7 @@ import type { Tx } from "./db.ts";
  * national id is never stored (only its masked form for display), and look-up by national id or phone goes through the tokens, within the practice only.
  * Without a key, national ids are refused (they could not be stored safely) and duplicate warnings use name, date of birth and phone only.
  */
-const NID = "kiorex:nid-token";
+const NID = NID_TOKEN_DOMAIN;
 export const identityKey = (d: Deps): string | null => { const k = d.identityKey ?? process.env.KD_IDENTITY_KEY; return k && k.length >= 32 ? k : null; };
 const e164 = (raw?: string) => (raw ? normalizePhone(raw, "EG").e164 : null);
 const nidOf = (v: unknown): string | null => { if (v === undefined || v === null || v === "") return null; const s = String(v).replace(/\s|-/g, ""); if (!/^\d{14}$/.test(s)) throw new DomainError("BAD_REQUEST", "a national id is 14 digits"); return s; };

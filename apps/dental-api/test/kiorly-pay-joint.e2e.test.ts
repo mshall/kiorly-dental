@@ -1,4 +1,4 @@
-// Kiorly Pay WS5 JOINT RUN (opt-in, Dental): this Dental API against a running kiorex-platform product API (KX_PAY_ORCHESTRATION=true, SIMULATED synthetic
+// Kiorly Pay WS5 JOINT RUN (opt-in, Dental): this Dental API against a running kiorly-marketplace product API (KX_PAY_ORCHESTRATION=true, SIMULATED synthetic
 // provider, pay-core's fixtures). Skipped unless JOINT_DIR is set. This side writes dental-url and dental-org; the platform side registers a STANDALONE (model A)
 // merchant for the practice and a product callback to this API, writes platform-url, plays the patient (confirms each pay link's intent and captures it with a
 // signed synthetic webhook) and delivers its signed product callbacks here. Synthetic data only; no real provider, account or credential.

@@ -17,7 +17,7 @@ let n = 0;
 async function dueReminder(linked: boolean) {
   const ref = `hub${++n}`; const fd = front(S.orgId);
   ok(await w.call(fd, "POST", "/v1/patients", { patientRef: ref, dob: "1990-01-01", profile: { fullName: "Synthetic Person", locale: "en", messagingOptIn: true, allergies: [], conditions: [], medications: [] } }));
-  if (linked) await w.db.system((c) => c.query("insert into patient_links(org_id,kiorex_user_ref,patient_ref) values($1,$2,$3)", [S.orgId, `kxu-${ref}`, ref]));
+  if (linked) await w.db.system((c) => c.query("insert into patient_links(org_id,kiorly_user_ref,patient_ref) values($1,$2,$3)", [S.orgId, `kxu-${ref}`, ref]));
   ok(await w.call(fd, "POST", "/v1/appointments", { chairId: "chair1", dentistId: `dr-${n}`, reason: "check-up", appointmentId: `a${n}`, patientRef: ref, start: iso(String(8 + n).padStart(2, "0")), end: iso(String(8 + n).padStart(2, "0"), "30") }));
   w.clock.t = Date.parse(iso(String(8 + n).padStart(2, "0"))) - 23 * 3_600_000; // the 24-hour reminder of this appointment is due
   const r = ok(await w.call(who.admin(S.orgId), "POST", "/v1/reminders/run", {})); w.clock.t = Date.parse(T0); return r;
@@ -62,7 +62,7 @@ test("primary: queued in the reminder's transaction; dental.messaging off skips 
 test("status callback over HTTP: signed, de-duplicated, a hub failure marks the reminder FAILED; a bad signature is 401", async () => {
   const q = (await comms()).find((x: any) => !x.request.dryRun)!;
   const body = JSON.stringify({ eventId: randomUUID(), type: "CommunicationFailed", occurredAt: new Date().toISOString(), data: { orgId: S.orgId, idempotencyKey: q.idempotency_key, communicationId: "cm_1", failureCode: "UNREACHABLE" } });
-  const post = (h: Record<string, string>) => fetch(`${w.base}/api/v1/webhooks/kiorex/communications`, { method: "POST", headers: { "content-type": "application/json", ...h }, body });
+  const post = (h: Record<string, string>) => fetch(`${w.base}/api/v1/webhooks/kiorly/communications`, { method: "POST", headers: { "content-type": "application/json", ...h }, body });
   assert.equal((await post({ "x-kiorly-timestamp": String(Math.floor(Date.now() / 1000)), "x-kiorly-signature": "sha256=00" })).status, 401);
   assert.equal((await (await post(signed(body))).json()).status, "APPLIED");
   assert.equal((await (await post(signed(body))).json()).status, "DUPLICATE");
@@ -90,7 +90,7 @@ test("plan follow-up through the hub: the approved recall message, opt-in basis;
   const dr = who.dentist(S.orgId), fd = front(S.orgId);
   for (const [ref, linked] of [["fu-yes", true], ["fu-no", false]] as const) {
     ok(await w.call(dr, "POST", "/v1/patients", { patientRef: ref, dob: "1980-01-01", profile: { fullName: "Synthetic Follow", phone: "+201000000077", locale: "en", messagingOptIn: true } }));
-    if (linked) await w.db.system((c) => c.query("insert into patient_links(org_id,kiorex_user_ref,patient_ref) values($1,$2,$3)", [S.orgId, `kxu-${ref}`, ref]));
+    if (linked) await w.db.system((c) => c.query("insert into patient_links(org_id,kiorly_user_ref,patient_ref) values($1,$2,$3)", [S.orgId, `kxu-${ref}`, ref]));
     ok(await w.call(dr, "POST", "/v1/plans", { planId: `pl-${ref}`, patientRef: ref, items: [{ id: `${ref}-i`, procedureCode: "KD-EXAM", phase: 1 }] }));
     ok(await w.call(dr, "POST", `/v1/plans/pl-${ref}/present`, {}));
   }

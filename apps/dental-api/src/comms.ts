@@ -38,7 +38,7 @@ export function dentalComms(d: { db: Db; now: () => string; commsCallbackSecrets
   async function reminderRequest(c: Tx, orgId: string, r: Record<string, any>, dryRun: boolean): Promise<{ req: commsClient.CommsRequest | null; reason?: string }> {
     const p = PURPOSE[r.kind as string] ?? { purpose: "APPOINTMENT_REMINDER", basis: "TRANSACTIONAL" as const };
     const templateKey = templateKeyFor("kiorly-dental", p.purpose); if (!templateKey) return { req: null, reason: "TEMPLATE_UNKNOWN" };
-    const link = (await c.query("select kiorex_user_ref from patient_links where org_id=$1 and patient_ref=$2 and revoked_at is null order by linked_at desc limit 1", [orgId, r.patient_ref])).rows[0]?.kiorex_user_ref as string | undefined;
+    const link = (await c.query("select kiorly_user_ref from patient_links where org_id=$1 and patient_ref=$2 and revoked_at is null order by linked_at desc limit 1", [orgId, r.patient_ref])).rows[0]?.kiorly_user_ref as string | undefined;
     if (!link) return { req: null, reason: "UNREACHABLE" };
     const org = (await c.query("select name from organizations where id=$1", [orgId])).rows[0]?.name as string | undefined;
     const locale = r.locale === "en" ? "en" : "ar"; const variables: Record<string, string> = { org: String(org ?? "").slice(0, 120) };
@@ -77,7 +77,7 @@ export function dentalComms(d: { db: Db; now: () => string; commsCallbackSecrets
           await c.query("update reminders set state='FAILED', reason=$3 where org_id=$1 and id=$2 and state='SENT'", [orgId, id, `HUB_${String(ev.data.failureCode ?? "FAILED").slice(0, 40)}`]);
         }
       },
-      audit: (c, orgId, ev) => audit(c, orgId, "kiorex-comms", `COMMS_${ev.type.replace("Communication", "").toUpperCase()}`, "communication", String(ev.data.communicationId ?? ev.data.idempotencyKey ?? ev.eventId), {}),
+      audit: (c, orgId, ev) => audit(c, orgId, "kiorly-comms", `COMMS_${ev.type.replace("Communication", "").toUpperCase()}`, "communication", String(ev.data.communicationId ?? ev.data.idempotencyKey ?? ev.eventId), {}),
     });
   }
   /**
@@ -90,7 +90,7 @@ export function dentalComms(d: { db: Db; now: () => string; commsCallbackSecrets
     const dryRun = mode === "shadow";
     if (!dryRun && !(await c.query("select 1 from flag_state where org_id=$1 and key='dental.messaging' and enabled", [orgId])).rowCount) return { queued: null, reason: "MESSAGING_FLAG_OFF" };
     const templateKey = templateKeyFor("kiorly-dental", m.purpose); if (!templateKey) return { queued: null, reason: "TEMPLATE_UNKNOWN" };
-    const link = (await c.query("select kiorex_user_ref from patient_links where org_id=$1 and patient_ref=$2 and revoked_at is null order by linked_at desc limit 1", [orgId, m.patientRef])).rows[0]?.kiorex_user_ref as string | undefined;
+    const link = (await c.query("select kiorly_user_ref from patient_links where org_id=$1 and patient_ref=$2 and revoked_at is null order by linked_at desc limit 1", [orgId, m.patientRef])).rows[0]?.kiorly_user_ref as string | undefined;
     if (!link) return { queued: null, reason: "UNREACHABLE" };
     const org = (await c.query("select name from organizations where id=$1", [orgId])).rows[0]?.name as string | undefined;
     const locale = m.locale === "en" ? "en" : "ar"; const variables: Record<string, string> = { org: String(org ?? "").slice(0, 120) };

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
-import { signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
+import { CONTROL_PLANE_PRODUCT_KEY_HEADER, signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
 import { createPayClient } from "@kiorly/pay-contract/client";
 import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who, approvedRefund } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
@@ -17,11 +17,11 @@ const intents = new Map<string, Intent>(); const byKey = new Map<string, unknown
 const pay = createServer((req, res) => {
   let body = ""; req.on("data", (x) => (body += x)); req.on("end", () => {
     const send = (s: number, o: unknown) => { res.statusCode = s; res.setHeader("content-type", "application/json"); res.end(JSON.stringify(o)); };
-    if (!verifyControlPlaneRequest({ secret: PRODUCT_SECRET, method: req.method!, path: req.url!, body, headers: req.headers as never }).ok || req.headers["x-kiorex-product-key"] !== PRODUCT_KEY) return send(401, { code: "UNKNOWN_PRODUCT_KEY" });
+    if (!verifyControlPlaneRequest({ secret: PRODUCT_SECRET, method: req.method!, path: req.url!, body, headers: req.headers as never }).ok || req.headers[CONTROL_PLANE_PRODUCT_KEY_HEADER.toLowerCase()] !== PRODUCT_KEY) return send(401, { code: "UNKNOWN_PRODUCT_KEY" });
     calls.push({ path: req.url!, body }); const key = req.headers["idempotency-key"] as string; if (!key) return send(400, { code: "IDEMPOTENCY_KEY_REQUIRED" });
     if (byKey.has(`${req.url}|${key}`)) return send(201, byKey.get(`${req.url}|${key}`));
     const b = JSON.parse(body); let m: RegExpMatchArray | null;
-    if (req.url === "/api/v1/kiorly-pay/v1/payment-links") { // kiorex-platform c4f93d02: the link's intent is created up front and returned as intentId
+    if (req.url === "/api/v1/kiorly-pay/v1/payment-links") { // kiorly-marketplace c4f93d02: the link's intent is created up front and returned as intentId
       const intentId = `pi_${randomUUID().slice(0, 8)}`; const it: Intent = { id: intentId, orgId: b.merchantRef.orgId, merchantId: b.merchantRef.merchantId, subject: b.subject, amountMinor: b.amount.amountMinor, currency: b.amount.currency, captured: 0, refunded: 0 };
       intents.set(intentId, it); const id = `pl_${randomUUID().slice(0, 8)}`; const out = { id, intentId, url: `https://pay.example/l/${id}`, qr: { kind: "LINK", content: `https://pay.example/l/${id}` }, expiresAt: new Date(Date.now() + 72 * 3600e3).toISOString(), status: "ACTIVE" };
       byKey.set(`${req.url}|${key}`, out); return send(201, out);

@@ -4,7 +4,7 @@ import { giveConsent, buildSite, createWorld, iso, ok, outbox, who } from "./hel
 import type { Site, World } from "./helpers.ts";
 
 let w: World; let S: Site;
-before(async () => { w = await createWorld(); S = await buildSite(w, { kiorex: "CONNECTED", label: "http" }); });
+before(async () => { w = await createWorld(); S = await buildSite(w, { kiorly: "CONNECTED", label: "http" }); });
 after(async () => { await w.close(); });
 const dr = () => who.dentist(S.orgId);
 

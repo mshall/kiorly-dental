@@ -28,9 +28,9 @@ const sign = (body: string, sig = "good") => ({ "x-kiorly-timestamp": "1", "x-ki
 
 before(async () => {
   w = await createWorld({ billing, saasOrgId: SAAS, payCallbackSecrets: ["s1"], payVerify: (i) => ({ ok: i.signature === "good" }) });
-  S = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED", label: "sub" });
-  S2 = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED", label: "sub2" });
-  S3 = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED", label: "sub3" });
+  S = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorly: "DISCONNECTED", label: "sub" });
+  S2 = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorly: "DISCONNECTED", label: "sub2" });
+  S3 = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorly: "DISCONNECTED", label: "sub3" });
 });
 after(async () => { await w?.close(); });
 
@@ -98,7 +98,7 @@ test("signed renewal callback: pending charge settles only by the signed event; 
 });
 
 test("dunning: declined renewal goes PAST_DUE then Lite with previous edition kept", async () => {
-  const S4 = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED", label: "sub4" });
+  const S4 = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorly: "DISCONNECTED", label: "sub4" });
   billing.mode = "failed";
   try {
     await w.app.subscriptionPaymentMethod(owner(S4.orgId), { tokenRef: "tok_4", last4: "9999" });
@@ -114,7 +114,7 @@ test("dunning: declined renewal goes PAST_DUE then Lite with previous edition ke
 
 test("live payments OFF: real mode with dental.kiorly_pay off charges nothing and withdraws the invoice", async () => {
   const { subscriptionApi } = await import("../src/subscription.ts");
-  const S5 = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED", label: "sub5" });
+  const S5 = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorly: "DISCONNECTED", label: "sub5" });
   let paid = 0;
   const charge = async () => { paid++; return { id: "pi_live", status: "PROCESSING" }; };
   const now = () => new Date(w.clock.t).toISOString();

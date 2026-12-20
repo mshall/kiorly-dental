@@ -4,7 +4,6 @@ import { terminology } from "@kiorly/engines";
 import { PROCEDURES } from "@kiorly/dental-domain";
 import type { Db } from "./db.ts";
 import type { Op } from "./core.ts";
-import { withKiorlyEnv } from "./env-alias.ts";
 
 /**
  * E20 (engine adoption gap): procedure codes through the shared engines `terminology`, fed by the Kiorly reference catalogue. Two code systems:
@@ -19,7 +18,7 @@ export const KIND = "DENTAL_PROCEDURE_CURATED" as const;
 const MAX_PAGES = 200, MAX_ITEMS = 50_000;
 export interface FeedConn { baseUrl: string; key: string; secret: string }
 export function feedConn(raw: NodeJS.ProcessEnv = process.env): FeedConn | null {
-  const env = withKiorlyEnv(raw);
+  const env = raw;
   const key = env.KIORLY_REFERENCE_FEED_CLIENT_KEY?.trim(), secret = env.KIORLY_REFERENCE_FEED_CLIENT_SECRET?.trim();
   if (!key || !secret || key.length < 8 || secret.length < 32) return null;
   let base = env.KIORLY_REFERENCE_FEED_URL?.trim();

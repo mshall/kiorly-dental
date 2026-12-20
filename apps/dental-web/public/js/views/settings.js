@@ -8,7 +8,7 @@ const reload = () => import("../main.js").then((m) => m.render());
 
 route("settings", async (main, [tab = "readiness"]) => {
   const host = h("div", { class: "stack" }); const items = [["readiness", t("settings.readiness")], ["staff", t("staff.tab")], ["general", t("settings.general")], ["chairs", t("settings.chairs")], ["equipment", t("settings.equipment")], ["fees", t("settings.fees")], ["forms", t("settings.forms")], ["sterilization", t("settings.sterilization")], ["credentials", t("settings.credentials")], ["connect", t("settings.connect")], ["integrations", t("settings.integrations")], ["audit", t("settings.audit")]];
-  // Connect tab: brand-preferred deep link is `#/kiorly-connect` (legacy `#/kiorex-connect` still works via main.js alias).
+  // Connect tab: brand-preferred deep link is `#/kiorly-connect` (legacy `#/kiorly-connect` still works via main.js alias).
   main.append(h("div", { class: "page-head" }, h("h1", {}, t("nav.settings"))), tabs(items, tab, (k) => { location.hash = k === "connect" ? "#/kiorly-connect" : `#/settings/${k}`; }), host);
   await ({ readiness, staff, general, chairs, equipment, fees, forms, sterilization, credentials, connect, integrations, audit }[tab] ?? readiness)(host);
 });
@@ -98,7 +98,7 @@ async function credentials(host) {
       { label: "", render: (c) => h("div", { class: "row" }, c.status === "UNVERIFIED" && h("button", { class: "btn ghost sm", onClick: () => verify(c) }, t("cred.verify")), c.status !== "REVOKED" && h("button", { class: "btn ghost sm", onClick: () => revoke(c) }, t("cred.revoke"))) }],
       rows, { caption: t("settings.credentials"), emptyNode: empty(t("cred.none"), t("cred.addHint")) }));
 }
-const CX_TONE = { done: "ok", action_needed: "warn", waiting_kiorex: "", blocked: "" };
+const CX_TONE = { done: "ok", action_needed: "warn", waiting_kiorly: "", blocked: "" };
 /** OB-30: Connect to Kiorly (Mode B). Steps, the provider policy Kiorly will check (engines providerOnboarding.adviceFor), and the practice's own actions. */
 async function connect(host) {
   const v = await get("/v1/kiorly-connect"); const pp = v.providerPolicy;

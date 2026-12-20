@@ -34,8 +34,8 @@ function renderNav() {
 }
 const closeNav = () => { $("#nav").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); };
 
-/** V4-P0-BRAND: dual-mount `/kiorly-connect` beside legacy `/kiorex-connect` (hash SPA; same screen as Settings → Connect). Prefer `#/kiorly-connect` in links. */
-const CONNECT_ALIAS = { "kiorly-connect": true, "kiorex-connect": true };
+/** V4-P0-BRAND: dual-mount `/kiorly-connect` beside legacy `/kiorly-connect` (hash SPA; same screen as Settings → Connect). Prefer `#/kiorly-connect` in links. */
+const CONNECT_ALIAS = { "kiorly-connect": true, "kiorly-connect": true };
 
 export async function render() {
   const main = $("#main"); let parts = location.hash.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean).map(decodeURIComponent);

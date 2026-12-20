@@ -1,6 +1,6 @@
 # Kiorly Dental
 
-Kiorly Dental Management (Kiorly DM): the Kiorly Dental Engine (KDE), the Dental API and the Dental staff web workspace. Status **GA** (available): every base capability is on by default; each practice opens for patient and clinical work once a Kiorly admin records gate GDN1 (a credentialed dentist's clinical safety review) for it, and shows "pending clinical safety review" until then. Vendor-, counsel- and regulator-dependent flags stay OFF and launch-locked. Split out of `kiorly-radiology` on 4 Dec 2026 with its git history (the workspace ADR on the dental repository split supersedes the ADR-095 placement). Agent rules: `AGENTS.md`. Workspace docs: `kiorex-v2/_docs/dental/`.
+Kiorly Dental Management (Kiorly DM): the Kiorly Dental Engine (KDE), the Dental API and the Dental staff web workspace. Status **GA** (available): every base capability is on by default; each practice opens for patient and clinical work once a Kiorly admin records gate GDN1 (a credentialed dentist's clinical safety review) for it, and shows "pending clinical safety review" until then. Vendor-, counsel- and regulator-dependent flags stay OFF and launch-locked. Split out of `kiorly-radiology` on 4 Dec 2026 with its git history (the workspace ADR on the dental repository split supersedes the ADR-095 placement). Agent rules: `AGENTS.md`. Workspace docs: `kiorly-v2/_docs/dental/`.
 
 | Path | What |
 |---|---|
@@ -34,4 +34,4 @@ Environment variable names: `.env.example` (names only, never values). Images: `
 
 ## Not done here (needs a human or vendor)
 
-Passport client registration for `kiorly-dental-web`, real Kiorly Pay merchants and keys, MessagingHub product key, consent wording review, any live deployment. Wave 2: an object-store bucket and malware scanner per environment (attachments stay in the database until then), counsel-approved retention periods, form legal reviews, dental-lead review of the prescription templates, real payer adapters, a video provider; the staff-app perio grid and staff-app screens (D06, D07) live in the kiorly repo. See `kiorex-v2/_docs/dental/DENTAL_STATUS.md`.
+Passport client registration for `kiorly-dental-web`, real Kiorly Pay merchants and keys, MessagingHub product key, consent wording review, any live deployment. Wave 2: an object-store bucket and malware scanner per environment (attachments stay in the database until then), counsel-approved retention periods, form legal reviews, dental-lead review of the prescription templates, real payer adapters, a video provider; the staff-app perio grid and staff-app screens (D06, D07) live in the kiorly repo. See `kiorly-v2/_docs/dental/DENTAL_STATUS.md`.

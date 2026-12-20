@@ -17,9 +17,9 @@ async function respond(surveyRef: string, body: unknown, org = S.orgId) {
 }
 before(async () => {
   w = await createWorld({ verticalClients: [{ clientKey: KEY, secret: SECRET }], surveySigning: { clientKey: WH_KEY, secret: WH_SECRET } });
-  S = await buildSite(w, { label: "svl", kiorex: "CONNECTED" });
+  S = await buildSite(w, { label: "svl", kiorly: "CONNECTED" });
   ok(await w.call(fd(S.orgId), "POST", "/v1/patients", { patientRef: "sp1", dob: "1990-01-01", profile: { fullName: "Synthetic Person", locale: "ar", messagingOptIn: true, allergies: [], conditions: [], medications: [] } }));
-  await w.db.system((c) => c.query("insert into patient_links(org_id,kiorex_user_ref,patient_ref) values($1,'kxu-sp1','sp1')", [S.orgId]));
+  await w.db.system((c) => c.query("insert into patient_links(org_id,kiorly_user_ref,patient_ref) values($1,'kxu-sp1','sp1')", [S.orgId]));
   await setFlag("dental.comms_via_hub", true); await setFlag("dental.messaging", true);
   ok(await w.call(who.admin(S.orgId), "PUT", "/v1/config/dental/ORGANIZATION", { value: { commsHubMode: "primary", chairTurnoverMinutes: 15 }, reason: "survey test" }));
   for (const id of ["sv1a", "sv1b"]) ok(await w.call(fd(S.orgId), "POST", "/v1/appointments", { appointmentId: id, patientRef: "sp1", chairId: "chair1", dentistId: `dr-${id}`, reason: "x", start: iso(id === "sv1a" ? "09" : "11"), end: iso(id === "sv1a" ? "09" : "11", "30") }));
@@ -54,7 +54,7 @@ test("the score comes back signed: recorded once (same responseId replays, anoth
 });
 
 test("no patient-facing Dental survey: the service identity cannot file feedback directly (patients use the Kiorly review form)", async () => {
-  const svc = { userId: "kiorex-proxy", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
+  const svc = { userId: "kiorly-proxy", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
   assert.equal((await w.call(svc, "POST", "/v1/feedback", { responseId: "fb-direct-1", appointmentId: "sv1a", patientRef: "sp1", answers: { nps: 9 } })).status, 403);
 });
 
@@ -84,7 +84,7 @@ test("ProviderRatingUpdated (contracts 1.67.0 via the KVF 1.9.0 route): latest p
   assert.equal((await rate({ ...base, eventId: "rev-ev-0005", providerRef: "someone-else" })).status, 404);
   const low = await rate({ ...base, eventId: "rev-ev-0006", average: 3.9, count: 9, lowScoreReviewRef: "kxrev-opaque-1", updatedAt: "2027-02-10T10:00:00.000Z" }); assert.equal(low.body.recorded, true);
   const sum = ok(await w.call(who.admin(S.orgId), "GET", "/v1/feedback/summary"));
-  assert.equal(sum.kiorexRatings.length, 1); assert.equal(sum.kiorexRatings[0].average, 3.9); assert.equal(sum.kiorexRatings[0].count, 9);
-  assert.ok(sum.complaints.some((c: any) => c.source === "KIOREX_REVIEW" && c.reviewRef === "kxrev-opaque-1"));
+  assert.equal(sum.kiorlyRatings.length, 1); assert.equal(sum.kiorlyRatings[0].average, 3.9); assert.equal(sum.kiorlyRatings[0].count, 9);
+  assert.ok(sum.complaints.some((c: any) => c.source === "KIORLY_REVIEW" && c.reviewRef === "kxrev-opaque-1"));
   await setFlag("dental.feedback", false); assert.equal((await rate({ ...base, eventId: "rev-ev-0007" })).status, 403); await setFlag("dental.feedback", true);
 });

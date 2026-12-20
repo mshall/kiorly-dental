@@ -9,7 +9,7 @@ export interface Principal {
   /** PATIENT tokens only: the practice's patient reference this token speaks for (set by the identity engine, never by a request body). A patient token reaches only /v1/me/ routes. */
   patientRef?: string;
   /** Set only by the server for a signed Kiorly `/vertical/v1` call (vertical.ts): Kiorly has verified the patient, so no Dental account link is needed. */
-  via?: "KIOREX_VERTICAL";
+  via?: "KIORLY_VERTICAL";
 }
 const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
 

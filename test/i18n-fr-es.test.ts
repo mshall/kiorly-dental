@@ -22,11 +22,11 @@ const ES = (await import(pathToFileURL(join(JS, "dict-es.js")).href)) as { ROWS_
 const en = Object.fromEntries(ROWS.map((r) => [r[0], r[1]])), ar = Object.fromEntries(ROWS.map((r) => [r[0], r[2]]));
 const fr = Object.fromEntries(FR.ROWS_FR), es = Object.fromEntries(ES.ROWS_ES);
 
-test("the Arabic and English ROWS are unchanged by this work (hash pinned from origin/main of 16 Dec 2026)", () => {
+test("the Arabic and English ROWS are unchanged by this work (hash pinned from origin/main of 16 Dec 2026, re-pinned 20 Dec 2026 for the legacy-brand rename, text only)", () => {
   assert.equal(ROWS.length, 1418);
   assert.ok(ROWS.every((r) => Array.isArray(r) && r.length === 3), "the [key, en, ar] tuple is not reshaped");
   const canonical = JSON.stringify([...ROWS].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
-  assert.equal(sha(canonical), "3cd839fa0879750f3abf66498b19bff150aeb299c711a66e01cc360ad27f863b");
+  assert.equal(sha(canonical), "53f83e7e97cfd302ab4c0ea6a20b09d6f038f4b4d72717f0c9f887e43ded4fb1");
 });
 
 test("coverage matrix: French and Spanish cover every key, no blank, no placeholder or plural gap, MACHINE_DRAFT", () => {

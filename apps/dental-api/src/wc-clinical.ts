@@ -177,7 +177,7 @@ export function clinicalWcApi(op: Op) {
   const patientAccept = op({ name: "patient-accept-plan", perm: ["dental.patient_service"], write: true, entity: "plan" }, async (x, i: Rec) => {
     if (!x.flags.has("dental.patient_app")) throw new DomainError("FEATURE_DISABLED", "dental.patient_app is off for this organisation");
     const ref = ident(i.patientRef, "patientRef"), user = ident(i.kiorlyUserRef, "kiorlyUserRef");
-    if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorex_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
+    if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorly_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
     const pr = await row(x.c, "plans", x.orgId, ident(i.planId, "planId"), true); const plan = pr.plan as TreatmentPlan;
     if (plan.patientRef !== ref) throw new DomainError("NOT_FOUND", "plan"); if (plan.clinical.state !== "PRESENTED") throw new DomainError("INVALID_TRANSITION", "only a presented plan is accepted");
     const minor = ageYearsAt(await patientDob(x.c, x.orgId, ref), await clinicDay(x)) < (await x.cfg()).minorAgeYears; if (minor) throw new DomainError("GUARDIAN_REQUIRED", "a minor's plan is accepted at the clinic with a guardian");

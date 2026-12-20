@@ -20,7 +20,7 @@ export function serviceApi(op: Op) {
   async function link(x: Ctx, i: Rec): Promise<string> {
     if (!x.flags.has("dental.patient_app")) throw new GateError("FEATURE_DISABLED", "dental.patient_app is off for this organisation", { key: "dental.patient_app", scope: "org" });
     const ref = ident(i.patientRef, "patientRef"), user = ident(i.kiorlyUserRef, "kiorlyUserRef");
-    if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorex_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
+    if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorly_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
     return ref;
   }
   const home = op({ name: "patient-home", perm: PERM, audit: true, entity: "patient-link" }, async (x, i: Rec) => {
