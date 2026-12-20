@@ -1,4 +1,3 @@
-import { OPERATING_MODE_MARKETPLACE } from "../src/contract-wire.ts";
 // OB-30 parity: Dental's provider policy now comes from @kiorly/engines providerOnboarding.adviceFor. This test keeps the removed local
 // mapping (pack -> requirements -> seeded tasks -> risk -> gates) as the reference and proves the engine helper gives the same answer for
 // every Dental Connect state on the same engine version. Only the policy version label differs: the engine names the resolved pack
@@ -10,7 +9,7 @@ import { providerOnboarding as po } from "@kiorly/engines";
 const MARKETPLACE = ["REQUESTED", "CHANGES_REQUESTED", "APPROVED", "PAUSED"];
 function removedLocalCopy(status: string, licenceRecorded: boolean, termsAccepted: boolean) {
   const pack = po.EGYPT_POLICY_PACK_V1; const marketplaceIntent = MARKETPLACE.includes(status);
-  const operatingMode: po.OperatingMode = marketplaceIntent ? OPERATING_MODE_MARKETPLACE : "KIORLY_STANDALONE"; const organizationType: po.OrganizationType = "SINGLE_BRANCH";
+  const operatingMode: po.OperatingMode = marketplaceIntent ? "KIORLY_MARKETPLACE" : "KIORLY_STANDALONE"; const organizationType: po.OrganizationType = "SINGLE_BRANCH";
   const req = po.requirementsFor(pack, { verticals: ["DENTAL"], organizationType, operatingMode });
   const draft = po.seedRequiredTasks({ applicationId: "dental-connect", countryCode: "EG", verticals: ["DENTAL"], organizationType, operatingMode, status: "CONFIGURATION_IN_PROGRESS", verificationMode: "FIXTURE",
     tasks: licenceRecorded ? { professional_licence: "SUBMITTED" } : {}, riskSignals: [], agreementsSigned: termsAccepted, subscriptionReady: true, payReady: false, workspaceProvisioned: true, marketplaceEligible: marketplaceIntent, policyVersion: pack.version }, pack);
@@ -21,7 +20,7 @@ function removedLocalCopy(status: string, licenceRecorded: boolean, termsAccepte
 }
 function viaEngine(status: string, licenceRecorded: boolean, termsAccepted: boolean) {
   const marketplaceIntent = MARKETPLACE.includes(status);
-  return po.adviceFor({ verticals: ["DENTAL"], market: "EG", organizationType: "SINGLE_BRANCH", operatingMode: marketplaceIntent ? OPERATING_MODE_MARKETPLACE : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
+  return po.adviceFor({ verticals: ["DENTAL"], market: "EG", organizationType: "SINGLE_BRANCH", operatingMode: marketplaceIntent ? "KIORLY_MARKETPLACE" : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
     verification: { verificationMode: "FIXTURE", tasks: licenceRecorded ? { professional_licence: "SUBMITTED" } : {}, agreementsSigned: termsAccepted, subscriptionReady: true, payReady: false, workspaceProvisioned: true, marketplaceEligible: marketplaceIntent } });
 }
 

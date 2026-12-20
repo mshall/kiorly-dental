@@ -1,4 +1,3 @@
-import { OPERATING_MODE_MARKETPLACE } from "./contract-wire.ts";
 /**
  * Mode B: standalone Dental asks to join Kiorly marketplace (ADR-040).
  * Intake kind = DENTAL (no partner handshake credentials — marketplace listing path).
@@ -19,7 +18,7 @@ function dentalProviderPolicy(input: { market?: string; status: ConnectStatus; t
   const marketplaceIntent = ["REQUESTED", "CHANGES_REQUESTED", "APPROVED", "PAUSED"].includes(input.status);
   return providerOnboarding.adviceFor({
     verticals: ["DENTAL"], market: input.market ?? "EG", organizationType: "SINGLE_BRANCH",
-    operatingMode: marketplaceIntent ? OPERATING_MODE_MARKETPLACE : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
+    operatingMode: marketplaceIntent ? "KIORLY_MARKETPLACE" : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
     verification: {
       verificationMode: "FIXTURE", tasks: input.licenceRecorded ? { professional_licence: "SUBMITTED" } : {},
       agreementsSigned: input.termsAccepted, subscriptionReady: true, payReady: false, workspaceProvisioned: true, marketplaceEligible: marketplaceIntent,
@@ -168,7 +167,7 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
       locale: "en",
       contactEmail: i.contactEmail ?? doc0.contactEmail,
       readiness: {
-        operatingMode: OPERATING_MODE_MARKETPLACE,
+        operatingMode: "KIORLY_MARKETPLACE",
         documents: { licence: !!doc0.licenceRecorded },
         termsAcceptedAt: doc0.terms?.at,
         termsVersion: doc0.terms?.version,

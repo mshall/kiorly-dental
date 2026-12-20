@@ -1,4 +1,3 @@
-import { LICENCE_CODE_KIORLY_CURATED, REFERENCE_FEED_CONTRACT } from "../src/contract-wire.ts";
 // E20 procedure terminology on the shared engine (@kiorly/engines terminology) fed by the Kiorly reference catalogue DENTAL_PROCEDURE_CURATED (contracts
 // 1.70.0): the signed feed is pulled into a read-only mirror (bad signature or invalid code = nothing applied), the curated list shows "being licensed"
 // while empty, and look-ups go through the engine for Dental's working codes (KD) and the curated codes (KXD).
@@ -13,11 +12,11 @@ const SECRET = ["synthetic", "reference", "feed", "secret", "0123456789"].join("
  let items: unknown[] = []; let tamper = false; let snapshotSeq = 0;
 const feed: typeof fetch = async (input) => {
   const url = new URL(String(input)); const since = Number(url.searchParams.get("since") ?? 0);
-  const page = signReferenceFeedPage(SECRET, { contract: REFERENCE_FEED_CONTRACT, kind: "DENTAL_PROCEDURE_CURATED", since, snapshotSeq, items: items.filter((i: any) => i.snapshotSeq > since) as never, nextAfter: null, generatedAt: new Date().toISOString(),
-    catalogue: { kind: "DENTAL_PROCEDURE_CURATED", name: "Dental procedures (Kiorly curated)", nameAr: "إجراءات الأسنان", licenceCode: LICENCE_CODE_KIORLY_CURATED, attributionText: "Kiorly curated list", exportAllowed: false, snapshotSeq, itemCount: items.length, asOf: "2026-12-04", sourceName: "Kiorly", sourceVersion: "1" } as never });
+  const page = signReferenceFeedPage(SECRET, { contract: "kiorly.reference-feed.v1" as const, kind: "DENTAL_PROCEDURE_CURATED", since, snapshotSeq, items: items.filter((i: any) => i.snapshotSeq > since) as never, nextAfter: null, generatedAt: new Date().toISOString(),
+    catalogue: { kind: "DENTAL_PROCEDURE_CURATED", name: "Dental procedures (Kiorly curated)", nameAr: "إجراءات الأسنان", licenceCode: "KIORLY_CURATED", attributionText: "Kiorly curated list", exportAllowed: false, snapshotSeq, itemCount: items.length, asOf: "2026-12-04", sourceName: "Kiorly", sourceVersion: "1" } as never });
   return new Response(JSON.stringify(tamper ? { ...page, items: [] } : page), { status: 200, headers: { "content-type": "application/json" } });
 };
-const item = (code: string, en: string, ar: string, seq: number) => ({ itemKey: code, version: 1, status: "ACTIVE", code, nameEn: en, nameAr: ar, snapshotSeq: seq, effectiveFrom: "2026-12-04", source: { name: "Kiorly", asOf: "2026-12-04", licenceCode: LICENCE_CODE_KIORLY_CURATED, sourceVersion: "1" }, payload: { procedureCode: code, nameEn: en, nameAr: ar, category: "RESTORATIVE", toothScope: "SURFACE", surfacesRequired: true } });
+const item = (code: string, en: string, ar: string, seq: number) => ({ itemKey: code, version: 1, status: "ACTIVE", code, nameEn: en, nameAr: ar, snapshotSeq: seq, effectiveFrom: "2026-12-04", source: { name: "Kiorly", asOf: "2026-12-04", licenceCode: "KIORLY_CURATED", sourceVersion: "1" }, payload: { procedureCode: code, nameEn: en, nameAr: ar, category: "RESTORATIVE", toothScope: "SURFACE", surfacesRequired: true } });
 let w: World; let S: Site;
 before(async () => { w = await createWorld({ referenceFeed: { baseUrl: "https://kiorly.example.test/api/v1/reference/v1", key: "kiorly-dental-ref", secret: SECRET }, referenceFetch: feed }); S = await buildSite(w, { label: "term" }); });
 after(async () => { await w.close(); });

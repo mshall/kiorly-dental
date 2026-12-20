@@ -1,5 +1,5 @@
 // Versioned dependencies (dental repository split): every shared piece is a pinned, vendored tarball, the installed package is the pinned one, the domain and
-// the API pin the same KVF, the contracts pin lags the contracts index by at most one minor (G-P1-01), and the pay contract stays ^1.3.0 (G7, kiorly-pay-compat).
+// the API pin the same KVF, the contracts pin lags the contracts index by at most one minor (G-P1-01), and the pay contract stays ^2.0.0 (G7, kiorly-pay-compat).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -31,7 +31,7 @@ test("the contracts pin lags the contracts index by at most one minor", (t) => {
   assert.equal(pm, im, `major ${pm} != index ${im}`); assert.ok(in_ - pn <= 1, `pin ${pin} lags the index ${index} by more than one minor`);
 });
 
-test("apps/dental-api pins @kiorly/pay-contract ^1.3.0 (kiorly-pay-compat)", () => {
+test("apps/dental-api pins @kiorly/pay-contract ^2.0.0 (kiorly-pay-compat)", () => {
   const tool = join(dirname(createRequire(join(ROOT, "apps/dental-api/package.json")).resolve("@kiorly/pay-contract/package.json")), "scripts", "compat-check.mjs");
-  assert.match(execFileSync(process.execPath, [tool, "--package", join(ROOT, "apps/dental-api/package.json"), "--require", "^1.3.0"], { encoding: "utf8" }), /^OK .*@kiorly\/pay-contract 1\.\d+\.\d+/m);
+  assert.match(execFileSync(process.execPath, [tool, "--package", join(ROOT, "apps/dental-api/package.json"), "--require", "^2.0.0"], { encoding: "utf8" }), /^OK .*@kiorly\/pay-contract 2\.\d+\.\d+/m);
 });
