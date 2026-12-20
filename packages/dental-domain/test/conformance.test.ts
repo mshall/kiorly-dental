@@ -1,4 +1,3 @@
-import { OPERATING_CONTEXT_CONNECTION_FIELD } from "../../../apps/dental-api/src/contract-wire.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runConformance, validateManifest, resolveOperatingMode, VerticalRegistry } from "@kiorly/vertical-framework";
@@ -22,12 +21,12 @@ test("GA status: ordinary capabilities (Module class in contracts 1.56.0) defaul
 
 test("the four modes resolve as specified: department shares host registry and billing, standalone owns them, disconnected never markets", () => {
   const base = { country: "EG", grantedEntitlements: dentalManifest.entitlements.map((e) => e.key), enabledFlags: dentalManifest.featureFlags.map((f) => f.key), hostOrganizationVerticals: ["clinic"], marketplaceSwitches: { organization: true, branch: true, department: true, service: true }, kiorlyReachable: true };
-  const ind = resolveOperatingMode(dentalManifest, { ...base, structure: "INDEPENDENT_ORGANIZATION", [OPERATING_CONTEXT_CONNECTION_FIELD]: "CONNECTED" });
-  const dep = resolveOperatingMode(dentalManifest, { ...base, structure: "INTEGRATED_DEPARTMENT", [OPERATING_CONTEXT_CONNECTION_FIELD]: "DISCONNECTED" });
+  const ind = resolveOperatingMode(dentalManifest, { ...base, structure: "INDEPENDENT_ORGANIZATION", kiorly: "CONNECTED" });
+  const dep = resolveOperatingMode(dentalManifest, { ...base, structure: "INTEGRATED_DEPARTMENT", kiorly: "DISCONNECTED" });
   assert.equal(ind.patientRegistry, "OWN"); assert.equal(ind.marketplaceActive, true);
   assert.equal(dep.patientRegistry, "HOST_ORGANIZATION_SHARED"); assert.equal(dep.billing, "HOST_CONSOLIDATABLE"); assert.equal(dep.marketplaceActive, false);
   assert.ok(dep.effectiveCapabilities.includes("specialty-charting"));
-  const noHost = resolveOperatingMode(dentalManifest, { ...base, structure: "INTEGRATED_DEPARTMENT", [OPERATING_CONTEXT_CONNECTION_FIELD]: "CONNECTED", hostOrganizationVerticals: [] });
+  const noHost = resolveOperatingMode(dentalManifest, { ...base, structure: "INTEGRATED_DEPARTMENT", kiorly: "CONNECTED", hostOrganizationVerticals: [] });
   assert.ok(noHost.unavailableReasons.includes("NO_HOST_ORGANIZATION"));
 });
 

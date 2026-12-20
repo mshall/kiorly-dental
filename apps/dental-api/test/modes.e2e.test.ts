@@ -1,4 +1,3 @@
-import { MODE_HARD_DEPENDENCY_FIELD, REASON_DISCONNECTED, REASON_UNREACHABLE } from "../src/contract-wire.ts";
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { giveConsent, buildSite, createWorld, iso, ok, who } from "./helpers.ts";
@@ -33,12 +32,12 @@ for (const [structure, kiorly] of MODES) {
     const s = await buildSite(w, { structure, kiorly, label: `${structure.slice(0, 3)}${kiorly.slice(0, 3)}` });
     await internalFeatures(s, "m");
     const mode = ok(await w.call(who.dentist(s.orgId), "GET", "/v1/mode"));
-    assert.equal(mode.mode.verticalAvailable, true); assert.equal(mode.mode[MODE_HARD_DEPENDENCY_FIELD], false);
+    assert.equal(mode.mode.verticalAvailable, true); assert.equal(mode.mode.hardKiorlyDependency, false);
     assert.equal(mode.mode.patientRegistry, structure === "INTEGRATED_DEPARTMENT" ? "HOST_ORGANIZATION_SHARED" : "OWN");
     assert.equal(mode.mode.marketplaceActive, kiorly === "CONNECTED");
     const listing = await w.call(who.admin(s.orgId), "POST", "/v1/marketplace/listing-plan", { providers: [{ practitionerKey: "p1", clinicId: "c1", verified: true, services: ["dental_cleaning"] }] });
     if (kiorly === "CONNECTED") assert.equal(ok(listing).ops[0].op, "CREATE_LISTING");
-    else { assert.equal(listing.status, 409); assert.equal(listing.body.code, "MARKETPLACE_CLOSED"); assert.ok(String(listing.body.message).includes(REASON_DISCONNECTED)); }
+    else { assert.equal(listing.status, 409); assert.equal(listing.body.code, "MARKETPLACE_CLOSED"); assert.ok(String(listing.body.message).includes("KIORLY_DISCONNECTED")); }
   });
 }
 
@@ -47,7 +46,7 @@ test("Kiorly unreachable: new marketplace intake pauses, every internal feature 
   w.reach.up = false;
   try {
     const r = await w.call(who.admin(s.orgId), "POST", "/v1/marketplace/listing-plan", { providers: [] });
-    assert.equal(r.status, 409); assert.ok(String(r.body.message).includes(REASON_UNREACHABLE));
+    assert.equal(r.status, 409); assert.ok(String(r.body.message).includes("KIORLY_UNREACHABLE"));
     await internalFeatures(s, "u");
   } finally { w.reach.up = true; }
   assert.equal((await w.call(who.admin(s.orgId), "POST", "/v1/marketplace/listing-plan", { providers: [] })).status, 200);

@@ -1,4 +1,3 @@
-import { OPERATING_CONTEXT_CONNECTION_FIELD, OPERATING_CONTEXT_REACHABLE_FIELD } from "./contract-wire.ts";
 import { createHash } from "node:crypto";
 import { latestDob, dentalManifest, resolveDentalConfig } from "@kiorly/dental-domain";
 import type { DobPrecision } from "@kiorly/dental-domain";
@@ -148,8 +147,8 @@ export function makeOp(d: Deps) {
         const entSet = new Set<string>(ents);
         const sw = !!o.marketplace_enabled;
         const mode = resolveOperatingMode(dentalManifest, {
-          structure: o.structure, [OPERATING_CONTEXT_CONNECTION_FIELD]: o.kiorly, country: o.country, grantedEntitlements: ents, enabledFlags: [...flags],
-          hostOrganizationVerticals: o.host_verticals, marketplaceSwitches: { organization: sw, branch: sw, department: sw, service: sw }, [OPERATING_CONTEXT_REACHABLE_FIELD]: d.kiorlyReachable(),
+          structure: o.structure, kiorly: o.kiorly, country: o.country, grantedEntitlements: ents, enabledFlags: [...flags],
+          hostOrganizationVerticals: o.host_verticals, marketplaceSwitches: { organization: sw, branch: sw, department: sw, service: sw }, kiorlyReachable: d.kiorlyReachable(),
         });
         if (spec.write && !spec.admin) {
           if (!mode.verticalAvailable) throw new GateError("FEATURE_DISABLED", "Kiorly Dental is not available for this organisation", { key: "dental.enabled", scope: "org", reasons: mode.unavailableReasons });

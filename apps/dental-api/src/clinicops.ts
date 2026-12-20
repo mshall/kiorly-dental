@@ -1,4 +1,3 @@
-import { OPERATING_CONTEXT_CONNECTION_FIELD, OPERATING_CONTEXT_REACHABLE_FIELD } from "./contract-wire.ts";
 import { vr } from "./vrecords.ts";
 import { assignChair, decideCycle, draftWorkOrder, imagingAvailableFor, packPack, planDentalListings, recallAfterBiFailure, recordDisinfection, toRadiologyReferral, usePack, validateImagingRequest, workOrderEvent, workOrderOverview, DICOM_MODALITY } from "@kiorly/dental-domain";
 import type { Chair, ChairBooking, DentalImagingRequest, DentalModality, DentalWorkOrder, Equipment, EquipmentKind, InstrumentPack, SterilizerCycle, WorkOrderItem } from "@kiorly/dental-domain";
@@ -209,7 +208,7 @@ export function clinicOpsApi(d: Deps, op: Op) {
   // ---------------------------------------------------------------- Kiorly marketplace listing plan (flag dental.marketplace + connectivity)
   const listingPlan = op({ name: "plan-marketplace-listings", perm: ["dental.admin"], write: true, flag: "dental.marketplace", entity: "marketplace-plan" }, async (x, i: Rec) => {
     const sw = !!x.org.marketplace_enabled;
-    const dec = marketplaceDecision(dentalManifest, { structure: x.org.structure, [OPERATING_CONTEXT_CONNECTION_FIELD]: x.org.kiorly, country: x.org.country, grantedEntitlements: [], enabledFlags: [...x.flags], marketplaceSwitches: { organization: sw, branch: sw, department: sw, service: sw }, [OPERATING_CONTEXT_REACHABLE_FIELD]: d.kiorlyReachable() });
+    const dec = marketplaceDecision(dentalManifest, { structure: x.org.structure, kiorly: x.org.kiorly, country: x.org.country, grantedEntitlements: [], enabledFlags: [...x.flags], marketplaceSwitches: { organization: sw, branch: sw, department: sw, service: sw }, kiorlyReachable: d.kiorlyReachable() });
     if (!dec.acceptNew) throw new DomainError("MARKETPLACE_CLOSED", `marketplace publishing is closed: ${dec.reasons.join(", ")}`);
     return { id: `listing-plan:${x.key}`, ops: planDentalListings(arr(i.existing ?? [], "existing"), arr(i.providers, "providers")) };
   });

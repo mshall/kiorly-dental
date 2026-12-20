@@ -37,7 +37,7 @@ test("S01 providers, services and slots for a connected practice; unknown client
 
 test("S01 a hold from the app is confirmed into an appointment; the same slot cannot be held twice; release works", async () => {
   const sl = (await call("GET", "/slots?serviceRef=dental_cleaning&from=2027-02-11T13:00:00Z&to=2027-02-11T17:00:00Z", { org: S.orgId })).body.items[0];
-  const body = (ref: string) => ({ holdRef: ref, product: "DENTAL", orgRef: S.orgId, serviceRef: "dental_cleaning", startsAt: sl.startsAt, endsAt: sl.endsAt, channel: "KIOREX_APP", patientRef: S.patient });
+  const body = (ref: string) => ({ holdRef: ref, product: "DENTAL", orgRef: S.orgId, serviceRef: "dental_cleaning", startsAt: sl.startsAt, endsAt: sl.endsAt, channel: "KIORLY_APP", patientRef: S.patient });
   const h = await call("POST", "/holds", { org: S.orgId, body: body("kx-h1") }); assert.equal(h.status, 201, JSON.stringify(h.body)); assert.equal(h.body.status, "HELD");
   const again = await call("POST", "/holds", { org: S.orgId, body: body("kx-h1") }); assert.equal(again.body.holdId, h.body.holdId, "a retried hold is the same hold");
   ok(await w.call(who.admin(S.orgId), "POST", "/v1/chairs", { chairId: "chair-x", branchId: "b1", label: "X" }), 200);
