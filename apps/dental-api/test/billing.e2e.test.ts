@@ -123,20 +123,21 @@ test("patient app plane: one-time link code, flag-gated, linked patient sees onl
   assert.equal((await w.call(fd, "POST", `/v1/patients/${s.patient}/link-code`, {})).body.key, "dental.patient_app", "off until counsel signs off");
   ok(await w.call(who.kiorly(s.orgId), "PUT", `/v1/admin/organizations/${s.orgId}/flags`, { flags: { "dental.patient_app": true }, gateEvidence: { "dental.patient_app": "COUNSEL-REF" } }));
   const code = ok(await w.call(fd, "POST", `/v1/patients/${s.patient}/link-code`, {})).code; assert.match(code, /^[A-F0-9]{10}$/);
-  assert.equal((await w.call(svc, "POST", "/v1/service/link/redeem", { code: "AAAAAAAAAA", kiorexUserRef: "kx-user-1" })).body.code, "LINK_CODE_INVALID");
-  assert.equal(ok(await w.call(svc, "POST", "/v1/service/link/redeem", { code, kiorexUserRef: "kx-user-1" })).patientRef, s.patient);
-  assert.equal((await w.call(svc, "POST", "/v1/service/link/redeem", { code, kiorexUserRef: "kx-user-2" })).body.code, "LINK_CODE_INVALID", "a code works once");
-  assert.equal((await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: s.patient, kiorexUserRef: "kx-user-2" })).body.code, "NOT_LINKED");
-  assert.equal((await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: s.minor, kiorexUserRef: "kx-user-1" })).body.code, "NOT_LINKED", "linked to one record, not to every record");
+  assert.equal((await w.call(svc, "POST", "/v1/service/link/redeem", { code: "AAAAAAAAAA", kiorlyUserRef: "kx-user-1" })).body.code, "LINK_CODE_INVALID");
+  assert.equal(ok(await w.call(svc, "POST", "/v1/service/link/redeem", { code, kiorlyUserRef: "kx-user-1" })).patientRef, s.patient);
+  assert.equal((await w.call(svc, "POST", "/v1/service/link/redeem", { code, kiorlyUserRef: "kx-user-2" })).body.code, "LINK_CODE_INVALID", "a code works once");
+  assert.equal((await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: s.patient, kiorlyUserRef: "kx-user-2" })).body.code, "NOT_LINKED");
+  assert.equal((await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: s.patient, kiorexUserRef: "kx-user-1" })).status, 400, "the legacy-spelled key is not read");
+  assert.equal((await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: s.minor, kiorlyUserRef: "kx-user-1" })).body.code, "NOT_LINKED", "linked to one record, not to every record");
   ok(await w.call(dr, "POST", "/v1/plans", { planId: "pl", patientRef: s.patient, items: [{ id: "i1", procedureCode: "KD-EXAM", phase: 1, note: "internal remark" }] })); ok(await w.call(dr, "POST", "/v1/plans/pl/present", {}));
-  const home = ok(await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: s.patient, kiorexUserRef: "kx-user-1" }));
+  const home = ok(await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: s.patient, kiorlyUserRef: "kx-user-1" }));
   assert.equal(home.plans[0].phases[0].items[0].procedureCode, "KD-EXAM"); assert.ok(!JSON.stringify(home).includes("internal remark")); assert.equal(home.plans[0].totalMinor, null, "unpriced plan shows no total");
-  assert.equal((await w.call(svc, "POST", "/v1/service/appointment-request", { patientRef: s.patient, kiorexUserRef: "kx-user-1" })).status, 200);
-  assert.equal(ok(await w.call(svc, "POST", "/v1/service/appointment-request", { patientRef: s.patient, kiorexUserRef: "kx-user-1" })).duplicate, true);
+  assert.equal((await w.call(svc, "POST", "/v1/service/appointment-request", { patientRef: s.patient, kiorlyUserRef: "kx-user-1" })).status, 200);
+  assert.equal(ok(await w.call(svc, "POST", "/v1/service/appointment-request", { patientRef: s.patient, kiorlyUserRef: "kx-user-1" })).duplicate, true);
   assert.ok(ok(await w.call(fd, "GET", `/v1/recalls?patientRef=${s.patient}`)).recalls.some((r: any) => r.recall.kind === "PATIENT_REQUEST"));
-  assert.equal((await w.call(fd, "POST", "/v1/service/patient-home", { patientRef: s.patient, kiorexUserRef: "kx-user-1" })).status, 403, "staff tokens cannot use the service plane");
-  ok(await w.call(svc, "POST", "/v1/service/link/revoke", { patientRef: s.patient, kiorexUserRef: "kx-user-1" }));
-  assert.equal((await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: s.patient, kiorexUserRef: "kx-user-1" })).body.code, "NOT_LINKED");
+  assert.equal((await w.call(fd, "POST", "/v1/service/patient-home", { patientRef: s.patient, kiorlyUserRef: "kx-user-1" })).status, 403, "staff tokens cannot use the service plane");
+  ok(await w.call(svc, "POST", "/v1/service/link/revoke", { patientRef: s.patient, kiorlyUserRef: "kx-user-1" }));
+  assert.equal((await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: s.patient, kiorlyUserRef: "kx-user-1" })).body.code, "NOT_LINKED");
 });
 
 test("operations: readiness, metrics without ids, static workspace headers, structured request log has no PHI", async () => {

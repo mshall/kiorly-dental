@@ -66,8 +66,8 @@ test("staged quotation edited after a partial payment and a late lab case: histo
   // 6. the patient sees the remaining stages in the app (linked account, flag gated), without internal notes
   const svc = { userId: "kiorly-platform", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
   ok(await w.call(who.kiorly(S.orgId), "PUT", `/v1/admin/organizations/${S.orgId}/flags`, { flags: { "dental.patient_app": true }, gateEvidence: { "dental.patient_app": "COUNSEL-REF" } }));
-  const code = ok(await w.call(fd, "POST", `/v1/patients/${S.patient}/link-code`, {})).code; ok(await w.call(svc, "POST", "/v1/service/link/redeem", { code, kiorexUserRef: "kx-user-1" }));
-  const home = ok(await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: S.patient, kiorexUserRef: "kx-user-1" }));
+  const code = ok(await w.call(fd, "POST", `/v1/patients/${S.patient}/link-code`, {})).code; ok(await w.call(svc, "POST", "/v1/service/link/redeem", { code, kiorlyUserRef: "kx-user-1" }));
+  const home = ok(await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: S.patient, kiorlyUserRef: "kx-user-1" }));
   const view = home.plans[0]; const items = view.phases.flatMap((p: any) => p.items);
   assert.deepEqual(items.map((i: any) => [i.id, i.status]), [["i1", "DONE"], ["i2", "PLANNED"], ["i3", "DEFERRED"]], "done, next and deferred stages are all visible");
   assert.equal(items[0].priceMinor, 30000, "the billed stage shows its billed amount"); assert.equal(items[1].priceMinor, 90000); assert.equal(view.totalMinor, 210000);
@@ -79,7 +79,7 @@ test("staged quotation edited after a partial payment and a late lab case: histo
   assert.deepEqual([view.account.totalMinor, view.account.paidMinor, view.account.remainingMinor], [30000, 10000, 20000]);
   assert.equal(view.account.currency, "EGP"); assert.equal(view.account.labels.en.remaining, "Remaining balance"); assert.match(view.account.labels.ar.remaining, /المتبقي/);
   ok(await w.call(bill, "POST", "/v1/invoices/inv1/payments", { amountMinor: 20000, method: "CASH" }));
-  const paid = ok(await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: S.patient, kiorexUserRef: "kx-user-1" })).plans[0].account;
+  const paid = ok(await w.call(svc, "POST", "/v1/service/patient-home", { patientRef: S.patient, kiorlyUserRef: "kx-user-1" })).plans[0].account;
   assert.deepEqual([paid.totalMinor, paid.paidMinor, paid.remainingMinor], [30000, 30000, 0], "fully paid shows nothing remaining");
   assert.deepEqual(Object.keys(paid).sort(), ["currency", "labels", "paidMinor", "remainingMinor", "totalMinor"], "no other invoice data is shared");
 });

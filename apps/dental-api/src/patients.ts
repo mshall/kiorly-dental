@@ -121,7 +121,7 @@ export function patientsApi(op: Op, d: Deps) {
     return { id: `link:${ref}`, code, expiresAt: exp };
   });
   const redeem = op({ name: "redeem-link-code", perm: ["dental.patient_service"], write: true, flag: "dental.patient_app", entity: "patient-link" }, async (x, i: Rec) => {
-    const code = str(i.code, "code", 20).toUpperCase().replace(/[^A-F0-9]/g, ""); const user = ident(i.kiorexUserRef, "kiorexUserRef");
+    const code = str(i.code, "code", 20).toUpperCase().replace(/[^A-F0-9]/g, ""); const user = ident(i.kiorlyUserRef, "kiorlyUserRef");
     const r = await x.c.query("update link_codes set used_at=$3 where org_id=$1 and code_hash=$2 and used_at is null and expires_at > $3 returning patient_ref", [x.orgId, sha(`${x.orgId}:${code}`), x.now]);
     if (!r.rowCount) throw new DomainError("LINK_CODE_INVALID", "the code is wrong, expired or already used");
     const ref = r.rows[0].patient_ref as string;
@@ -129,7 +129,7 @@ export function patientsApi(op: Op, d: Deps) {
     return { id: `link:${ref}`, patientRef: ref };
   });
   const revokeLink = op({ name: "revoke-link", perm: ["dental.patient_service", ...FD], write: true, entity: "patient-link" }, async (x, i: Rec) => {
-    const r = await x.c.query("update patient_links set revoked_at=$4 where org_id=$1 and kiorex_user_ref=$2 and patient_ref=$3 and revoked_at is null returning patient_ref", [x.orgId, ident(i.kiorexUserRef, "kiorexUserRef"), ident(i.patientRef, "patientRef"), x.now]);
+    const r = await x.c.query("update patient_links set revoked_at=$4 where org_id=$1 and kiorex_user_ref=$2 and patient_ref=$3 and revoked_at is null returning patient_ref", [x.orgId, ident(i.kiorlyUserRef, "kiorlyUserRef"), ident(i.patientRef, "patientRef"), x.now]);
     if (!r.rowCount) throw notFound("active link");
     return { id: `link:${i.patientRef}`, revoked: true };
   });

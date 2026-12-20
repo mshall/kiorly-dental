@@ -60,7 +60,7 @@ async function staffWorkspaceStale(app: App, p: Principal, contextId: string | s
 
 export interface ServerOptions { /** KD_PUBLIC_URL: the origin printed in the public page QR (else the request host) */ publicBaseUrl?: string; /** rollout of the French and Spanish interface (platform.i18n_fr, platform.i18n_es); both OFF unless the environment turns them on */ i18n?: { fr?: boolean; es?: boolean }; db?: Db; devLogin?: boolean; staff?: import("./staff-signin.ts").StaffSignIn; webRoot?: string; corsOrigins?: string[]; metricsToken?: string; log?: (line: string) => void; metrics?: Metrics; ready?: () => Promise<boolean>; scrapeGauges?: () => Promise<Record<string, number>> }
 /** The linked patient a service-plane call speaks for (nothing else from the body reaches the read operations). */
-const svcWho = (b: Rec | undefined) => ({ patientRef: b?.patientRef, kiorexUserRef: b?.kiorexUserRef });
+const svcWho = (b: Rec | undefined) => ({ patientRef: b?.patientRef, kiorlyUserRef: b?.kiorlyUserRef });
 export function buildServer(app: App, tokens: TokenService, opts: ServerOptions = {}): Server & { routeTable: { method: string; path: string; auth: boolean }[] } {
   const metrics = opts.metrics ?? new Metrics();
   const routes: Route[] = [];

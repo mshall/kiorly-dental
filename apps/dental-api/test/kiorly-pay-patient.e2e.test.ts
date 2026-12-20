@@ -167,14 +167,14 @@ test("refund status: a refund the practice requests shows as REQUESTED, then SUC
 test("service plane for the Kiorly dental-care proxy: the platform's credential acts only for a linked, unrevoked account and gets the same answers as /v1/me; staff and unlinked accounts are refused", async () => {
   await flag(true);
   const svc = { userId: "kiorex-platform", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
-  const as = (patientRef: string, marketplaceUserRef: string) => ({ patientRef, kiorexUserRef: marketplaceUserRef });
+  const as = (patientRef: string, marketplaceUserRef: string) => ({ patientRef, kiorlyUserRef: marketplaceUserRef });
   const i = await invoice("p-a"); const other = await invoice("p-b");
   // patient_app (counsel sign-off) gates the service plane, as for /v1/service/patient-home
   assert.equal((await w.call(svc, "POST", "/v1/service/pay/invoices", as("p-a", "kx-a"))).body.code, "FEATURE_DISABLED");
   ok(await w.call(who.kiorly(S.orgId), "PUT", `/v1/admin/organizations/${S.orgId}/flags`, { flags: { "dental.patient_app": true }, gateEvidence: { "dental.patient_app": "COUNSEL-REF" } }));
   assert.equal((await w.call(svc, "POST", "/v1/service/pay/invoices", as("p-a", "kx-a"))).body.code, "NOT_LINKED");
   const fd = { ...who.viewer(S.orgId), permissions: ["dental.view", "dental.front_desk"] };
-  const code = ok(await w.call(fd, "POST", "/v1/patients/p-a/link-code", {})).code; ok(await w.call(svc, "POST", "/v1/service/link/redeem", { code, kiorexUserRef: "kx-a" }));
+  const code = ok(await w.call(fd, "POST", "/v1/patients/p-a/link-code", {})).code; ok(await w.call(svc, "POST", "/v1/service/link/redeem", { code, kiorlyUserRef: "kx-a" }));
   const list = ok(await w.call(svc, "POST", "/v1/service/pay/invoices", as("p-a", "kx-a"))).invoices as any[];
   assert.deepEqual(list.map((x) => x.invoiceId).sort(), (ok(await w.call(A, "GET", "/v1/me/invoices")).invoices as any[]).map((x) => x.invoiceId).sort(), "same answer as the patient's own route");
   assert.ok(list.some((x) => x.invoiceId === i.id) && !list.some((x) => x.invoiceId === other.id));
