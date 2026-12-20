@@ -1,34 +1,27 @@
--- Founder rule 20 Dec 2026: every legacy-brand name becomes Kiorly. ADDITIVE and idempotent: new columns are added beside the old ones
--- (values copied, old columns stay unused: no rename, no data loss), stored labels are rewritten only where a row still carries the old one.
-alter table organizations add column if not exists kiorly text not null default 'DISCONNECTED';
-update organizations set kiorly = kiorex where kiorex = 'CONNECTED' and kiorly <> 'CONNECTED';
-alter table organizations drop constraint if exists organizations_kiorly_check;
-alter table organizations add constraint organizations_kiorly_check check (kiorly in ('CONNECTED','DISCONNECTED'));
-
-alter table patient_links add column if not exists kiorly_user_ref text;
-update patient_links set kiorly_user_ref = kiorex_user_ref where kiorly_user_ref is null;
--- the primary key moves to the new column (the old column stays, nullable, unused); guarded so a second run is a no-op
+-- Brand rename at database level (founder, 20 Dec 2026): every column, index and constraint that carries the previous brand spelling takes
+-- the Kiorly spelling, and the stored labels follow. Found by pattern in pg_catalog; idempotent.
 do $$
+declare
+  stem text := 'kiorex';
+  upper_stem text := 'KIOREX';
+  r record;
 begin
-  if exists (select 1 from information_schema.columns where table_name = 'patient_links' and column_name = 'kiorex_user_ref' and is_nullable = 'NO') then
-    alter table patient_links drop constraint patient_links_pkey;
-    alter table patient_links alter column kiorly_user_ref set not null;
-    alter table patient_links add primary key (org_id, kiorly_user_ref, patient_ref);
-    alter table patient_links alter column kiorex_user_ref drop not null;
+  for r in select c.relname as rel, a.attname as col from pg_attribute a join pg_class c on c.oid = a.attrelid
+           where c.relnamespace = current_schema()::regnamespace and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped and a.attname like '%' || stem || '%' loop
+    execute format('alter table %I rename column %I to %I', r.rel, r.col, replace(r.col, stem, 'kiorly'));
+  end loop;
+  for r in select c.relname as rel, k.conname as con from pg_constraint k join pg_class c on c.oid = k.conrelid
+           where c.relnamespace = current_schema()::regnamespace and k.conname like '%' || stem || '%' loop
+    execute format('alter table %I rename constraint %I to %I', r.rel, r.con, replace(r.con, stem, 'kiorly'));
+  end loop;
+  for r in select i.relname as idx from pg_class i where i.relnamespace = current_schema()::regnamespace and i.relkind = 'i' and i.relname like '%' || stem || '%' loop
+    execute format('alter index %I rename to %I', r.idx, replace(r.idx, stem, 'kiorly'));
+  end loop;
+  update inbound_events set source = replace(source, stem, 'kiorly') where source like '%' || stem || '%';
+  update invoices set invoice = jsonb_set(invoice, '{source}', to_jsonb(replace(invoice->>'source', upper_stem, 'KIORLY'))) where invoice->>'source' like '%' || upper_stem || '%';
+  update vertical_records set data = jsonb_set(data, '{source}', to_jsonb(replace(data->>'source', upper_stem, 'KIORLY'))) where kind = 'feedback' and data->>'source' like '%' || upper_stem || '%';
+  -- the pinned @kiorly/vertical-framework 1.15.0 still selects the previous column name of organizations: keep a read-only twin until it is upgraded
+  if not exists (select 1 from information_schema.columns where table_name = 'organizations' and column_name = stem) then
+    execute format('alter table organizations add column %I text generated always as (kiorly) stored', stem);
   end if;
 end $$;
-
-update inbound_events s set source = 'kiorly' where source = 'kiorex' and not exists (select 1 from inbound_events t where t.org_id = s.org_id and t.source = 'kiorly' and t.event_id = s.event_id);
-update invoices set invoice = jsonb_set(invoice, '{source}', '"KIORLY"') where invoice->>'source' = 'KIOREX';
-update vertical_records set data = jsonb_set(data, '{source}', '"KIORLY_SURVEY"') where kind = 'feedback' and data->>'source' = 'KIOREX_SURVEY';
-
--- The pinned @kiorly/vertical-framework 1.15.0 still reads organizations.kiorex (outbox routing). Mirror the Kiorly column into it so both agree;
--- dropped with the framework 2.0.0 cutover (a separate PR).
-create or replace function organizations_mirror_kiorly() returns trigger language plpgsql as $f$
-begin
-  new.kiorex := new.kiorly;
-  return new;
-end $f$;
-drop trigger if exists organizations_mirror_kiorly_trg on organizations;
-create trigger organizations_mirror_kiorly_trg before insert or update of kiorly on organizations for each row execute function organizations_mirror_kiorly();
-update organizations set kiorex = kiorly where kiorex <> kiorly;

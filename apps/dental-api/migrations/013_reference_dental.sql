@@ -1,4 +1,4 @@
--- E20 (engine adoption gap): read-only mirror of the Kiorex-curated DENTAL_PROCEDURE_CURATED reference catalogue (contracts 1.70.0). Additive.
+-- E20 (engine adoption gap): read-only mirror of the Kiorly-curated DENTAL_PROCEDURE_CURATED reference catalogue (contracts 1.70.0). Additive.
 -- Shared reference data, not tenant data: no org_id. The app role reads only; the sync writes as the owner, in one transaction per snapshot.
 create table if not exists reference_dental_procedures (
   item_key text primary key, version int not null, status text not null, code text not null, name_en text not null, name_ar text,
