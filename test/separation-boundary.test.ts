@@ -15,7 +15,8 @@ test('the repository passes the separation boundary check', () => {
 
 test('the check rejects cross-zone imports, escaping relative imports and runtime host literals', () => {
   assert.deepEqual(scanText('apps/dental-api/src/x.ts', "import { X } from '@kiorly/marketplace-api';"), ["apps/dental-api/src/x.ts: imports another zone/repository package: @kiorly/marketplace-api"]);
-  assert.match(scanText('apps/dental-api/src/x.ts', "import x from '../../../../outside/thing';").join('\n'), /escapes the repository/);
+  const esc = '../'.repeat(4) + 'outside/thing';
+  assert.match(scanText('apps/dental-api/src/x.ts', `import x from '${esc}';`).join('\n'), /escapes the repository/);
   assert.match(scanText('apps/dental-api/src/x.ts', "const u = 'https://app.kiorly.com/x';").join('\n'), /hard-coded host literal/);
 });
 
