@@ -10,7 +10,7 @@ const KEY = "kx_dental_vertical_test", SECRET = "synthetic-vertical-secret-01234
 let w: World; let S: Site; let T: Site;
 before(async () => {
   w = await createWorld({ verticalClients: [{ clientKey: KEY, secret: SECRET }] });
-  S = await buildSite(w, { kiorex: "CONNECTED", label: "vx" }); T = await buildSite(w, { kiorex: "DISCONNECTED", label: "vy" });
+  S = await buildSite(w, { kiorly: "CONNECTED", label: "vx" }); T = await buildSite(w, { kiorly: "DISCONNECTED", label: "vy" });
 });
 after(async () => { await w.close(); });
 async function call(method: string, path: string, o: { body?: unknown; org?: string; key?: string; secret?: string; reuse?: Record<string, string> } = {}) {
@@ -83,7 +83,7 @@ test("S16 plans: behind dental.patient_app (launch-locked); estimate digest and 
 });
 
 test("a bearer token cannot claim the Kiorly vertical marker", () => {
-  const tok = w.tokens.sign({ userId: "x", orgId: S.orgId, role: "SERVICE", permissions: ["dental.patient_service"], via: "KIOREX_VERTICAL" }, 60);
+  const tok = w.tokens.sign({ userId: "x", orgId: S.orgId, role: "SERVICE", permissions: ["dental.patient_service"], via: "KIORLY_VERTICAL" }, 60);
   assert.equal(w.tokens.verify(tok).via, undefined);
 });
 

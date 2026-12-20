@@ -24,9 +24,9 @@ export function adminApi(d: Deps, op: Op) {
     const id = ident(i.id, "id");
     return d.db.system(async (c) => {
       const country = i.country ? str(i.country, "country", 2).toUpperCase() : "EG";
-      await c.query("insert into organizations(id,name,structure,kiorex,host_verticals,country,marketplace_enabled,edition,market_code) values($1,$2,$3,$4,$5,$6,$7,'LITE',$6)",
-        [id, str(i.name, "name", 120), oneOf(i.structure, "structure", ["INDEPENDENT_ORGANIZATION", "INTEGRATED_DEPARTMENT"]), oneOf(i.kiorex, "kiorex", ["CONNECTED", "DISCONNECTED"]), arr<string>(i.hostVerticals ?? [], "hostVerticals").map((v) => ident(v, "hostVerticals")), country, i.marketplaceEnabled === true]);
-      await audit(c, id, p.userId, "provision-organization", "organization", id, { structure: i.structure, kiorex: i.kiorex });
+      await c.query("insert into organizations(id,name,structure,kiorly,host_verticals,country,marketplace_enabled,edition,market_code) values($1,$2,$3,$4,$5,$6,$7,'LITE',$6)",
+        [id, str(i.name, "name", 120), oneOf(i.structure, "structure", ["INDEPENDENT_ORGANIZATION", "INTEGRATED_DEPARTMENT"]), oneOf(i.kiorly, "kiorly", ["CONNECTED", "DISCONNECTED"]), arr<string>(i.hostVerticals ?? [], "hostVerticals").map((v) => ident(v, "hostVerticals")), country, i.marketplaceEnabled === true]);
+      await audit(c, id, p.userId, "provision-organization", "organization", id, { structure: i.structure, kiorly: i.kiorly });
       return { id };
     });
   }
@@ -102,7 +102,7 @@ export function adminApi(d: Deps, op: Op) {
     return r.rowCount ? { ...(r.rows[0].value as Rec), version: r.rows[0].version } : { currency: (await x.cfg()).currency, pricesMinor: {}, version: 0 };
   });
 
-  const mode = op({ name: "mode", perm: ["dental.view", "dental.admin"] }, async (x) => ({ mode: x.mode, flags: [...x.flags].sort(), structure: x.org.structure, kiorex: x.org.kiorex }));
+  const mode = op({ name: "mode", perm: ["dental.view", "dental.admin"] }, async (x) => ({ mode: x.mode, flags: [...x.flags].sort(), structure: x.org.structure, kiorly: x.org.kiorly }));
 
   const auditTrail = op({ name: "audit-trail", perm: ["dental.admin"] }, async (x) => ({
     chainValid: await verifyAuditChain(x.c, x.orgId),

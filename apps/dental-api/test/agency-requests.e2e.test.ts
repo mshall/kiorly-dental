@@ -22,7 +22,7 @@ const kx = createServer((req, res) => {
 });
 before(async () => {
   await new Promise<void>((r) => kx.listen(0, "127.0.0.1", () => r()));
-  w = await createWorld({ kiorexReviews: { baseUrl: `http://127.0.0.1:${(kx.address() as AddressInfo).port}`, clientKey: KEY, secret: SECRET } });
+  w = await createWorld({ kiorlyReviews: { baseUrl: `http://127.0.0.1:${(kx.address() as AddressInfo).port}`, clientKey: KEY, secret: SECRET } });
   S = await buildSite(w, { label: "agr" });
 });
 after(async () => { kx.close(); await w.close(); });

@@ -45,7 +45,7 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
   });
 
   /** Model for an invoice: STANDALONE today (see the module note); MARKETPLACE only for an invoice that came from a Kiorly booking. */
-  const modelFor = (inv: Invoice & { source?: string }): OperatingModel => (inv.source === "KIOREX" ? "MARKETPLACE" : "STANDALONE");
+  const modelFor = (inv: Invoice & { source?: string }): OperatingModel => (inv.source === "KIORLY" ? "MARKETPLACE" : "STANDALONE");
 
   /** What one online payment on an invoice would be (amount, model, merchant, purpose); `patientRef` limits it to that patient's own invoices. */
   async function planCore(x: Ctx, i: Rec, patientRef?: string) {
@@ -124,7 +124,7 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
     if (x.p.role === "PATIENT") return String(x.p.patientRef);
     if (!x.flags.has("dental.patient_app")) throw new GateError("FEATURE_DISABLED", "dental.patient_app is off for this organisation", { key: "dental.patient_app", scope: "org" });
     const ref = ident(i?.patientRef, "patientRef"), user = ident(i?.kiorlyUserRef, "kiorlyUserRef");
-    if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorex_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
+    if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorly_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
     return ref;
   };
   const withRefunds = async (x: Ctx, rows: Rec[]) => {
@@ -150,7 +150,7 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
   });
   const patientPlan = op({ name: "kiorly-pay-patient-plan", perm: PAT }, async (x, i: Rec) => planCore(x, i, await me(x, i)));
   const patientRecord = op({ name: "kiorly-pay-patient-record", perm: PAT, write: true, entity: "invoice" }, async (x, i: Rec) => {
-    await recordIntent(x.c, { orgId: x.orgId, intentId: String(i.intentId), subjectType: "dental_invoice", subjectId: String(i.invoiceId), purpose: String(i.purpose), model: i.model as OperatingModel, merchantId: String(i.merchantId), amountMinor: Number(i.amount), currency: String(i.currency), status: String(i.status), checkoutUrl: (i.checkoutUrl as string | null) ?? null, by: (x.p.role === "PATIENT" ? `patient:${x.p.userId}` : `kiorex-user:${String(i.kiorlyUserRef)}`).slice(0, 120), now: x.now });
+    await recordIntent(x.c, { orgId: x.orgId, intentId: String(i.intentId), subjectType: "dental_invoice", subjectId: String(i.invoiceId), purpose: String(i.purpose), model: i.model as OperatingModel, merchantId: String(i.merchantId), amountMinor: Number(i.amount), currency: String(i.currency), status: String(i.status), checkoutUrl: (i.checkoutUrl as string | null) ?? null, by: (x.p.role === "PATIENT" ? `patient:${x.p.userId}` : `kiorly-user:${String(i.kiorlyUserRef)}`).slice(0, 120), now: x.now });
     return { intentId: i.intentId, invoiceId: i.invoiceId, purpose: i.purpose, amountMinor: Number(i.amount), currency: i.currency, status: i.status, nextAction: i.nextAction ?? null };
   });
   const patientReplay = op({ name: "kiorly-pay-patient-replay", perm: PAT }, async (x, i: Rec) => { await me(x, i); return (await x.c.query("select result from commands where org_id=$1 and key=$2", [x.orgId, i.key])).rows[0]?.result ?? null; });

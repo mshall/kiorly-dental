@@ -11,7 +11,7 @@ import type { Principal } from "../src/auth.ts";
 if (process.env.NODE_ENV === "production") throw new Error("the demo seed never runs in production");
 const db = new Db(process.env.DATABASE_URL ?? ""); await db.migrate();
 const now = () => new Date().toISOString();
-const app = buildApp({ db, tokens: new TokenService(process.env.KD_TOKEN_SECRET), imaging: { async requestReferral(i) { return { referralRef: `demo-${i.referralId}` }; } }, now, kiorexReachable: () => true });
+const app = buildApp({ db, tokens: new TokenService(process.env.KD_TOKEN_SECRET), imaging: { async requestReferral(i) { return { referralRef: `demo-${i.referralId}` }; } }, now, kiorlyReachable: () => true });
 const ORG = process.env.KD_DEMO_ORG ?? "demo-dental";
 const P = (userId: string, permissions: string[], o: Partial<Principal> = {}): Principal => ({ userId, orgId: ORG, role: "STAFF", permissions, ...o });
 const K: Principal = { userId: "kiorly-admin", orgId: "platform", role: "KIORLY_ADMIN", permissions: [] };
@@ -20,7 +20,7 @@ const admin = P("admin-demo", ["dental.view", "dental.admin", "dental.billing.vi
 let n = 0; const k = (s: string) => `seed-${ORG}-${s}-${++n}`.padEnd(12, "x");
 const once = async <T>(f: () => Promise<T>): Promise<T | undefined> => { try { return await f(); } catch (e) { const c = (e as { code?: string }).code; if (["DUPLICATE", "VERSION_CONFLICT", "INVALID_TRANSITION", "TERMINAL_STATE", "SIGNED_IMMUTABLE"].includes(c ?? "")) return undefined; throw e; } };
 
-await once(() => app.onboard(K, { id: ORG, name: "Nile Smile Dental (demo)", structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED", gateEvidence: "DEMO-ONLY-NOT-A-GATE", entitlements: ["dental.access", "dental.specialties", "dental.lab_work_orders"] }, k("onb")));
+await once(() => app.onboard(K, { id: ORG, name: "Nile Smile Dental (demo)", structure: "INDEPENDENT_ORGANIZATION", kiorly: "DISCONNECTED", gateEvidence: "DEMO-ONLY-NOT-A-GATE", entitlements: ["dental.access", "dental.specialties", "dental.lab_work_orders"] }, k("onb")));
 for (const [id, label] of [["chair-1", "Chair 1"], ["chair-2", "Chair 2"], ["chair-3", "Surgery"]]) await once(() => app.chairCreate(admin, { chairId: id, branchId: "main", label: label! }, k("chair")));
 await once(() => app.eqCreate(admin, { equipmentId: "autoclave-1", branchId: "main", kind: "AUTOCLAVE", serial: "DEMO-0001" }, k("eq")));
 await app.setConfig(admin, { layer: "ORGANIZATION", value: { sterilization: { approvedBy: "DEMO officer (not a real approval)", programs: { P134: { minTemperatureC: 134, minHoldMinutes: 4 } }, requireChemicalIndicator: true, requireBiPassBeforeRelease: false, packShelfLifeDays: 30 } }, reason: "demo policy, not approved by anyone" }, k("cfg"));

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
-import { signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
+import { CONTROL_PLANE_PRODUCT_KEY_HEADER, signControlPlaneRequest, signWebhook, validateEvent, verifyControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
 import { createPayClient } from "@kiorly/pay-contract/client";
 import { ALL_FLAGS, STER_POLICY, buildSite, createWorld, giveConsent, ok, who, approvedRefund } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
@@ -20,7 +20,7 @@ const intents = new Map<string, Intent>(); const byKey = new Map<string, unknown
 const pay = createServer((req, res) => {
   let body = ""; req.on("data", (x) => (body += x)); req.on("end", () => {
     const send = (s: number, o: unknown) => { res.statusCode = s; res.setHeader("content-type", "application/json"); res.end(JSON.stringify(o)); };
-    if (!verifyControlPlaneRequest({ secret: PRODUCT_SECRET, method: req.method!, path: req.url!, body, headers: req.headers as never }).ok || req.headers["x-kiorex-product-key"] !== PRODUCT_KEY) return send(401, { code: "UNKNOWN_PRODUCT_KEY" });
+    if (!verifyControlPlaneRequest({ secret: PRODUCT_SECRET, method: req.method!, path: req.url!, body, headers: req.headers as never }).ok || req.headers[CONTROL_PLANE_PRODUCT_KEY_HEADER.toLowerCase()] !== PRODUCT_KEY) return send(401, { code: "UNKNOWN_PRODUCT_KEY" });
     const key = req.headers["idempotency-key"] as string; if (!key) return send(400, { code: "IDEMPOTENCY_KEY_REQUIRED" });
     if (byKey.has(`${req.url}|${key}`)) return send(201, byKey.get(`${req.url}|${key}`));
     calls.push({ path: req.url!, body });
@@ -166,7 +166,7 @@ test("refund status: a refund the practice requests shows as REQUESTED, then SUC
 
 test("service plane for the Kiorly dental-care proxy: the platform's credential acts only for a linked, unrevoked account and gets the same answers as /v1/me; staff and unlinked accounts are refused", async () => {
   await flag(true);
-  const svc = { userId: "kiorex-platform", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
+  const svc = { userId: "kiorly-marketplace", orgId: S.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
   const as = (patientRef: string, marketplaceUserRef: string) => ({ patientRef, kiorlyUserRef: marketplaceUserRef });
   const i = await invoice("p-a"); const other = await invoice("p-b");
   // patient_app (counsel sign-off) gates the service plane, as for /v1/service/patient-home
@@ -183,8 +183,8 @@ test("service plane for the Kiorly dental-care proxy: the platform's credential 
   const r = ok(await w.call(svc, "POST", `/v1/service/pay/invoices/${i.id}/payments`, { ...as("p-a", "kx-a"), method: "card", channel: "android", amountMinor: 50000 }, { key: "svc-start-1" }));
   assert.deepEqual([r.purpose, r.amountMinor, r.nextAction.type], ["PARTIAL", 50000, "redirect"]); const n = calls.length;
   assert.deepEqual(ok(await w.call(svc, "POST", `/v1/service/pay/invoices/${i.id}/payments`, { ...as("p-a", "kx-a"), method: "card", channel: "android", amountMinor: 50000 }, { key: "svc-start-1" })), r, "same key, same answer"); assert.equal(calls.length, n);
-  for (const needle of ["kx-a", "p-a", "kiorex-platform"]) assert.ok(!calls.at(-1)!.body.includes(needle), `no ${needle} sent to the gateway`);
-  assert.equal((await w.db.system((c) => c.query("select created_by from online_payments where intent_id=$1", [r.intentId]))).rows[0].created_by, "kiorex-user:kx-a", "recorded as started by the linked Kiorly user");
+  for (const needle of ["kx-a", "p-a", "kiorly-marketplace"]) assert.ok(!calls.at(-1)!.body.includes(needle), `no ${needle} sent to the gateway`);
+  assert.equal((await w.db.system((c) => c.query("select created_by from online_payments where intent_id=$1", [r.intentId]))).rows[0].created_by, "kiorly-user:kx-a", "recorded as started by the linked Kiorly user");
   await capture(r.intentId);
   const one = ok(await w.call(svc, "POST", `/v1/service/pay/payments/${r.intentId}`, as("p-a", "kx-a"))); assert.deepEqual([one.status, one.capturedMinor], ["SUCCEEDED", 50000]);
   assert.ok((ok(await w.call(svc, "POST", "/v1/service/pay/payments", as("p-a", "kx-a"))).payments as any[]).some((x) => x.intentId === r.intentId));

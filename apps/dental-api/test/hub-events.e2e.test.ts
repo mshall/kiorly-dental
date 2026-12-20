@@ -12,9 +12,9 @@ const hub = async () => (await w.db.system((c) => c.query("select purpose, reque
 const events = async (name: string) => (await w.db.system((c) => c.query("select status, event from outbox where org_id=$1 and event->>'name'=$2 order by id", [S.orgId, name]))).rows;
 async function patient(ref: string, linked: boolean) {
   ok(await w.call(fd(S.orgId), "POST", "/v1/patients", { patientRef: ref, dob: "1990-01-01", profile: { fullName: "Synthetic Person", locale: "en", messagingOptIn: true, allergies: [], conditions: [], medications: [] } }));
-  if (linked) await w.db.system((c) => c.query("insert into patient_links(org_id,kiorex_user_ref,patient_ref) values($1,$2,$3)", [S.orgId, `kxu-${ref}`, ref]));
+  if (linked) await w.db.system((c) => c.query("insert into patient_links(org_id,kiorly_user_ref,patient_ref) values($1,$2,$3)", [S.orgId, `kxu-${ref}`, ref]));
 }
-before(async () => { w = await createWorld(); S = await buildSite(w, { label: "hubev", kiorex: "CONNECTED" }); await patient("hp1", true); await patient("hp2", false); });
+before(async () => { w = await createWorld(); S = await buildSite(w, { label: "hubev", kiorly: "CONNECTED" }); await patient("hp1", true); await patient("hp2", false); });
 after(async () => { await w.close(); });
 
 test("hub OFF: offers and invitations are recorded and nothing is queued", async () => {

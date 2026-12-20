@@ -13,13 +13,12 @@ import { createPayClient } from "@kiorly/pay-contract/client";
 import { signControlPlaneRequest, verifyWebhook } from "@kiorly/contracts";
 import { loadDentalConfig, simulatedImaging, simulatedNotifier, unconfiguredImaging, unconfiguredNotifier } from "./production.ts";
 import { calendarReserve, calendarSync, calendarSyncConfig } from "./calendar-sync.ts";
-import { withKiorlyEnv } from "./env-alias.ts";
 import { guardedFetch } from "./marketplace-circuit.ts";
 import { FlagSnapshotCache, flagCacheConfig, installFlagCache, activeFlagCache } from "./flag-snapshot-cache.ts";
 
 // Fails closed: refuses to start with any configuration problem (all listed at once). KD_MODE=simulated runs the in-process imaging and messaging simulators
 // (local development, nothing leaves the system) and is refused on pilot and prod; KD_MODE=production runs no simulator: unconfigured dependencies fail closed.
-const env = withKiorlyEnv(process.env);
+const env = process.env;
 const cfg = loadDentalConfig(env);
 const db = new Db(cfg.databaseUrl);
 await db.migrate();
@@ -31,8 +30,8 @@ const imaging: ImagingPort = production ? unconfiguredImaging : simulatedImaging
 const notifier: Notifier = production ? unconfiguredNotifier : simulatedNotifier;
 const tokens = new TokenService(cfg.tokenSecret || undefined);
 const calendar = calendarSyncConfig(env);
-const app = buildApp({ db, tokens, ...(calendar ? { calendarReserve: calendarReserve(calendar) } : {}), imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), ...(env.KIORLY_API_URL && env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { kiorexReviews: { baseUrl: env.KIORLY_API_URL, clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK, fetch: guardedFetch("PARTNER_API", { timeoutMs: 8000 }) } } : {}), ...(env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { surveySigning: { clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
-  payClient: cfg.pay ? createPayClient({ baseUrl: cfg.pay.url, productKey: cfg.pay.productKey, productSecret: cfg.pay.productSecret, signer: signControlPlaneRequest as never }) as never : null, payCallbackSecrets: cfg.pay?.callbackSecrets ?? [], payVerify: verifyWebhook, now: () => new Date().toISOString(), kiorexReachable: () => true, commsCallbackSecrets: [env.KX_SECRET_COMMS_CALLBACK, env.KX_SECRET_COMMS_CALLBACK_PREVIOUS].filter((x): x is string => !!x) });
+const app = buildApp({ db, tokens, ...(calendar ? { calendarReserve: calendarReserve(calendar) } : {}), imaging, notifier, productionMode: production, ...(env.KD_PDF_FONT_PATH ? { pdfFont: pdfDocument.parseTrueType(readFileSync(env.KD_PDF_FONT_PATH)) } : {}), ...(env.KD_PUBLIC_URL ? { publicBaseUrl: env.KD_PUBLIC_URL } : {}), ...(env.KIORLY_API_URL && env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { kiorlyReviews: { baseUrl: env.KIORLY_API_URL, clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK, fetch: guardedFetch("PARTNER_API", { timeoutMs: 8000 }) } } : {}), ...(env.KD_KIORLY_CLIENT_KEY && env.KX_SECRET_DENTAL_WEBHOOK ? { surveySigning: { clientKey: env.KD_KIORLY_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}), verticalClients: env.KD_VERTICAL_CLIENT_KEY && env.KX_SECRET_DENTAL_VERTICAL ? [{ clientKey: env.KD_VERTICAL_CLIENT_KEY, secret: env.KX_SECRET_DENTAL_VERTICAL }] : [],
+  payClient: cfg.pay ? createPayClient({ baseUrl: cfg.pay.url, productKey: cfg.pay.productKey, productSecret: cfg.pay.productSecret, signer: signControlPlaneRequest as never }) as never : null, payCallbackSecrets: cfg.pay?.callbackSecrets ?? [], payVerify: verifyWebhook, now: () => new Date().toISOString(), kiorlyReachable: () => true, commsCallbackSecrets: [env.KX_SECRET_COMMS_CALLBACK, env.KX_SECRET_COMMS_CALLBACK_PREVIOUS].filter((x): x is string => !!x) });
 // E20: the Kiorly-curated procedure list, pulled every 6 hours when the reference feed credential is configured (any failure keeps the previous version)
 if (feedConn()) { const tick = () => app.referenceSync().catch(() => undefined); setTimeout(tick, 10_000).unref(); setInterval(tick, 6 * 3_600_000).unref(); }
 // ADR-101: comms_outbox dispatcher to the Kiorly MessagingHub; off unless KIORLY_COMMS_URL, KIORLY_COMMS_PRODUCT_KEY and KX_SECRET_COMMS_PRODUCT are all set (rows wait durably)
@@ -59,7 +58,7 @@ if (cfg.inboxTick) setInterval(() => { app.inboxTick().catch((e) => console.erro
 // VE-WC outbound: signed delivery of the outbox to the Kiorly Dental webhook (POST /api/v1/webhooks/dental), as Radiology does. Off unless KD_KIORLY_WEBHOOK_URL,
 // KD_KIORLY_CLIENT_KEY and KX_SECRET_DENTAL_WEBHOOK (the DENTAL partner registration) are all set. Only rows queued PENDING are sent: the four vertical events
 // of a CONNECTED practice with dental.vertical_events on; any other type dead-letters at once (NOT_ROUTED). 4xx refusals dead-letter; replay: the outbound replay route.
-if (cfg.kiorexWebhook) { const send = marketplaceSender(cfg.kiorexWebhook); setInterval(() => { dispatchOutbox(db, send).catch((e) => console.error(`worker outbox failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, cfg.outboxIntervalMs).unref(); }
+if (cfg.kiorlyWebhook) { const send = marketplaceSender(cfg.kiorlyWebhook); setInterval(() => { dispatchOutbox(db, send).catch((e) => console.error(`worker outbox failed: ${(e as { code?: string }).code ?? "ERROR"}`)); }, cfg.outboxIntervalMs).unref(); }
 // OB-30: daily credential sweep (EXPIRING and EXPIRED events, each once), off unless KD_CREDENTIAL_SWEEP=on; it emits only for practices with dental.credential_events on.
 if (cfg.credentialSweep) { const sweep = () => app.st.credentialSweep().catch((e) => console.error(`worker credential-sweep failed: ${(e as { code?: string }).code ?? "ERROR"}`)); setTimeout(sweep, 60_000).unref(); setInterval(sweep, 24 * 3_600_000).unref(); }
 const server = buildServer(app, tokens, {

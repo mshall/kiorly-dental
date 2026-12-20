@@ -15,25 +15,25 @@ import { readFileSync } from "node:fs";
 
 const SECRET = ["synthetic", "dental", "webhook", "secret", "0123456789abcdef"].join("-"); // built at runtime: never a committed literal
 const received: { headers: Record<string, string | string[] | undefined>; body: string }[] = [];
-const kiorex = createServer((req, res) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { received.push({ headers: req.headers, body: b }); res.writeHead(200, { "content-type": "application/json" }); res.end('{"status":"APPLIED"}'); }); });
+const kiorly = createServer((req, res) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { received.push({ headers: req.headers, body: b }); res.writeHead(200, { "content-type": "application/json" }); res.end('{"status":"APPLIED"}'); }); });
 let url = ""; let w: World; let S: Site;
 const fd = (org: string) => ({ ...who.viewer(org), userId: "fd-1", permissions: ["dental.view", "dental.front_desk"] });
 const rows = async () => (await w.db.system((c) => c.query("select status, event from outbox where org_id=$1 order by id", [S.orgId]))).rows as { status: string; event: { name: string } }[];
 
 before(async () => {
-  await new Promise<void>((r) => kiorex.listen(0, "127.0.0.1", r)); url = `http://127.0.0.1:${(kiorex.address() as AddressInfo).port}/api/v1/webhooks/dental`;
-  w = await createWorld(); S = await buildSite(w, { label: "vewc", kiorex: "CONNECTED" });
+  await new Promise<void>((r) => kiorly.listen(0, "127.0.0.1", r)); url = `http://127.0.0.1:${(kiorly.address() as AddressInfo).port}/api/v1/webhooks/dental`;
+  w = await createWorld(); S = await buildSite(w, { label: "vewc", kiorly: "CONNECTED" });
   ok(await w.call(fd(S.orgId), "POST", "/v1/patients", { patientRef: "vp1", dob: "1990-01-01", profile: { fullName: "Synthetic Person", locale: "en", allergies: [], conditions: [], medications: [] } }));
 });
-after(async () => { await w.close(); await new Promise<void>((r) => kiorex.close(() => r())); });
+after(async () => { await w.close(); await new Promise<void>((r) => kiorly.close(() => r())); });
 
 test("config: the dispatcher is off unless the webhook URL, the client key and the secret are all set", () => {
   const base = { KD_MODE: "simulated", KX_ENV: "dev" };
-  assert.equal(loadDentalConfig({ ...base, KD_KIOREX_WEBHOOK_URL: url, KD_KIOREX_CLIENT_KEY: "pr_dental" }).kiorexWebhook, undefined);
-  assert.equal(loadDentalConfig({ ...base, KD_KIOREX_CLIENT_KEY: "pr_dental", KX_SECRET_DENTAL_WEBHOOK: SECRET }).kiorexWebhook, undefined);
-  assert.deepEqual(loadDentalConfig({ ...base, KD_KIOREX_WEBHOOK_URL: url, KD_KIOREX_CLIENT_KEY: "pr_dental", KX_SECRET_DENTAL_WEBHOOK: SECRET }).kiorexWebhook, { url, clientKey: "pr_dental", secret: SECRET });
+  assert.equal(loadDentalConfig({ ...base, KD_KIORLY_WEBHOOK_URL: url, KD_KIORLY_CLIENT_KEY: "pr_dental" }).kiorlyWebhook, undefined);
+  assert.equal(loadDentalConfig({ ...base, KD_KIORLY_CLIENT_KEY: "pr_dental", KX_SECRET_DENTAL_WEBHOOK: SECRET }).kiorlyWebhook, undefined);
+  assert.deepEqual(loadDentalConfig({ ...base, KD_KIORLY_WEBHOOK_URL: url, KD_KIORLY_CLIENT_KEY: "pr_dental", KX_SECRET_DENTAL_WEBHOOK: SECRET }).kiorlyWebhook, { url, clientKey: "pr_dental", secret: SECRET });
   const main = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
-  assert.match(main, /if \(cfg\.kiorexWebhook\) \{ const send = marketplaceSender\(cfg\.kiorexWebhook\); setInterval\(\(\) => \{ dispatchOutbox\(db, send\)/, "main.ts starts the dispatcher when configured (the defect: nothing called dispatchOutbox)");
+  assert.match(main, /if \(cfg\.kiorlyWebhook\) \{ const send = marketplaceSender\(cfg\.kiorlyWebhook\); setInterval\(\(\) => \{ dispatchOutbox\(db, send\)/, "main.ts starts the dispatcher when configured (the defect: nothing called dispatchOutbox)");
 });
 
 test("the vertical events of a connected practice reach the Kiorly Dental webhook, signed and contract-shaped; delivered rows are SENT and never re-sent", async () => {

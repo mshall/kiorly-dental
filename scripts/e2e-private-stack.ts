@@ -16,7 +16,7 @@ import type { Principal as DentalPrincipal } from "../apps/dental-api/src/auth.t
 import { who as dwho, buildSite as dentalSite, giveConsent } from "../apps/dental-api/test/helpers.ts";
 
 const ADMIN = process.env.E2E_ADMIN_URL; if (!ADMIN) throw new Error("E2E_ADMIN_URL is required (a private Postgres; never a shared or live database)");
-if (/kiorly|kiorex_platform|kiorex_account/.test(new URL(ADMIN).pathname)) throw new Error("refusing a shared database name");
+if (/kiorly|kiorly_platform|kiorly_account/.test(new URL(ADMIN).pathname)) throw new Error("refusing a shared database name");
 const RUN = `${process.pid}_${Math.floor(Math.random() * 1e5)}`;
 const DTOKEN = "e2e-dental-token-secret-0123456789abcdef";
 const results: { step: string; ok: boolean; detail?: string }[] = [];

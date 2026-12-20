@@ -23,7 +23,7 @@ before(async () => {
   process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY = KEY;
   process.env.KIORLY_PLANS_ADMIN_CLIENT_SECRET = SECRET;
   w = await createWorld();
-  S = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED", label: "partner-bill" });
+  S = await buildSite(w, { structure: "INDEPENDENT_ORGANIZATION", kiorly: "DISCONNECTED", label: "partner-bill" });
 });
 after(async () => {
   if (prevKey === undefined) delete process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY; else process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY = prevKey;

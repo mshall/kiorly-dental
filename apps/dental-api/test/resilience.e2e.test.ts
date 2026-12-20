@@ -6,7 +6,7 @@ import type { Site, World } from "./helpers.ts";
 import { dispatchOutbox } from "../src/outbox.ts";
 
 let w: World; let S: Site;
-before(async () => { w = await createWorld(); S = await buildSite(w, { kiorex: "CONNECTED", label: "res" }); });
+before(async () => { w = await createWorld(); S = await buildSite(w, { kiorly: "CONNECTED", label: "res" }); });
 after(async () => { await w.close(); });
 const dr = () => who.dentist(S.orgId), a = () => who.assistant(S.orgId);
 const count = async (sql: string, args: unknown[] = []) => w.db.system(async (c) => (await c.query(sql, args)).rows[0].n as number);
@@ -106,18 +106,18 @@ test("database failure: a failed transaction leaves no partial state; killed con
 });
 
 test("outbox dispatch: retry with backoff, delivered once marked SENT, disconnected organisations never queue for Kiorly", async () => {
-  // No Kiorly receiver accepts Dental events today (src/wire.ts KIOREX_ROUTED is empty), so rows are queued here by hand to test the dispatcher mechanics.
+  // No Kiorly receiver accepts Dental events today (src/wire.ts KIORLY_ROUTED is empty), so rows are queued here by hand to test the dispatcher mechanics.
   await w.db.system((c) => c.query("update outbox set status='PENDING', last_error=null where org_id=$1", [S.orgId]));
   const pending = (await outbox(w, S.orgId)).filter((e) => e.status === "PENDING"); assert.ok(pending.length > 0);
   const t0 = new Date(w.clock.t);
-  const failed = await dispatchOutbox(w.db, async () => { throw new Error("kiorex down"); }, t0);
+  const failed = await dispatchOutbox(w.db, async () => { throw new Error("kiorly down"); }, t0);
   assert.equal(failed.failed, pending.length); assert.equal(failed.sent, 0);
   assert.equal((await dispatchOutbox(w.db, async () => undefined, t0)).sent, 0, "backoff: not due yet");
   const sent: string[] = [];
   const later = new Date(t0.getTime() + 3_600_000 + 1000);
   assert.equal((await dispatchOutbox(w.db, async (ev) => { sent.push((ev as any).idempotencyKey); }, later)).sent, pending.length);
   assert.equal(new Set(sent).size, sent.length);
-  const local = await buildSite(w, { kiorex: "DISCONNECTED", label: "loc" });
+  const local = await buildSite(w, { kiorly: "DISCONNECTED", label: "loc" });
   ok(await w.call(who.dentist(local.orgId), "POST", "/v1/exams", { examId: "e", patientRef: local.patient, dentition: "PERMANENT" }));
   ok(await w.call(who.dentist(local.orgId), "POST", "/v1/exams/e/sign", {}));
   const ev = await outbox(w, local.orgId); assert.equal(ev.length, 1); assert.equal(ev[0]!.status, "SENT");

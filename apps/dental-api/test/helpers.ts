@@ -33,7 +33,7 @@ export async function createWorld(extra: Partial<import("../src/core.ts").Deps> 
   const clock = { t: Date.parse(T0) }; const reach = { up: true };
   const imaging: FakeImaging = { down: false, calls: [], async requestReferral(i) { if (imaging.down) throw new Error("radiology engine unreachable"); imaging.calls.push(i); return { referralRef: `ref-${i.referralId}` }; } };
   const tokens = new TokenService("t".repeat(40));
-  const app = buildApp({ db, tokens, imaging, now: () => new Date(clock.t).toISOString(), kiorexReachable: () => reach.up, auditSealMarginMs: 0, ...extra });
+  const app = buildApp({ db, tokens, imaging, now: () => new Date(clock.t).toISOString(), kiorlyReachable: () => reach.up, auditSealMarginMs: 0, ...extra });
   const server = buildServer(app, tokens, { db, ...(serverOpts?.(db, tokens) ?? {}) });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -67,10 +67,10 @@ export interface Site { orgId: string; patient: string; minor: string; chair: st
 export const ok = (r: Resp, status = 200): any => { assert.equal(r.status, status, JSON.stringify(r.body)); return r.body; };
 
 /** Builds a complete tenant through the real HTTP API. */
-export async function buildSite(w: World, o: { structure?: "INDEPENDENT_ORGANIZATION" | "INTEGRATED_DEPARTMENT"; kiorex?: "CONNECTED" | "DISCONNECTED"; hostVerticals?: string[]; flags?: string[]; entitlements?: string[]; policy?: object | null; label?: string } = {}): Promise<Site> {
+export async function buildSite(w: World, o: { structure?: "INDEPENDENT_ORGANIZATION" | "INTEGRATED_DEPARTMENT"; kiorly?: "CONNECTED" | "DISCONNECTED"; hostVerticals?: string[]; flags?: string[]; entitlements?: string[]; policy?: object | null; label?: string } = {}): Promise<Site> {
   const orgId = `${o.label ?? "org"}_${randomUUID().slice(0, 8)}`; const K = who.kiorly(orgId), adm = who.admin(orgId);
-  const structure = o.structure ?? "INDEPENDENT_ORGANIZATION"; const marketplace = o.kiorex ?? "DISCONNECTED";
-  ok(await w.call(K, "POST", "/v1/admin/organizations", { id: orgId, name: orgId, structure, kiorex: marketplace, hostVerticals: o.hostVerticals ?? (structure === "INTEGRATED_DEPARTMENT" ? ["clinic"] : []) }));
+  const structure = o.structure ?? "INDEPENDENT_ORGANIZATION"; const marketplace = o.kiorly ?? "DISCONNECTED";
+  ok(await w.call(K, "POST", "/v1/admin/organizations", { id: orgId, name: orgId, structure, kiorly: marketplace, hostVerticals: o.hostVerticals ?? (structure === "INTEGRATED_DEPARTMENT" ? ["clinic"] : []) }));
   ok(await w.call(K, "PUT", `/v1/admin/organizations/${orgId}/entitlements`, { keys: o.entitlements ?? ALL_ENTITLEMENTS }));
   const flags = o.flags ?? ALL_FLAGS;
   if (flags.length) ok(await w.call(K, "PUT", `/v1/admin/organizations/${orgId}/flags`, { flags: Object.fromEntries(flags.map((f) => [f, true])), gateEvidence: Object.fromEntries(flags.map((f) => [f, "TEST-GATE"])) }));

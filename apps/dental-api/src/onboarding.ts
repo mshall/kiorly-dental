@@ -34,7 +34,7 @@ export function onboardingApi(d: Deps, op: Op, admin: { provisionOrganization: (
     if (p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "platform admin only");
     const k = str(key, "Idempotency-Key", 120); const id = ident(i.id, "id");
     const ents = Array.isArray(i.entitlements) ? i.entitlements : ["dental.access", "dental.specialties", "dental.lab_work_orders"];
-    const org = await admin.provisionOrganization(p, { id, name: i.name, structure: i.structure ?? "INDEPENDENT_ORGANIZATION", kiorex: i.kiorex ?? "DISCONNECTED", hostVerticals: i.hostVerticals ?? [], country: i.country ?? "EG" }).catch((e) => { if ((e as DomainError).code === "DUPLICATE") return { id }; throw e; });
+    const org = await admin.provisionOrganization(p, { id, name: i.name, structure: i.structure ?? "INDEPENDENT_ORGANIZATION", kiorly: i.kiorly ?? "DISCONNECTED", hostVerticals: i.hostVerticals ?? [], country: i.country ?? "EG" }).catch((e) => { if ((e as DomainError).code === "DUPLICATE") return { id }; throw e; });
     await admin.setEntitlements(p, { orgId: id, keys: ents }, `${k}:ent`);
     const gate = typeof i.gateEvidence === "string" && i.gateEvidence.trim() ? i.gateEvidence : undefined;
     if (gate) await admin.setFlags(p, { orgId: id, flags: { "dental.enabled": true }, gateEvidence: { "dental.enabled": gate } }, `${k}:flag`);
@@ -53,7 +53,7 @@ export function onboardingApi(d: Deps, op: Op, admin: { provisionOrganization: (
   /** Platform admin overview of every organisation with the flags and entitlements it has. Names and ids only. */
   async function listOrganizations(p: Principal) {
     if (p.role !== "KIORLY_ADMIN") throw new DomainError("FORBIDDEN", "platform admin only");
-    return d.db.system(async (c) => ({ organizations: (await c.query(`select o.id, o.name, o.structure, o.kiorex, o.country, coalesce((select array_agg(key order by key) from flag_state f where f.org_id=o.id and f.enabled), '{}') flags, coalesce((select array_agg(key order by key) from entitlements e where e.org_id=o.id and e.granted), '{}') entitlements, (select gate_evidence from flag_state f where f.org_id=o.id and f.key='dental.enabled' and f.enabled) gdn1 from organizations o order by o.created_at desc limit 200`)).rows
+    return d.db.system(async (c) => ({ organizations: (await c.query(`select o.id, o.name, o.structure, o.kiorly, o.country, coalesce((select array_agg(key order by key) from flag_state f where f.org_id=o.id and f.enabled), '{}') flags, coalesce((select array_agg(key order by key) from entitlements e where e.org_id=o.id and e.granted), '{}') entitlements, (select gate_evidence from flag_state f where f.org_id=o.id and f.key='dental.enabled' and f.enabled) gdn1 from organizations o order by o.created_at desc limit 200`)).rows
       .map(({ gdn1, ...o }) => ({ ...o, activation: !o.entitlements.includes("dental.access") ? "NOT_ENTITLED" : gdn1 ? "ACTIVE" : "PENDING_CLINICAL_SAFETY_REVIEW" })) }));
   }
   return { onboardingStatus: status, onboard, listOrganizations, activateOrganization: activate };

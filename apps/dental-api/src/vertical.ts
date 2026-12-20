@@ -59,7 +59,7 @@ async function wordingOf(c: Tx, orgId: string): Promise<ConsentTemplate | null> 
 export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi>) {
   const clients = new Map((d.verticalClients ?? []).map((c) => [c.clientKey, c.secret]));
   const seen = new Map<string, number>(); // nonce replay window (one instance; a shared store is a deployment item)
-  const svc = (orgId: string, clientKey: string): Principal => ({ userId: `kiorex-vertical:${clientKey}`, orgId, role: "SERVICE", permissions: ["dental.patient_service"], via: "KIOREX_VERTICAL" });
+  const svc = (orgId: string, clientKey: string): Principal => ({ userId: `kiorly-vertical:${clientKey}`, orgId, role: "SERVICE", permissions: ["dental.patient_service"], via: "KIORLY_VERTICAL" });
   const toHold = (h: Rec): Hold => ({ holdId: h.holdId ?? h.id, status: h.state, expiresAt: h.holdExpiresAt, ...(h.bookingRef ? { bookingRef: h.bookingRef } : {}), ...(h.depositRequiredMinor ? { depositRequiredMinor: h.depositRequiredMinor, currency: h.currency } : {}) });
 
   /** S16 remote acceptance: version and estimate digest must match what the patient read; only APPROVED wording; a minor's plan stays at the clinic. */
@@ -72,7 +72,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
     const t = await wordingOf(x.c, x.orgId); if (!t || t.status !== "APPROVED") throw new DomainError("TEMPLATE_NOT_APPROVED", "no acceptance wording approved by legal review");
     if (ageYearsAt(await patientDob(x.c, x.orgId, plan.patientRef), localDate(x.now, (await x.cfg()).timezone)) < (await x.cfg()).minorAgeYears) throw new DomainError("GUARDIAN_REQUIRED", "a minor's plan is accepted at the clinic with a guardian");
     const cid = `kxv-${plan.id}-v${plan.version}`.slice(0, 80);
-    const c = signConsent(t, { id: cid, patientRef: plan.patientRef, patientIsMinor: false, by: "PATIENT", signerName: "Patient (Kiorly app, verified account)", method: "TYPED", signature: `kiorex-app:${String(i.acceptedAt)}:${view.estimateSha256}`, locale: "ar", at: x.now, planId: plan.id });
+    const c = signConsent(t, { id: cid, patientRef: plan.patientRef, patientIsMinor: false, by: "PATIENT", signerName: "Patient (Kiorly app, verified account)", method: "TYPED", signature: `kiorly-app:${String(i.acceptedAt)}:${view.estimateSha256}`, locale: "ar", at: x.now, planId: plan.id });
     await x.c.query("insert into consents(org_id,id,patient_ref,template_id,kind,consent) values($1,$2,$3,$4,$5,$6) on conflict do nothing", [x.orgId, cid, plan.patientRef, t.id, t.kind, JSON.stringify({ ...c, channel: "PATIENT_APP", estimateSha256: view.estimateSha256 })]);
     if (!consentSupports(c as ConsentRecord, plan.patientRef, { planId: plan.id }).ok) throw new DomainError("CONSENT_REQUIRED", "consent");
     const a = acceptPlan(plan, { by: "PATIENT", consentRef: cid, patientIsMinor: false }, { key: x.key, actor: x.p.userId, at: x.now });
@@ -93,12 +93,12 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
       if (!nonce || seen.has(`${key}:${nonce}`)) throw new Error("REPLAY"); seen.set(`${key}:${nonce}`, now);
       return { clientKey: key };
     },
-    async reach(_c, orgRef) { return !!(await d.db.system((c) => c.query("select 1 from organizations where id=$1 and kiorex='CONNECTED' and marketplace_enabled", [orgRef]))).rowCount; },
+    async reach(_c, orgRef) { return !!(await d.db.system((c) => c.query("select 1 from organizations where id=$1 and kiorly='CONNECTED' and marketplace_enabled", [orgRef]))).rowCount; },
     async featureOn(orgRef, key) {
       return d.db.tenant(orgRef, async (c) => { const f = effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [orgRef])).rows); return f.has("dental.enabled") && f.has(key); });
     },
     async providers() {
-      const orgs = (await d.db.system((c) => c.query("select id, name from organizations where kiorex='CONNECTED' and marketplace_enabled order by name limit 500"))).rows;
+      const orgs = (await d.db.system((c) => c.query("select id, name from organizations where kiorly='CONNECTED' and marketplace_enabled order by name limit 500"))).rows;
       const out = []; for (const o of orgs) out.push({ orgRef: o.id as string, name: o.name as string, timezone: (await d.db.tenant(o.id, (c) => loadConfig(c, o.id))).timezone, homeVisits: false });
       return out;
     },
@@ -182,8 +182,8 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
         const data = { ratingId: r.ratingId, providerRef: r.providerRef, average: r.average, count: r.count, distribution: r.distribution, dimensions: r.dimensions, updatedAt: r.updatedAt, lastEventId: r.eventId };
         await c.query("insert into vertical_records(org_id,kind,id,state,data) values($1,'provider_rating',$2,'CURRENT',$3) on conflict (org_id,kind,id) do update set data=excluded.data, rv=vertical_records.rv+1, updated_at=now()", [orgRef, r.ratingId, JSON.stringify(data)]);
         if (r.lowScoreReviewRef) { const id = `kr-${r.lowScoreReviewRef}`.slice(0, 120); const now = d.now();
-          await c.query("insert into vertical_records(org_id,kind,id,state,data) values($1,'complaint',$2,'OPEN',$3) on conflict do nothing", [orgRef, id, JSON.stringify({ ticketId: id, source: "KIOREX_REVIEW", reviewRef: r.lowScoreReviewRef, ratingId: r.ratingId, openedAt: now, ackDueAt: new Date(Date.parse(now) + 24 * 3_600_000).toISOString(), resolveDueAt: new Date(Date.parse(now) + 72 * 3_600_000).toISOString() })]); }
-        await audit(c, orgRef, "kiorex-reviews", "PROVIDER_RATING_UPDATED", "provider", r.providerRef, { average: r.average, count: r.count, lowScore: !!r.lowScoreReviewRef });
+          await c.query("insert into vertical_records(org_id,kind,id,state,data) values($1,'complaint',$2,'OPEN',$3) on conflict do nothing", [orgRef, id, JSON.stringify({ ticketId: id, source: "KIORLY_REVIEW", reviewRef: r.lowScoreReviewRef, ratingId: r.ratingId, openedAt: now, ackDueAt: new Date(Date.parse(now) + 24 * 3_600_000).toISOString(), resolveDueAt: new Date(Date.parse(now) + 72 * 3_600_000).toISOString() })]); }
+        await audit(c, orgRef, "kiorly-reviews", "PROVIDER_RATING_UPDATED", "provider", r.providerRef, { average: r.average, count: r.count, lowScore: !!r.lowScoreReviewRef });
         return { recorded: true };
       });
     },

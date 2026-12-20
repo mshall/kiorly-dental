@@ -31,7 +31,7 @@ test("permissions: wrong permission is 403, signing needs dental.sign and a veri
   const unverified = who.dentist(A.orgId, { credentialStatus: "UNVERIFIED" });
   assert.equal((await w.call(unverified, "POST", "/v1/exams/exA/sign", {})).body.code, "CREDENTIAL_REQUIRED");
   assert.equal((await w.call(who.dentist(A.orgId), "PUT", `/v1/admin/organizations/${A.orgId}/entitlements`, { keys: [] })).status, 403);
-  assert.equal((await w.call(who.dentist(A.orgId), "POST", "/v1/admin/organizations", { id: "evil", name: "x", structure: "INDEPENDENT_ORGANIZATION", kiorex: "CONNECTED" })).status, 403);
+  assert.equal((await w.call(who.dentist(A.orgId), "POST", "/v1/admin/organizations", { id: "evil", name: "x", structure: "INDEPENDENT_ORGANIZATION", kiorly: "CONNECTED" })).status, 403);
   assert.equal((await w.call(who.dentist(A.orgId), "PUT", "/v1/config/dental/MARKET", { value: { minorAgeYears: 16 }, reason: "x" })).status, 403);
   assert.equal((await w.call(who.dentist(A.orgId), "GET", "/v1/audit")).status, 403);
   // another organisation's id in an admin path is refused for staff
@@ -160,7 +160,7 @@ test("injection strings are stored as data; identifiers are validated; the schem
 });
 
 test("no PHI in the outbox: events carry ids, versions, codes and hashes only", async () => {
-  const s = await buildSite(w, { kiorex: "CONNECTED", label: "phi" }); const dr = who.dentist(s.orgId), a = who.assistant(s.orgId);
+  const s = await buildSite(w, { kiorly: "CONNECTED", label: "phi" }); const dr = who.dentist(s.orgId), a = who.assistant(s.orgId);
   const secret = "Synthetic Person 0100123456";
   ok(await w.call(dr, "POST", "/v1/exams", { examId: "e1", patientRef: s.patient, dentition: "PERMANENT" }));
   ok(await w.call(dr, "PUT", "/v1/exams/e1/teeth/16", { findings: [{ condition: "CARIES", surfaces: ["O"], note: secret }] }));

@@ -1,7 +1,6 @@
 import { DomainError } from "@kiorly/vertical-framework";
 import type { ImagingPort } from "@kiorly/dental-domain";
 import type { Notifier } from "./core.ts";
-import { withKiorlyEnv } from "./env-alias.ts";
 
 /**
  * Kiorly Dental production mode (KD_MODE=production), parity with Radiology's RM_MODE=production.
@@ -19,7 +18,7 @@ export type DentalMode = "simulated" | "production";
 
 export interface DentalRuntimeConfig {
   mode: DentalMode; databaseUrl: string; tokenSecret: string; port: number; kxEnv: string;
-  metricsToken?: string; corsOrigins: string[]; auditSealMinutes?: number; inboxTick: boolean; credentialSweep: boolean; commsPurge: boolean; kiorexWebhook?: { url: string; clientKey: string; secret: string }; outboxIntervalMs: number;
+  metricsToken?: string; corsOrigins: string[]; auditSealMinutes?: number; inboxTick: boolean; credentialSweep: boolean; commsPurge: boolean; kiorlyWebhook?: { url: string; clientKey: string; secret: string }; outboxIntervalMs: number;
   comms?: { url: string; productKey: string; secret: string };
   /** WS5 Kiorly Pay: the product API and the callback secrets (current, previous). */
   pay?: { url: string; productKey: string; productSecret: string; callbackSecrets: string[] };
@@ -27,7 +26,7 @@ export interface DentalRuntimeConfig {
 
 /** Pure validation of the process environment. Returns the config, or throws with EVERY problem listed (so an operator fixes them in one round). */
 export function loadDentalConfig(raw: NodeJS.ProcessEnv): DentalRuntimeConfig {
-  const env = withKiorlyEnv(raw);
+  const env = raw;
   const problems: string[] = [];
   const mode = env.KD_MODE;
   if (mode !== "simulated" && mode !== "production") problems.push("KD_MODE must be simulated (local development, in-process simulators) or production (no simulators; unconfigured dependencies fail closed)");
@@ -67,7 +66,7 @@ export function loadDentalConfig(raw: NodeJS.ProcessEnv): DentalRuntimeConfig {
     mode: mode as DentalMode, databaseUrl, tokenSecret: env.KD_TOKEN_SECRET ?? "", port, kxEnv,
     ...(env.KD_METRICS_TOKEN ? { metricsToken: env.KD_METRICS_TOKEN } : {}), corsOrigins: (env.KD_CORS_ORIGINS ?? "").split(",").map((x) => x.trim()).filter(Boolean),
     ...(seal ? { auditSealMinutes: seal } : {}), inboxTick: env.KD_INBOX_TICK === "on", credentialSweep: env.KD_CREDENTIAL_SWEEP === "on",
-    ...(env.KD_KIORLY_WEBHOOK_URL?.trim() && env.KD_KIORLY_CLIENT_KEY?.trim() && env.KX_SECRET_DENTAL_WEBHOOK?.trim() ? { kiorexWebhook: { url: env.KD_KIORLY_WEBHOOK_URL.trim(), clientKey: env.KD_KIORLY_CLIENT_KEY.trim(), secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}),
+    ...(env.KD_KIORLY_WEBHOOK_URL?.trim() && env.KD_KIORLY_CLIENT_KEY?.trim() && env.KX_SECRET_DENTAL_WEBHOOK?.trim() ? { kiorlyWebhook: { url: env.KD_KIORLY_WEBHOOK_URL.trim(), clientKey: env.KD_KIORLY_CLIENT_KEY.trim(), secret: env.KX_SECRET_DENTAL_WEBHOOK } } : {}),
     outboxIntervalMs: Math.max(1_000, Number(env.KD_OUTBOX_INTERVAL_MS ?? 15_000) || 15_000), commsPurge: env.KD_COMMS_PURGE !== "off", ...(comms ? { comms } : {}),
     ...(payVars.length === 3 ? { pay: { url: env.KIORLY_PAY_URL!, productKey: env.KIORLY_PAY_PRODUCT_KEY!, productSecret: env.KX_SECRET_PAY_PRODUCT!, callbackSecrets: [env.KX_SECRET_PAY_CALLBACK, env.KX_SECRET_PAY_CALLBACK_PREVIOUS].filter((x): x is string => !!x) } } : {}),
   };

@@ -1,3 +1,4 @@
+import { OPERATING_MODE_MARKETPLACE } from "./contract-wire.ts";
 /**
  * Mode B: standalone Dental asks to join Kiorly marketplace (ADR-040).
  * Intake kind = DENTAL (no partner handshake credentials — marketplace listing path).
@@ -8,7 +9,6 @@ import { providerOnboarding } from "@kiorly/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { canRequest, computeDentalSteps, progressPct, type ConnectStatus, type ConnectStep } from "./kiorly-connect.logic.ts";
-import { withKiorlyEnv } from "./env-alias.ts";
 
 /**
  * Provider policy advice from the shared engine (OB-30, @kiorly/engines 0.14.0 providerOnboarding.adviceFor): one mapping for every
@@ -19,7 +19,7 @@ function dentalProviderPolicy(input: { market?: string; status: ConnectStatus; t
   const marketplaceIntent = ["REQUESTED", "CHANGES_REQUESTED", "APPROVED", "PAUSED"].includes(input.status);
   return providerOnboarding.adviceFor({
     verticals: ["DENTAL"], market: input.market ?? "EG", organizationType: "SINGLE_BRANCH",
-    operatingMode: marketplaceIntent ? "KIOREX_MARKETPLACE" : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
+    operatingMode: marketplaceIntent ? OPERATING_MODE_MARKETPLACE : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
     verification: {
       verificationMode: "FIXTURE", tasks: input.licenceRecorded ? { professional_licence: "SUBMITTED" } : {},
       agreementsSigned: input.termsAccepted, subscriptionReady: true, payReady: false, workspaceProvisioned: true, marketplaceEligible: marketplaceIntent,
@@ -27,7 +27,7 @@ function dentalProviderPolicy(input: { market?: string; status: ConnectStatus; t
   });
 }
 
-const CFG_KEY = "kiorex_connect";
+const CFG_KEY = "kiorly_connect";
 const TERMS = "2026-12";
 type Doc = {
   status: ConnectStatus;
@@ -36,7 +36,7 @@ type Doc = {
   licenceRecorded?: boolean;
   request?: { id: string; submittedAt: string };
   intakeKeyEnc?: string;
-  kiorex?: { status: string; at: string };
+  kiorly?: { status: string; at: string };
   contactEmail?: string;
 };
 
@@ -71,8 +71,8 @@ export const unseal = (enc: string): string | undefined => {
   return tag === p[3] ? s : undefined;
 };
 const isEnrolment = (code: unknown): code is string => typeof code === "string" && !!enrolmentIdOf(code);
-const marketplaceHost = () => (withKiorlyEnv(process.env).KIORLY_BASE_URL ?? withKiorlyEnv(process.env).KIORLY_API_URL ?? "http://localhost:4000").replace(/\/+$/, "").replace(/\/api\/v1$/, "");
-const deriveStatusToken = (orgId: string) => createHmac("sha256", createHash("sha256").update(kek()).digest()).update(`kiorex-connect-status:${orgId}`).digest("base64url");
+const marketplaceHost = () => (process.env.KIORLY_BASE_URL ?? process.env.KIORLY_API_URL ?? "http://localhost:4000").replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+const deriveStatusToken = (orgId: string) => createHmac("sha256", createHash("sha256").update(kek()).digest()).update(`kiorly-connect-status:${orgId}`).digest("base64url");
 
 export function marketplaceConnectApi(d: Deps, op: Op) {
   const load = async (c: { query: (sql: string, a?: unknown[]) => Promise<{ rows: Rec[] }> }, orgId: string): Promise<Doc> => {
@@ -85,13 +85,13 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
    */
   const save = async (x: Ctx, next: Doc): Promise<Doc> => {
     const ver = ((await x.c.query("select coalesce(max(version),0)::int v from config where org_id=$1 and key=$2 and layer='ORGANIZATION'", [x.orgId, CFG_KEY])).rows[0].v as number) + 1;
-    await x.c.query("insert into config(org_id,key,layer,version,value,created_by,reason) values($1,$2,'ORGANIZATION',$3,$4,$5,$6)", [x.orgId, CFG_KEY, ver, JSON.stringify(next), x.p.userId, "kiorex_connect"]);
+    await x.c.query("insert into config(org_id,key,layer,version,value,created_by,reason) values($1,$2,'ORGANIZATION',$3,$4,$5,$6)", [x.orgId, CFG_KEY, ver, JSON.stringify(next), x.p.userId, "kiorly_connect"]);
     return next;
   };
 
   const viewOf = async (x: Ctx) => {
     const doc = await load(x.c, x.orgId);
-    const status: ConnectStatus = x.org.kiorex === "CONNECTED" && !doc.request ? "APPROVED" : doc.status;
+    const status: ConnectStatus = x.org.kiorly === "CONNECTED" && !doc.request ? "APPROVED" : doc.status;
     const chairs = Number((await x.c.query("select count(*)::int n from chairs where org_id=$1 and status='ACTIVE'", [x.orgId])).rows[0]?.n ?? 0);
     const fees = (await x.c.query("select value from config where org_id=$1 and key='price_list' order by version desc limit 1", [x.orgId])).rows[0]?.value as { pricesMinor?: Record<string, number> } | undefined;
     const priced = Object.keys(fees?.pricesMinor ?? {}).length;
@@ -109,7 +109,7 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
       progress: progressPct(steps),
       canRequest: canRequest(steps, status),
       steps,
-      kiorex: doc.kiorex ?? null,
+      kiorly: doc.kiorly ?? null,
       requestId: doc.request?.id ?? null,
       enrolmentCodeRequired: !doc.intakeKeyEnc,
       termsVersion: TERMS,
@@ -125,16 +125,16 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
       }),
     };
   };
-  const get = op({ name: "kiorex-connect-get", perm: ["dental.admin"] }, async (x) => viewOf(x));
+  const get = op({ name: "kiorly-connect-get", perm: ["dental.admin"] }, async (x) => viewOf(x));
 
-  const acceptTerms = op({ name: "kiorex-connect-terms", perm: ["dental.admin"], write: true, admin: true, entity: "kiorex-connect" }, async (x, i: Rec) => {
+  const acceptTerms = op({ name: "kiorly-connect-terms", perm: ["dental.admin"], write: true, admin: true, entity: "kiorly-connect" }, async (x, i: Rec) => {
     if (String(i.version ?? "") !== TERMS) throw new DomainError("BAD_REQUEST", "Reload: terms version changed");
     const doc = await load(x.c, x.orgId);
     await save(x, { ...doc, status: doc.status === "STANDALONE" ? "CONSENTED" : doc.status, terms: { at: new Date().toISOString(), userId: x.p.userId, version: TERMS } });
     return viewOf(x);
   });
 
-  const setPayout = op({ name: "kiorex-connect-payout", perm: ["dental.admin"], write: true, admin: true, entity: "kiorex-connect" }, async (x, i: Rec) => {
+  const setPayout = op({ name: "kiorly-connect-payout", perm: ["dental.admin"], write: true, admin: true, entity: "kiorly-connect" }, async (x, i: Rec) => {
     const label = String(i.label ?? "").trim();
     if (label.length < 2 || label.length > 40) throw new DomainError("BAD_REQUEST", "Enter a short payout label (2–40 characters)");
     if (/\d{6,}/.test(label.replace(/[\s-]/g, ""))) throw new DomainError("BAD_REQUEST", "Bank account numbers are never stored here");
@@ -143,13 +143,13 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
     return viewOf(x);
   });
 
-  const markLicence = op({ name: "kiorex-connect-licence", perm: ["dental.admin"], write: true, admin: true, entity: "kiorex-connect" }, async (x) => {
+  const markLicence = op({ name: "kiorly-connect-licence", perm: ["dental.admin"], write: true, admin: true, entity: "kiorly-connect" }, async (x) => {
     const doc = await load(x.c, x.orgId);
     await save(x, { ...doc, licenceRecorded: true });
     return viewOf(x);
   });
 
-  const request = op({ name: "kiorex-connect-request", perm: ["dental.admin"], write: true, admin: true, entity: "kiorex-connect" }, async (x, i: Rec) => {
+  const request = op({ name: "kiorly-connect-request", perm: ["dental.admin"], write: true, admin: true, entity: "kiorly-connect" }, async (x, i: Rec) => {
     kek(); // fail closed before anything is generated or sent
     const state = await viewOf(x);
     const doc0 = await load(x.c, x.orgId);
@@ -168,7 +168,7 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
       locale: "en",
       contactEmail: i.contactEmail ?? doc0.contactEmail,
       readiness: {
-        operatingMode: "KIOREX_MARKETPLACE",
+        operatingMode: OPERATING_MODE_MARKETPLACE,
         documents: { licence: !!doc0.licenceRecorded },
         termsAcceptedAt: doc0.terms?.at,
         termsVersion: doc0.terms?.version,

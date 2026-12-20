@@ -90,7 +90,7 @@ test("specialty records need the specialties entitlement, validate against the d
 
 test("onboarding: the super-admin one-call onboarding creates the tenant with draft forms only; the checklist names who owns every open step", async () => {
   const k = who.kiorly("platform"); const id = `onb_${Date.now()}`;
-  const r = ok(await w.call(k, "POST", "/v1/admin/onboard", { id, name: "Synthetic Dental Group", structure: "INDEPENDENT_ORGANIZATION", kiorex: "DISCONNECTED" }));
+  const r = ok(await w.call(k, "POST", "/v1/admin/onboard", { id, name: "Synthetic Dental Group", structure: "INDEPENDENT_ORGANIZATION", kiorly: "DISCONNECTED" }));
   assert.equal(r.enabled, false, "without gate evidence no GDN1 activation is recorded");
   const open = Object.fromEntries(r.next.steps.map((x: any) => [x.key, x])); assert.equal(open.entitlement.done, true); assert.equal(open["master-flag"].done, true, "dental.enabled is GA default-ON; GDN1 evidence is a separate record"); assert.equal(open["consent-forms"].owner, "COUNSEL"); assert.equal(open["sterilization-policy"].owner, "INFECTION_CONTROL"); assert.equal(r.next.ready, false);
   const r2 = ok(await w.call(k, "POST", "/v1/admin/onboard", { id, name: "Synthetic Dental Group", gateEvidence: "GDN1-REF-TEST" })); assert.equal(r2.enabled, true);
@@ -119,7 +119,7 @@ test("tenant isolation on every new table (row level security), including a dire
 
 test("patient app plane: one-time link code, flag-gated, linked patient sees only their own plan view and visits; a request becomes a recall for the front desk", async () => {
   const s = await buildSite(w, { label: "pa" }); const fd = { ...who.viewer(s.orgId), permissions: ["dental.view", "dental.front_desk"] }; const dr = who.dentist(s.orgId);
-  const svc = { userId: "kiorex-platform", orgId: s.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
+  const svc = { userId: "kiorly-marketplace", orgId: s.orgId, role: "SERVICE" as const, permissions: ["dental.patient_service"] };
   assert.equal((await w.call(fd, "POST", `/v1/patients/${s.patient}/link-code`, {})).body.key, "dental.patient_app", "off until counsel signs off");
   ok(await w.call(who.kiorly(s.orgId), "PUT", `/v1/admin/organizations/${s.orgId}/flags`, { flags: { "dental.patient_app": true }, gateEvidence: { "dental.patient_app": "COUNSEL-REF" } }));
   const code = ok(await w.call(fd, "POST", `/v1/patients/${s.patient}/link-code`, {})).code; assert.match(code, /^[A-F0-9]{10}$/);
