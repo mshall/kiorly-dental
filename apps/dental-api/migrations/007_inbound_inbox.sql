@@ -1,5 +1,5 @@
 -- E46 inbound side for Kiorly Dental (additive). Same table contract as Radiology (vertical-framework SqlInboxStore); dormant until the organisation's
--- launch-locked dental.marketplace flag is on (inbound events only come from the Kiorex platform).
+-- launch-locked dental.marketplace flag is on (inbound events only come from the Kiorly platform).
 create table inbound_events (
   id bigserial primary key, org_id text not null,
   source text not null, event_id text not null, event_type text not null,
