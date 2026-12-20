@@ -6,6 +6,7 @@ import type { CommsOutboxRowShape } from "@kiorly/vertical-framework";
 import { audit } from "./db.ts";
 import type { Db, Tx } from "./db.ts";
 import { effectiveFlags, loadConfig } from "./core.ts";
+import { readFlagRows } from "./flag-lkg.ts";
 
 /**
  * ADR-101 single communication layer, Dental side (brief E.2): appointment reminders and recalls through the Kiorly MessagingHub. `dental.comms_via_hub` (launch-locked,
@@ -23,7 +24,7 @@ const PURPOSE: Record<string, { purpose: string; basis: "TRANSACTIONAL" | "OPTED
 const HUB_CHANNEL: Record<string, commsClient.CommsChannel> = { SMS: "SMS", WHATSAPP: "WHATSAPP", EMAIL: "EMAIL", PUSH: "PUSH" };
 
 export async function commsModeOf(c: Tx, orgId: string): Promise<CommsMode> {
-  const flags = effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [orgId])).rows);
+  const flags = effectiveFlags(await readFlagRows(c, orgId));
   if (!flags.has(FLAG_COMMS)) return "off";
   return (await loadConfig(c, orgId)).commsHubMode === "primary" ? "primary" : "shadow";
 }

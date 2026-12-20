@@ -6,6 +6,7 @@ import type { Principal } from "./auth.ts";
 import { audit } from "./db.ts";
 import type { Db, Tx } from "./db.ts";
 import { effectiveFlags } from "./core.ts";
+import { readFlagRows } from "./flag-lkg.ts";
 
 /**
  * E46 inbound side for Kiorly Dental, on the same shared engine as Radiology (@kiorly/engines inboxRunner over vertical-framework SqlInboxStore): dedupe by
@@ -44,7 +45,7 @@ export function inboxApi(d: { db: Db; now: () => string }, opts: { random?: () =
     db: d.db, now: d.now, store: store as never, runner: runner as never, handlers: opts.handlers ?? HANDLERS,
     who: (p) => ({ orgId: p.orgId, userId: p.userId, isService: p.role === "SERVICE" }),
     canDeliver: (p) => p.permissions.includes("dental.inbox.deliver"), canReplay: (p) => p.permissions.includes("dental.inbox.replay"),
-    flagOn: async (c, orgId) => effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [orgId])).rows).has(INBOX_FLAG), flagKey: INBOX_FLAG,
+    flagOn: async (c, orgId) => effectiveFlags(await readFlagRows(c, orgId)).has(INBOX_FLAG), flagKey: INBOX_FLAG,
     audit: (c, orgId, actor, action, entity, id, detail) => audit(c, orgId, actor, action, entity, id, detail),
   });
   return { deliverInbound: api.deliverInbound, listInbound: api.listInbound, replayInbound: api.replayInbound, inboxTick: api.inboxTick };

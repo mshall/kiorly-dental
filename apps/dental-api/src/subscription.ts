@@ -9,6 +9,7 @@ import { audit } from "./db.ts";
 import type { Db, Tx } from "./db.ts";
 import { KIORLY_PAY_FLAG, PRODUCT_CODE } from "./online-payments.ts";
 import { effectiveFlags } from "./core.ts";
+import { readFlagRows } from "./flag-lkg.ts";
 
 /**
  * FINAL-GAP-12 / E33 SaaS subscription on @kiorly/commerce-kernel: plan activation, renewal, dunning and the downgrade to Lite with a read-only grace
@@ -23,7 +24,7 @@ import { effectiveFlags } from "./core.ts";
  */
 export const SUBJECT_SAAS_INVOICE = "dental_subscription_invoice";
 async function dentalFlagOn(c: Tx, orgId: string, key: string): Promise<boolean> {
-  return effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [orgId])).rows).has(key);
+  return effectiveFlags(await readFlagRows(c, orgId)).has(key);
 }
 
 /** Kiorly Pay renewals are not configured here (no saved-method client or no Kiorly SaaS merchant): nothing was sent. */

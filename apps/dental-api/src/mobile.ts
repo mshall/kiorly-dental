@@ -1,6 +1,7 @@
 import { DomainError } from "@kiorly/vertical-framework";
 import { workOrderOverview } from "@kiorly/dental-domain";
 import { activationOf, effectiveFlags } from "./core.ts";
+import { readFlagRows } from "./flag-lkg.ts";
 import type { Deps } from "./core.ts";
 import type { Principal } from "./auth.ts";
 
@@ -35,7 +36,7 @@ export function mobileApi(d: Deps) {
     return db.tenant(p.orgId, async (c) => {
       const org = (await c.query("select id, name from organizations where id=$1", [p.orgId])).rows[0];
       if (!org) throw new DomainError("NOT_FOUND", "organization");
-      const flagRows = (await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [p.orgId])).rows; const flagKeys: string[] = [...effectiveFlags(flagRows)];
+      const flagRows = await readFlagRows(c, p.orgId); const flagKeys: string[] = [...effectiveFlags(flagRows)];
       const ents: string[] = (await c.query("select key from entitlements where org_id=$1 and granted", [p.orgId])).rows.map((r) => r.key);
       const flags = Object.fromEntries(flagKeys.map((k) => [k, true]));
       const master = flagKeys.includes("dental.enabled") && ents.includes("dental.access");

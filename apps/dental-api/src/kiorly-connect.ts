@@ -9,6 +9,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { canRequest, computeDentalSteps, progressPct, type ConnectStatus, type ConnectStep } from "./kiorly-connect.logic.ts";
 import { withKiorlyEnv } from "./env-alias.ts";
+import { breakerFetch, MarketplaceCircuitOpenError } from "./marketplace-breaker.ts";
 
 /**
  * Provider policy advice from the shared engine (OB-30, @kiorly/engines 0.14.0 providerOnboarding.adviceFor): one mapping for every
@@ -73,6 +74,20 @@ export const unseal = (enc: string): string | undefined => {
 const isEnrolment = (code: unknown): code is string => typeof code === "string" && !!enrolmentIdOf(code);
 const marketplaceHost = () => (withKiorlyEnv(process.env).KIORLY_BASE_URL ?? withKiorlyEnv(process.env).KIORLY_API_URL ?? "http://localhost:4000").replace(/\/+$/, "").replace(/\/api\/v1$/, "");
 const deriveStatusToken = (orgId: string) => createHmac("sha256", createHash("sha256").update(kek()).digest()).update(`kiorex-connect-status:${orgId}`).digest("base64url");
+
+/**
+ * DS-2 SP-6: the Connect intake POST is Dental's non-essential marketplace call (a dentist can retry it; care and billing never wait on it).
+ * It goes through the shared timeout + circuit breaker (marketplace-breaker.ts). While the circuit is open the call fails fast and the request
+ * answers PROVIDER_ERROR honestly ("temporarily unavailable") without touching the network; nothing is recorded as REQUESTED in that case.
+ */
+export async function postConnectIntake(url: string, init: { headers: Record<string, string>; body: string }, deps: { fetchImpl?: typeof fetch; now?: () => number; threshold?: number; cooldownMs?: number } = {}): Promise<Response> {
+  try {
+    return await breakerFetch("CONNECT_INTAKE", url, { method: "POST", headers: init.headers, body: init.body, timeoutMs: 8_000 }, deps);
+  } catch (e) {
+    if (e instanceof MarketplaceCircuitOpenError) throw new DomainError("PROVIDER_ERROR", "Kiorly marketplace is temporarily unavailable; try again shortly");
+    throw new DomainError("PROVIDER_ERROR", "Kiorly could not be reached");
+  }
+}
 
 export function marketplaceConnectApi(d: Deps, op: Op) {
   const load = async (c: { query: (sql: string, a?: unknown[]) => Promise<{ rows: Rec[] }> }, orgId: string): Promise<Doc> => {
@@ -177,12 +192,7 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
     });
     const ts = Math.floor(Date.now() / 1000);
     const headers = signIntakeRequest({ secret: code ?? intakeKey!, body, timestamp: ts, enrolmentCode: code });
-    let res: Response;
-    try {
-      res = await fetch(`${marketplaceHost()}/api/v1${INTAKE_PATH}`, { method: "POST", headers, body, signal: AbortSignal.timeout(8000) });
-    } catch {
-      throw new DomainError("PROVIDER_ERROR", "Kiorly could not be reached");
-    }
+    const res = await postConnectIntake(`${marketplaceHost()}/api/v1${INTAKE_PATH}`, { headers, body });
     if (!res.ok) {
       throw new DomainError(res.status === 401 ? "INVALID_SIGNATURE" : "CONFLICT", res.status === 401 ? "Kiorly rejected the enrolment code" : "Kiorly rejected the connection request");
     }

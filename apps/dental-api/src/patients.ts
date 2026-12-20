@@ -3,6 +3,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import { DOB_PRECISIONS, alertsOf, ageYearsAt, dobFromAge, latestDob, storedDob, validateProfile } from "@kiorly/dental-domain";
 import type { DobPrecision, PatientProfile } from "@kiorly/dental-domain";
 import { clinicDay, GateError, bad, checkRev, dateOnly, effectiveFlags, ident, isoDate, notFound, obj, oneOf, row, str } from "./core.ts";
+import { readFlagRows } from "./flag-lkg.ts";
 import { DEFAULT_ONBOARDING_POLICIES, assessCompleteness, hasArabicLetters } from "@kiorly/patient-identity";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { identity } from "./identity.ts";
@@ -56,7 +57,7 @@ export function patientsApi(op: Op, d: Deps) {
     // ADR-110 evaluate-only after local registration (canonical flag_state + flagGate; launch-locked OFF by default → no-op; never sends).
     try {
       const { MarketplaceAcquisitionEvaluateService } = await import("./marketplace-acquisition/marketplace-acquisition-evaluate.ts");
-      const flagRows = (await x.c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [x.orgId])).rows as { key: string; enabled: boolean; gate_evidence?: string | null }[];
+      const flagRows = await readFlagRows(x.c, x.orgId);
       const flags = effectiveFlags(flagRows);
       new MarketplaceAcquisitionEvaluateService({
         isEnabled: (key: string) => flags.has(key),

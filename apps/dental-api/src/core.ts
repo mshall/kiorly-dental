@@ -5,6 +5,7 @@ import type { DentalConfig, ImagingPort, PrescriptionPort } from "@kiorly/dental
 import { DomainError, canonicalJson, resolveOperatingMode } from "@kiorly/vertical-framework";
 import type { ResolvedMode } from "@kiorly/vertical-framework";
 import { audit } from "./db.ts";
+import { readFlagRows } from "./flag-lkg.ts";
 import { localDate } from "./clinic-time.ts";
 import type { Db, Tx } from "./db.ts";
 import type { Principal, TokenService } from "./auth.ts";
@@ -140,7 +141,8 @@ export function makeOp(d: Deps) {
         }
         const o = (await c.query("select * from organizations where id=$1", [orgId])).rows[0] as Rec | undefined;
         if (!o) throw notFound("organization");
-        const flags = effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [orgId])).rows);
+        // DS-2 SP-6: live flag_state rows when the source answers (identical to before), last-known-good rows when it cannot be read (flag-lkg.ts)
+        const flags = effectiveFlags(await readFlagRows(c, orgId));
         const ents = (await c.query("select key from entitlements where org_id=$1 and granted", [orgId])).rows.map((r) => r.key as string);
         const entSet = new Set<string>(ents);
         const sw = !!o.marketplace_enabled;

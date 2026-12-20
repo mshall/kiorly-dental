@@ -7,6 +7,7 @@ import { acceptPlan, ageYearsAt, consentSupports, procedure, signConsent } from 
 import type { ConsentRecord, ConsentTemplate, PriceList, TreatmentPlan } from "@kiorly/dental-domain";
 import type { Principal } from "./auth.ts";
 import { effectiveFlags, loadConfig, patientDob } from "./core.ts";
+import { readFlagRows } from "./flag-lkg.ts";
 import type { Deps, Op, Rec } from "./core.ts";
 import type { Tx } from "./db.ts";
 import { audit } from "./db.ts";
@@ -95,7 +96,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
     },
     async reach(_c, orgRef) { return !!(await d.db.system((c) => c.query("select 1 from organizations where id=$1 and kiorex='CONNECTED' and marketplace_enabled", [orgRef]))).rowCount; },
     async featureOn(orgRef, key) {
-      return d.db.tenant(orgRef, async (c) => { const f = effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [orgRef])).rows); return f.has("dental.enabled") && f.has(key); });
+      return d.db.tenant(orgRef, async (c) => { const f = effectiveFlags(await readFlagRows(c, orgRef)); return f.has("dental.enabled") && f.has(key); });
     },
     async providers() {
       const orgs = (await d.db.system((c) => c.query("select id, name from organizations where kiorex='CONNECTED' and marketplace_enabled order by name limit 500"))).rows;

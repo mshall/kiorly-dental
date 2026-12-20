@@ -2,6 +2,7 @@ import { DomainError } from "@kiorly/vertical-framework";
 import { localDate } from "./clinic-time.ts";
 import { credentialExpiry } from "@kiorly/engines";
 import { loadConfig, clinicDay, effectiveFlags, ident, oneOf, str } from "./core.ts";
+import { readFlagRows } from "./flag-lkg.ts";
 import type { Deps, Op, Rec } from "./core.ts";
 import { clinicalStanding, emitCredentialStatus, staffCredentials } from "./credential-standing.ts";
 import { vr, view } from "./vrecords.ts";
@@ -65,7 +66,7 @@ export function staffWcApi(op: Op, d: Deps) {
     const orgs = (await d.db.system(async (c) => (await c.query("select distinct org_id from vertical_records where kind='credential'")).rows)).map((r) => r.org_id as string);
     let emitted = 0; const at = d.now();
     for (const orgId of orgs) await d.db.tenant(orgId, async (c) => {
-      const flags = effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [orgId])).rows);
+      const flags = effectiveFlags(await readFlagRows(c, orgId));
       if (!flags.has("dental.credential_events")) return;
       const on = localDate(at, (await loadConfig(c, orgId)).timezone);
       const creds = (await c.query("select data from vertical_records where org_id=$1 and kind='credential'", [orgId])).rows.map((r) => r.data as StaffCred).filter((x) => x.status === "VERIFIED");

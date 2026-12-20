@@ -4,6 +4,7 @@ import { balance } from "@kiorly/dental-domain";
 import type { Invoice } from "@kiorly/dental-domain";
 import type { Principal } from "./auth.ts";
 import { effectiveFlags, ident, num } from "./core.ts";
+import { readFlagRows } from "./flag-lkg.ts";
 import type { Deps, Op, Rec } from "./core.ts";
 import { vr, view } from "./vrecords.ts";
 
@@ -38,7 +39,7 @@ export function payLinksApi(d: Deps, op: Op, kp: { kpPatientStart: (p: Principal
     return d.db.tenant(orgId, async (c) => {
       const l = (await c.query("select state, patient_ref, data from vertical_records where org_id=$1 and kind='pay_link' and id=$2", [orgId, linkId])).rows[0];
       if (!l || l.state !== "ACTIVE" || !same(sha(secret), l.data.secretSha256) || Date.parse(l.data.expiresAt) <= Date.parse(d.now())) throw new DomainError("LINK_INVALID", "this payment link is not valid or has expired");
-      if (!effectiveFlags((await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [orgId])).rows).has("dental.kiorly_pay")) throw new DomainError("FEATURE_DISABLED", "online payment is not available for this practice");
+      if (!effectiveFlags(await readFlagRows(c, orgId)).has("dental.kiorly_pay")) throw new DomainError("FEATURE_DISABLED", "online payment is not available for this practice");
       const inv = (await c.query("select invoice from invoices where org_id=$1 and id=$2", [orgId, l.data.invoiceId])).rows[0]?.invoice as Invoice | undefined; if (!inv) throw new DomainError("LINK_INVALID", "this payment link is not valid");
       const org = (await c.query("select name from organizations where id=$1", [orgId])).rows[0];
       return { linkId, patientRef: l.patient_ref as string, inv, practice: String(org?.name ?? orgId), expiresAt: String(l.data.expiresAt) };
