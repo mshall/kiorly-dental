@@ -123,7 +123,7 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
   const me = async (x: Ctx, i: Rec): Promise<string> => {
     if (x.p.role === "PATIENT") return String(x.p.patientRef);
     if (!x.flags.has("dental.patient_app")) throw new GateError("FEATURE_DISABLED", "dental.patient_app is off for this organisation", { key: "dental.patient_app", scope: "org" });
-    const ref = ident(i?.patientRef, "patientRef"), user = ident(i?.kiorexUserRef, "kiorexUserRef");
+    const ref = ident(i?.patientRef, "patientRef"), user = ident(i?.kiorlyUserRef, "kiorlyUserRef");
     if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorex_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
     return ref;
   };
@@ -150,7 +150,7 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
   });
   const patientPlan = op({ name: "kiorly-pay-patient-plan", perm: PAT }, async (x, i: Rec) => planCore(x, i, await me(x, i)));
   const patientRecord = op({ name: "kiorly-pay-patient-record", perm: PAT, write: true, entity: "invoice" }, async (x, i: Rec) => {
-    await recordIntent(x.c, { orgId: x.orgId, intentId: String(i.intentId), subjectType: "dental_invoice", subjectId: String(i.invoiceId), purpose: String(i.purpose), model: i.model as OperatingModel, merchantId: String(i.merchantId), amountMinor: Number(i.amount), currency: String(i.currency), status: String(i.status), checkoutUrl: (i.checkoutUrl as string | null) ?? null, by: (x.p.role === "PATIENT" ? `patient:${x.p.userId}` : `kiorex-user:${String(i.kiorexUserRef)}`).slice(0, 120), now: x.now });
+    await recordIntent(x.c, { orgId: x.orgId, intentId: String(i.intentId), subjectType: "dental_invoice", subjectId: String(i.invoiceId), purpose: String(i.purpose), model: i.model as OperatingModel, merchantId: String(i.merchantId), amountMinor: Number(i.amount), currency: String(i.currency), status: String(i.status), checkoutUrl: (i.checkoutUrl as string | null) ?? null, by: (x.p.role === "PATIENT" ? `patient:${x.p.userId}` : `kiorex-user:${String(i.kiorlyUserRef)}`).slice(0, 120), now: x.now });
     return { intentId: i.intentId, invoiceId: i.invoiceId, purpose: i.purpose, amountMinor: Number(i.amount), currency: i.currency, status: i.status, nextAction: i.nextAction ?? null };
   });
   const patientReplay = op({ name: "kiorly-pay-patient-replay", perm: PAT }, async (x, i: Rec) => { await me(x, i); return (await x.c.query("select result from commands where org_id=$1 and key=$2", [x.orgId, i.key])).rows[0]?.result ?? null; });
@@ -162,8 +162,8 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
    */
   async function patientStart(p: Parameters<typeof plan>[0], i: Rec, key: string) {
     if (!key) throw new DomainError("IDEMPOTENCY_KEY_REQUIRED", "writes need an Idempotency-Key");
-    const who = p.role === "PATIENT" ? {} : { patientRef: i.patientRef, kiorexUserRef: i.kiorexUserRef }; // the service plane names the linked patient in each call
-    const k = (p.role === "PATIENT" ? `pat:${p.userId}:${key}` : `svc:${String(i.kiorexUserRef)}:${String(i.patientRef)}:${key}`).slice(0, 200);
+    const who = p.role === "PATIENT" ? {} : { patientRef: i.patientRef, kiorlyUserRef: i.kiorlyUserRef }; // the service plane names the linked patient in each call
+    const k = (p.role === "PATIENT" ? `pat:${p.userId}:${key}` : `svc:${String(i.kiorlyUserRef)}:${String(i.patientRef)}:${key}`).slice(0, 200);
     const prior = await patientReplay(p, { ...who, key: `${k}:rec` }); if (prior) return prior;
     if (!METHODS.includes(String(i.method))) throw new DomainError("METHOD_NOT_ALLOWED", `method is one of ${METHODS.join(", ")}`);
     const channel = i.channel === undefined ? "web" : String(i.channel); if (!["web", "ios", "android"].includes(channel)) throw new DomainError("BAD_REQUEST", "channel is web, ios or android");
@@ -176,7 +176,7 @@ export function onlinePaymentsApi(d: Deps & { payClient?: PayClientPort | null; 
     if (typeof it?.id !== "string" || !it.id) throw new DomainError("PAY_UNAVAILABLE", "Kiorly Pay answered without a payment id; nothing was recorded");
     const action = it.nextAction && validateCheckoutAction(it.nextAction).length === 0 && (it.nextAction.type !== "redirect" || payRedirectAllowed((it.nextAction as { url: string }).url)) ? it.nextAction : null; // an action the app cannot render is not passed on: the app polls the status instead
     const url = action?.type === "redirect" && payRedirectAllowed((action as { url: string }).url) ? (action as { url: string }).url : null; // threat 5: never a redirect to an untrusted host
-    return patientRecord(p, { invoiceId: pl.invoiceId, intentId: it.id, purpose: pl.purpose, model: pl.model, merchantId: pl.merchantId, amount: pl.amount, currency: pl.currency, status: String(it.status ?? "REQUIRES_ACTION"), checkoutUrl: url, nextAction: action, ...(p.role === "PATIENT" ? {} : { kiorexUserRef: i.kiorexUserRef }) }, `${k}:rec`);
+    return patientRecord(p, { invoiceId: pl.invoiceId, intentId: it.id, purpose: pl.purpose, model: pl.model, merchantId: pl.merchantId, amount: pl.amount, currency: pl.currency, status: String(it.status ?? "REQUIRES_ACTION"), checkoutUrl: url, nextAction: action, ...(p.role === "PATIENT" ? {} : { kiorlyUserRef: i.kiorlyUserRef }) }, `${k}:rec`);
   }
   const patientPayments = op({ name: "kiorly-pay-patient-payments", perm: PAT }, async (x, i: Rec) => ({ payments: await withRefunds(x, await myPayments(x, await me(x, i))) }));
   const patientPayment = op({ name: "kiorly-pay-patient-payment", perm: PAT }, async (x, i: Rec) => {
