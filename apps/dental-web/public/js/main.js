@@ -28,6 +28,9 @@ function renderNav() {
   const nav = clear($("#nav")); let cur = location.hash.split("?")[0].split("/")[1] || "today";
   if (CONNECT_ALIAS[cur]) cur = "settings";
   for (const [id, ic, perm, flag] of NAV) if (app.can(perm) && (!flag || app.flag(flag))) nav.append(h("a", { href: `#/${id}`, "aria-current": cur === id ? "page" : null, onClick: () => closeNav() }, icon(ic), h("span", {}, t(`nav.${id}`))));
+  // the provider website workspace lives in Kiorly; the address comes from the deployment (empty: no entry) and the server checks every action there
+  const site = document.querySelector('meta[name="kiorly-my-website"]')?.content;
+  if (site?.startsWith("https://") && app.can("dental.admin")) nav.append(h("a", { href: site, id: "myWebsiteLink" }, icon("globe"), h("span", {}, t("nav.myWebsite"))));
   const act = app.me.activation?.state ?? (!app.me.entitlements.includes("dental.access") ? "NOT_ENTITLED" : app.flag("dental.enabled") ? "ACTIVE" : "PENDING_CLINICAL_SAFETY_REVIEW");
   if (act === "PENDING_CLINICAL_SAFETY_REVIEW") nav.prepend(h("div", { class: "banner", role: "status" }, t("pendingReview")));
   else if (act !== "ACTIVE") nav.prepend(h("div", { class: "banner warn", role: "status" }, t("notEnabled")));

@@ -16,6 +16,11 @@ RUN node -e 'const fs=require("fs"),d="node_modules/@kiorly/contracts/dist/",see
 FROM nginxinc/nginx-unprivileged:1.27.5-alpine
 COPY ops/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY apps/dental-web/public /usr/share/nginx/html/app
+# "My Website" menu entry (provider website workspace): the address is a deployment value written into the page; empty keeps the entry hidden.
+ARG MY_WEBSITE_URL=""
+USER 0
+RUN sed -i "s#name=\"kiorly-my-website\" content=\"\"#name=\"kiorly-my-website\" content=\"${MY_WEBSITE_URL}\"#" /usr/share/nginx/html/app/index.html
+USER 101
 COPY --from=shared /repo/node_modules/@kiorly/vertical-framework/web /usr/share/nginx/html/app
 COPY --from=shared /i18n /usr/share/nginx/html/app/kiorly-i18n
 ENV API_UPSTREAM=dental-api:4700
