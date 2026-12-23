@@ -4,7 +4,7 @@ name: security-scan
 
 on:
   schedule:
-    - cron: '23 3 * * 1' # Mondays 03:23 UTC
+    - cron: '3 4 * * 1' # Mondays 04:03 UTC (staggered 10 min per repo)
   workflow_dispatch:
 
 permissions:
