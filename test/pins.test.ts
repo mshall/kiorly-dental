@@ -35,3 +35,8 @@ test("apps/dental-api pins @kiorly/pay-contract ^2.0.0 (kiorly-pay-compat)", () 
   const tool = join(dirname(createRequire(join(ROOT, "apps/dental-api/package.json")).resolve("@kiorly/pay-contract/package.json")), "scripts", "compat-check.mjs");
   assert.match(execFileSync(process.execPath, [tool, "--package", join(ROOT, "apps/dental-api/package.json"), "--require", "^2.0.0"], { encoding: "utf8" }), /^OK .*@kiorly\/pay-contract 2\.\d+\.\d+/m);
 });
+
+test("vendor/ holds only the pinned vertical-framework tarball (no stale versions)", () => {
+  const pinned = `kiorly-vertical-framework-${ver(api["@kiorly/vertical-framework"] ?? "", "kiorly-vertical-framework")}.tgz`;
+  assert.deepEqual(readdirSync(join(ROOT, "vendor")).filter((f) => /^kiorly-vertical-framework-.*\.tgz$/.test(f)), [pinned]);
+});
