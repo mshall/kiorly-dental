@@ -373,3 +373,31 @@ test("very wide screens and reduced motion: no stretched or overflowing layout a
   for (const path of ["/command", "/reports", "/sterilization", "/settings"]) await go(o.page, path);
   assert.deepEqual(o.problems, []); await o.ctx.close();
 });
+
+test("clinical orientation in Arabic (W234-F08): the odontogram, the periodontal chart and the 3D teeth keep the patient's right on the viewer's left; nothing tagged is mirrored", async (ctx) => {
+  if (!ready) return ctx.skip("browser tooling not available");
+  const dr = who.dentist(s.orgId);
+  ok(await w.call(dr, "POST", "/v1/perio", { perioId: "perio-orient", patientRef: "p-ui" }));
+  const geometry = async (lang: "en" | "ar") => {
+    const { page, problems, ctx: bc } = await open({ lang, scheme: "light", w: 1280, h: 900 });
+    await go(page, "/patients/p-ui/chart", ".odo-svg");
+    const x = (fdi: number) => page.locator(`g.tooth[data-fdi="${fdi}"]`).evaluate((n: Element) => Math.round(n.getBoundingClientRect().left));
+    const dir = await page.locator(".odo-svg").getAttribute("data-clinical-orientation");
+    const odo = { dir, "18": await x(18), "11": await x(11), "21": await x(21), "28": await x(28), "48": await x(48), "38": await x(38), html: await page.getAttribute("html", "dir"), svgDir: await page.locator(".odo-svg").evaluate((n: Element) => getComputedStyle(n).direction) };
+    const tagged = await page.evaluate(() => [...document.querySelectorAll("[data-clinical-orientation]")].map((n) => { let m = false; for (let e: Element | null = n; e; e = e.parentElement) { const t = getComputedStyle(e).transform; if (t !== "none") { const q = new DOMMatrixReadOnly(t); if (q.a * q.d - q.b * q.c < 0) m = true; } } return { id: n.getAttribute("data-clinical-orientation"), dir: getComputedStyle(n).direction, mirrored: m }; }));
+    await go(page, "/patients/p-ui/perio", ".perio");
+    const perio = await page.evaluate(() => { const th = [...document.querySelectorAll(".perio thead th")].map((n) => Math.round(n.getBoundingClientRect().left)); return { cols: th, ordered: th.every((v, i) => i === 0 || v > th[i - 1]!), dir: getComputedStyle(document.querySelector(".perio")!).direction, mirrored: (() => { const t = getComputedStyle(document.querySelector(".perio")!).transform; return t !== "none"; })() }; });
+    assert.deepEqual(problems, []); await bc.close();
+    return { odo, tagged, perio };
+  };
+  const en = await geometry("en"), ar = await geometry("ar");
+  for (const g of [en, ar]) {
+    assert.equal(g.odo.dir, "odontogram"); assert.equal(g.odo.svgDir, "ltr");
+    assert.ok(g.odo["18"] < g.odo["11"] && g.odo["11"] < g.odo["21"] && g.odo["21"] < g.odo["28"], "upper arch reads 18..11 | 21..28 from the viewer's left to right");
+    assert.ok(g.odo["48"] < g.odo["38"], "lower arch: 48 on the viewer's left, 38 on the right");
+    assert.deepEqual(g.tagged.filter((t: any) => t.mirrored || t.dir !== "ltr"), [], "tagged clinical content is LTR and not reflected");
+    assert.equal(g.perio.dir, "ltr"); assert.equal(g.perio.ordered, true, "perio site columns keep their order"); assert.equal(g.perio.mirrored, false);
+  }
+  assert.equal(ar.odo.html, "rtl", "the page itself is right-to-left in Arabic");
+  assert.equal(en.odo["18"] < en.odo["11"], ar.odo["18"] < ar.odo["11"], "same left-to-right tooth order in both languages");
+});
