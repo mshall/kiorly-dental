@@ -1,0 +1,7 @@
+{
+  "entry": "index.html",
+  "measuredOn": "2026-12-24 (W284, origin/main c25c0f6c, before any size work)",
+  "note": "gzip level 6, initial load only (static imports followed, dynamic import() excluded). Lower the ceiling after a real reduction; never raise it without a reviewed reason.",
+  "baseline": { "scriptsGzip": 56324, "cssGzip": 11712, "scriptFiles": 8 },
+  "ceiling": { "scriptsGzip": 59000, "cssGzip": 12300, "scriptFiles": 9 }
+}
