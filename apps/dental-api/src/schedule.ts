@@ -8,6 +8,7 @@ import type { Ctx, Deps, Op, Rec } from "./core.ts";
 import { commsModeOf, dentalComms } from "./comms.ts";
 import { vr } from "./vrecords.ts";
 import { dayBounds, localDate, localTime } from "./clinic-time.ts";
+import { siteBusy } from "./provider-site-busy.ts";
 
 const SCHED = ["dental.front_desk", "dental.plan", "dental.assist", "dental.admin"];
 const apView = (r: Rec) => ({ id: r.id, rev: r.rv, appointment: r.appointment as Appointment });
@@ -21,7 +22,8 @@ export function scheduleApi(d: Deps, op: Op) {
   const lockDentist = (x: Ctx, dentistId: string) => x.c.query("select pg_advisory_xact_lock(hashtext($1))", [`dentist:${x.orgId}:${dentistId}`]);
   const liveOfDentist = async (x: Ctx, dentistId: string, start: string, end: string) =>
     (await x.c.query("select id, appointment->>'dentistId' as dentist_id, starts_at, ends_at from appointments where org_id=$1 and dentist_id=$2 and state in ('BOOKED','CONFIRMED','CHECKED_IN','IN_CHAIR') and starts_at < $4 and ends_at > $3", [x.orgId, dentistId, start, end])).rows
-      .map((r) => ({ id: r.id as string, dentistId: r.dentist_id as string, start: (r.starts_at as Date).toISOString(), end: (r.ends_at as Date).toISOString() }));
+      .map((r) => ({ id: r.id as string, dentistId: r.dentist_id as string, start: (r.starts_at as Date).toISOString(), end: (r.ends_at as Date).toISOString() }))
+      .concat((await siteBusy(x.c, x.orgId, x.now, start, end)).filter((r) => r.state === "CONFIRMED" && r.dentistId === dentistId).map((r) => ({ id: r.id, dentistId, start: r.start, end: r.end })));
 
   /** Chair row, turnover tail, conflict check and the exclusion-constrained booking row. Used by booking and by rescheduling. */
   async function holdChair(x: Ctx, id: string, chairId: string, start: string, end: string) {
@@ -58,16 +60,25 @@ export function scheduleApi(d: Deps, op: Op) {
     await x.c.query("insert into recalls(org_id,id,patient_ref,kind,due_on,state,recall) values($1,$2,$3,$4,$5,$6,$7) on conflict do nothing", [x.orgId, id, r.patientRef, r.kind, r.dueOn, r.state.state, JSON.stringify(r)]);
   }
 
+  /** The front desk registers a website visitor and books the slot they reserved: same dentist, chair and time, so the reservation is consumed, never duplicated. */
+  async function takeSiteReservation(x: Ctx, rid: string, a: Appointment) {
+    const r = (await x.c.query("select * from provider_site_reservations where org_id=$1 and id=$2 and state='CONFIRMED' for update", [x.orgId, rid])).rows[0];
+    if (!r) throw notFound("website reservation");
+    if (r.dentist_id !== a.dentistId || r.chair_id !== a.chairId || (r.starts_at as Date).getTime() !== Date.parse(a.start) || (r.ends_at as Date).getTime() !== Date.parse(a.end)) throw bad("the booking does not match the website reservation (dentist, chair and time)");
+    await x.c.query("update provider_site_reservations set state='ATTACHED', appointment_id=$3, updated_at=now() where org_id=$1 and id=$2", [x.orgId, rid, a.id]);
+    await x.c.query("update chair_bookings set active=false where org_id=$1 and id=$2", [x.orgId, rid]);
+  }
   const book = op({ name: "book-appointment", perm: SCHED, write: true, entity: "appointment" }, async (x, i: Rec) => {
     const id = ident(i.appointmentId, "appointmentId"); const patientRef = ident(i.patientRef, "patientRef"); await patientDob(x.c, x.orgId, patientRef);
     const a = bookAppointment({ id, patientRef, chairId: ident(i.chairId, "chairId"), dentistId: ident(i.dentistId, "dentistId"), start: isoDate(i.start, "start"), end: isoDate(i.end, "end"), reason: str(i.reason, "reason", 300),
       ...(i.planId ? { planId: ident(i.planId, "planId") } : {}), itemIds: arr<string>(i.itemIds ?? [], "itemIds").map((n) => ident(n, "itemIds")), procedureCodes: arr<string>(i.procedureCodes ?? [], "procedureCodes").map((n) => str(n, "procedureCodes", 30)) });
     if (a.planId) { const pl = await row(x.c, "plans", x.orgId, a.planId); if (pl.patient_ref !== patientRef) throw bad("the plan belongs to another patient"); }
+    if (i.siteReservationId) await takeSiteReservation(x, ident(i.siteReservationId, "siteReservationId"), a);
     await lockDentist(x, a.dentistId); // two requests for the same dentist in different chairs must not both pass the check below
     const dc = dentistConflicts(await liveOfDentist(x, a.dentistId, a.start, a.end), a);
     if (dc.length) throw new DomainError("SLOT_UNAVAILABLE", `the dentist already has ${dc.join(", ")} at that time`);
     await holdChair(x, id, a.chairId, a.start, a.end);
-    await d.calendarReserve?.({ orgId: x.orgId, id, dentistId: a.dentistId, start: a.start, end: a.end });
+    if (!i.siteReservationId) await d.calendarReserve?.({ orgId: x.orgId, id, dentistId: a.dentistId, start: a.start, end: a.end }); // a website reservation is already held there
     await x.c.query("insert into appointments(org_id,id,patient_ref,chair_id,dentist_id,starts_at,ends_at,state,appointment) values($1,$2,$3,$4,$5,$6,$7,$8,$9)", [x.orgId, id, patientRef, a.chairId, a.dentistId, a.start, a.end, a.state.state, JSON.stringify(a)]);
     await queueReminders(x, a);
     await emit(x.c, x.orgId, "DentalAppointmentStateChanged", { appointmentId: id, chairId: a.chairId, state: a.state.state, start: a.start, at: x.now }, `DentalAppointmentStateChanged:${id}:BOOKED`, x.now);

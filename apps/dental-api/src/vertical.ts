@@ -24,7 +24,7 @@ import type { practiceWcApi } from "./wc-practice.ts";
  * Plans sit behind `dental.patient_app` (launch-locked OFF): the founder's patient-app gate stays in force until it is opened per organisation.
  */
 export interface VerticalClient { clientKey: string; secret: string }
-const NAMES: Record<string, [string, string]> = {
+export const SERVICE_NAMES: Record<string, [string, string]> = {
   dental_consultation: ["Dental consultation", "استشارة أسنان"], dental_cleaning: ["Cleaning and polishing", "تنظيف وتلميع"], dental_emergency: ["Dental emergency visit", "زيارة طوارئ أسنان"],
   orthodontic_consultation: ["Orthodontic consultation", "استشارة تقويم"], implant_consultation: ["Implant consultation", "استشارة زراعة"], pediatric_dental_visit: ["Children's dental visit", "زيارة أسنان للأطفال"],
 };
@@ -105,7 +105,7 @@ export function verticalApi(d: Deps, op: Op, px: ReturnType<typeof practiceWcApi
     async services(orgRef) {
       return d.db.tenant(orgRef, async (c) => {
         const dep = ((await c.query("select value from config where org_id=$1 and key='booking_deposit' order by version desc limit 1", [orgRef])).rows[0]?.value ?? { kind: "NONE" }) as DepositPolicy;
-        return Object.entries(BOOKABLE).map(([ref, min]): Service => ({ serviceRef: ref, name: NAMES[ref]![0], nameAr: NAMES[ref]![1], durationMinutes: min, atHome: false, priceMinor: null, currency: "EGP", depositMinor: dep.kind === "FIXED" ? depositFor(0, dep) || null : null, selfBookable: true }));
+        return Object.entries(BOOKABLE).map(([ref, min]): Service => ({ serviceRef: ref, name: SERVICE_NAMES[ref]![0], nameAr: SERVICE_NAMES[ref]![1], durationMinutes: min, atHome: false, priceMinor: null, currency: "EGP", depositMinor: dep.kind === "FIXED" ? depositFor(0, dep) || null : null, selfBookable: true }));
       });
     },
     async slots(orgRef, q, caller) {
