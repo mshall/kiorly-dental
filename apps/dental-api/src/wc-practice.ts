@@ -11,12 +11,13 @@ import { vr, view } from "./vrecords.ts";
 import { dentalComms } from "./comms.ts";
 import { emitVertical } from "./vevents.ts";
 import { periodBounds, addDays, bound, localDate } from "./clinic-time.ts";
+import { siteBusy } from "./provider-site-busy.ts";
 
 /** Wave 2 practice rows built on KVF 1.4.0 and @kiorly/engines 0.12.0 (no shared logic is re-implemented here; this file gates, persists and maps). */
 const FD = ["dental.front_desk", "dental.admin"]; const BILL = ["dental.billing.manage", "dental.admin"];
 /** Bookable services (marketplace service types of the manifest) with their default length. */
 export const BOOKABLE: Record<string, number> = { dental_consultation: 30, dental_cleaning: 45, dental_emergency: 30, orthodontic_consultation: 30, implant_consultation: 30, pediatric_dental_visit: 30 };
-const EG_WEEK = [6, 0, 1, 2, 3, 4]; // Saturday to Thursday open; Friday closed by default
+export const OPEN_WEEKDAYS = [6, 0, 1, 2, 3, 4]; // Saturday to Thursday open; Friday closed by default
 const hhmm = (h: number) => `${String(h % 24).padStart(2, "0")}:00`;
 /** Form wording (KVF 1.10, contracts 1.69.0 form-template body: both languages, 1 to 20,000 characters each). */
 const loc4000 = (v: unknown, f: string) => { const o = obj(v, f); return { en: str(o.en, `${f}.en`, 20000), ar: str(o.ar, `${f}.ar`, 20000) }; };
@@ -24,6 +25,8 @@ const loc = (v: unknown, f: string) => { const o = obj(v, f); return { en: str(o
 const busyOf = async (x: Ctx, chairId: string, from: string, to: string): Promise<Interval[]> => [
   ...(await x.c.query("select starts_at, ends_at, turnover_minutes from chair_bookings where org_id=$1 and chair_id=$2 and active and starts_at < $4 and ends_at > $3", [x.orgId, chairId, from, to])).rows.map((r) => ({ startsAt: (r.starts_at as Date).toISOString(), endsAt: new Date((r.ends_at as Date).getTime() + r.turnover_minutes * 60_000).toISOString() })),
   ...(await vr.list(x.c, x.orgId, "downtime", { state: "OPEN" })).filter((d) => d.data.resourceRef === chairId).map((d) => ({ startsAt: d.data.startsAt, endsAt: d.data.endsAt ?? "2999-01-01T00:00:00.000Z" })),
+  // live website holds (a confirmed one already has its chair booking)
+  ...(await siteBusy(x.c, x.orgId, x.now, from, to)).filter((r) => r.chairId === chairId && r.state === "HELD").map((r) => ({ startsAt: r.start, endsAt: r.end })),
 ];
 const holdsOf = async (x: Ctx) => (await vr.list(x.c, x.orgId, "hold", { state: "HELD" })).map((r) => r.data as BookingHold);
 
@@ -35,7 +38,7 @@ export function practiceWcApi(d: Deps, op: Op) {
   const slots = op({ name: "booking-slots", perm: BOOK }, async (x, i: { serviceRef: string; date: string }) => {
     if (!x.flags.has("dental.online_booking")) throw new DomainError("FEATURE_DISABLED", "dental.online_booking is off");
     const dur = BOOKABLE[i.serviceRef]; if (!dur) throw bad("unknown service"); const cfg = await x.cfg(); if (!/^\d{4}-\d{2}-\d{2}$/.test(i.date ?? "")) throw bad("date is YYYY-MM-DD");
-    const rule = { serviceRef: i.serviceRef, durationMinutes: dur, timeZone: cfg.timezone, bufferMinutes: cfg.chairTurnoverMinutes, stepMinutes: 15, hours: EG_WEEK.map((weekday) => ({ weekday, from: hhmm(cfg.dayStartHour), to: hhmm(cfg.dayEndHour === 24 ? 0 : cfg.dayEndHour) })) };
+    const rule = { serviceRef: i.serviceRef, durationMinutes: dur, timeZone: cfg.timezone, bufferMinutes: cfg.chairTurnoverMinutes, stepMinutes: 15, hours: OPEN_WEEKDAYS.map((weekday) => ({ weekday, from: hhmm(cfg.dayStartHour), to: hhmm(cfg.dayEndHour === 24 ? 0 : cfg.dayEndHour) })) };
     const { start: from, end: to } = periodBounds(i.date, i.date, cfg.timezone); const holds = await holdsOf(x); const out: (Interval & { chairId: string })[] = [];
     for (const c of (await x.c.query("select id from chairs where org_id=$1 and status='ACTIVE' order by label", [x.orgId])).rows) {
       const busy = [...await busyOf(x, c.id, from, to), ...holds.filter((h) => h.resourceRef === c.id && h.holdExpiresAt > x.now)];

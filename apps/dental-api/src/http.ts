@@ -13,6 +13,7 @@ import { csvWriter, ledgerExport, requestStats, xlsxWriter } from "@kiorly/engin
 import { WORKSPACE_HEADER, workspaceGateOn, workspaceStale } from "./workspace-gate.ts";
 import { activeFlagCache } from "./flag-snapshot-cache.ts";
 import { handlePartnerMarketplaceRead } from "./partner-marketplace-reads.ts";
+import { SITE_SERVICE_PATH } from "./provider-site.ts";
 import { pickLocale, publicBaseFor, renderNotFound, renderPortal } from "./passport-portal.core.ts";
 
 const STATUS: Record<string, number> = { CREDENTIAL_LAPSED: 403, FOUR_EYES_REQUIRED: 403, NOT_QUALIFIED: 403, APPROVAL_REQUIRED: 409, APPROVAL_MISMATCH: 409, APPROVAL_USED: 409, WRITE_OFF_TOO_LARGE: 409, GATE_RECORDER_REQUIRED: 403, GATE_EVIDENCE_REQUIRED: 400, IDENTITY_NOT_CONFIGURED: 503, SAFETY_BLOCK: 409, CLINICAL_APPROVER_REQUIRED: 403, PAYOUT_GROSS_MISMATCH: 409, PAYMENT_NOT_CAPTURED: 409, ALREADY_PAID_OUT: 409, AMOUNT_MISMATCH: 409, ALREADY_MATCHED: 409, MAKER_CANNOT_CHECK: 403, CHECKER_LACKS_ROLE: 403, NOT_PENDING: 409, ALREADY_APPROVED: 409, ALREADY_ON_ORDER: 409, NOTHING_TO_ORDER: 409, NOT_APPROVED: 409, REVIEW_NOT_FOUND: 404, KIORLY_UNAVAILABLE: 502, NOT_CONFIGURED: 503, LINK_INVALID: 404, PDF_FONT_REQUIRED: 409, OBJECT_INTEGRITY: 409, CREDENTIAL_NOT_VERIFIABLE: 409, PAY_NOT_CONFIGURED: 503, METHOD_NOT_ALLOWED: 400, PAY_UNAVAILABLE: 503, ONLINE_PAY_NOT_CONFIGURED: 409, NOTHING_DUE: 409, USE_KIORLY_PAY: 409, PAY_MERCHANT_SCOPE: 403, PAY_NO_ELIGIBLE_PROVIDER: 422, PAY_REFUND_EXCEEDS_CAPTURE: 409, NOT_READY: 503, AUDIT_CHAIN_BROKEN: 409, STATION_BUSY: 409, PROVIDER_ERROR: 502, PROVIDER_NOT_CONFIGURED: 503, SECRETS_NOT_CONFIGURED: 503, UPLOAD_QUARANTINED: 422, UPLOAD_NOT_VERIFIED_CLEAN: 422, CONFLICT_RETRY: 409,
@@ -129,6 +130,13 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   add("POST", "/v1/service/pay/refunds", ({ p, body }) => app.kpPatientRefunds(p, svcWho(body)), { read: true });
   w("/v1/platform/orgs/:id/kiorly-pay", ({ p, params, body, key }) => app.kpSetMerchants(p, { ...body, orgId: params[0] }, key), "PUT");
   // FINAL-GAP-12 E33 Business SaaS subscription (commerce-kernel): practice plan, auto-renew, payment-method token, activation; Kiorly sets plan prices
+  // V6-B06: the practice's side of its own website (profile, each practitioner's own listing consent, website reservations and urgent requests)
+  r("/v1/provider-site/profile", ({ p }) => app.siteProfileGet(p, {}));
+  w("/v1/provider-site/profile", ({ p, body, key }) => app.siteProfileSave(p, body, key), "PUT");
+  w("/v1/provider-site/my-listing", ({ p, body, key }) => app.siteMyListing(p, body, key), "PUT");
+  w("/v1/provider-site/listings/:staffRef/withdraw", ({ p, params, key }) => app.siteListingWithdraw(p, { staffRef: params[0] }, key));
+  r("/v1/provider-site/reservations", ({ p }) => app.siteReservations(p, {}));
+  w("/v1/provider-site/reservations/:id/close", ({ p, params, key }) => app.siteReservationClose(p, { reservationId: params[0] }, key));
   r("/v1/subscription", ({ p }) => app.subscriptionView(p));
   r("/v1/subscription/impact", ({ p, query }) => app.subscriptionImpact(p, query.get("to") ?? undefined));
   w("/v1/subscription/auto-renew", ({ p, body }) => app.subscriptionAutoRenew(p, body ?? {}));
@@ -542,6 +550,12 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
           const partner = await handlePartnerMarketplaceRead(opts.db, { method: req.method ?? "GET", path: url.pathname, headers: req.headers, query: url.searchParams, rawBody });
           if (partner) return send(res, partner.status, partner.body);
         }
+      }
+      if (url.pathname.startsWith(SITE_SERVICE_PATH)) { // V6-B06: provider websites, signed over the raw bytes with their own credential
+        const chunks: Buffer[] = []; let size = 0;
+        for await (const ch of req) { size += (ch as Buffer).length; if (size > 64 * 1024) return send(res, 413, { code: "TOO_LARGE", message: "body too large" }); chunks.push(ch as Buffer); }
+        pattern = `${SITE_SERVICE_PATH}:action`;
+        return send(res, 200, await app.siteServiceRequest({ method: req.method ?? "GET", path: url.pathname, headers: req.headers, rawBody: Buffer.concat(chunks).toString() }));
       }
       if (url.pathname.startsWith("/vertical/v1/")) { // contracts 1.57.0 (KVF router, vertical.ts): signed over the raw bytes, answered in the contract's own error shape
         const chunks: Buffer[] = []; let size = 0;
