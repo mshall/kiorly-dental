@@ -1429,7 +1429,6 @@ export const ROWS_FR = [
 ["help.needsFeature", "Nécessite l'activation d'une fonctionnalité"],
 ["help.open", "Ouvrir cet écran"],
 ["help.results", "{n} guides"],
-["help.appliesWhen", "S'applique quand"],
 ["help.empty", "Aucun guide ne correspond à votre recherche."],
 ["help.none", "Aucun guide n'est encore disponible pour votre rôle."],
 ];

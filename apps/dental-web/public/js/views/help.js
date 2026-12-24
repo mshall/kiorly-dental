@@ -26,7 +26,7 @@ export function guideViewer({ model: M, guides, locale, personas }) {
     if (M.isGuideUnreviewed(block)) badges.append(h("span", { class: "kui-guides__badge", "data-kind": "draft" }, t("help.draft")));
     if (usedLocale !== locale) badges.append(h("span", { class: "kui-guides__badge", "data-kind": "fallback" }, t("help.fallback")));
     if ((g.gates ?? []).length > 0) badges.append(h("span", { class: "kui-guides__badge", "data-kind": "gated" }, t("help.needsFeature")));
-    const steps = h("ol", { class: "kui-guides__steps" }, block.steps.map((s) => h("li", {}, M.inlineSegments(s.text).map((x) => (x.bold ? h("strong", {}, x.text) : h("span", {}, x.text))), s.when ? h("small", { class: "kui-guides__when", dir: "auto" }, ` (${t("help.appliesWhen")}: ${s.when})`) : null)));
+    const steps = h("ol", { class: "kui-guides__steps" }, block.steps.map((s) => h("li", {}, M.inlineSegments(s.text).map((x) => (x.bold ? h("strong", {}, x.text) : h("span", {}, x.text)))))); // step conditions (perm:/state: tokens) stay hidden until readable labels exist (describeGuideCondition); raw tokens are never shown
     return h("details", { class: "kui-guides__item", "data-guide": g.guideId }, h("summary", { class: "kui-guides__summary" }, block.title),
       h("div", { class: "kui-guides__body", dir: M.isRtlGuideLocale(usedLocale) ? "rtl" : "ltr", lang: usedLocale }, badges, steps, href ? h("div", { class: "kui-guides__link" }, h("a", { href: `#${href}` }, t("help.open"))) : null));
   };
