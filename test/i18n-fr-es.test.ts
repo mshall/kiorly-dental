@@ -22,11 +22,11 @@ const ES = (await import(pathToFileURL(join(JS, "dict-es.js")).href)) as { ROWS_
 const en = Object.fromEntries(ROWS.map((r) => [r[0], r[1]])), ar = Object.fromEntries(ROWS.map((r) => [r[0], r[2]]));
 const fr = Object.fromEntries(FR.ROWS_FR), es = Object.fromEntries(ES.ROWS_ES);
 
-test("the Arabic and English ROWS are unchanged by this work (hash pinned from origin/main of 16 Dec 2026, re-pinned 20 Dec 2026 for the legacy-brand rename, text only; re-pinned 23 Dec 2026 for the one added key nav.myWebsite)", () => {
-  assert.equal(ROWS.length, 1419);
+test("the Arabic and English ROWS are unchanged by this work (hash pinned from origin/main of 16 Dec 2026, re-pinned 20 Dec 2026 for the legacy-brand rename, text only; re-pinned 23 Dec 2026 for the one added key nav.myWebsite; re-pinned 24 Dec 2026 for the eleven added Help keys nav.help and help.*)", () => {
+  assert.equal(ROWS.length, 1430);
   assert.ok(ROWS.every((r) => Array.isArray(r) && r.length === 3), "the [key, en, ar] tuple is not reshaped");
   const canonical = JSON.stringify([...ROWS].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
-  assert.equal(sha(canonical), "b93c324bfe67baeaa07a40afa96c7384c6e1514b16e3e6f0c9c2f212aa5e1e35");
+  assert.equal(sha(canonical), "c9806c1d9d771c7de12324bd297783237c10032dfae0aa07f66d179cbb40f7c8");
 });
 
 test("coverage matrix: French and Spanish cover every key, no blank, no placeholder or plural gap, MACHINE_DRAFT", () => {
@@ -38,7 +38,7 @@ test("coverage matrix: French and Spanish cover every key, no blank, no placehol
     assert.equal(r.placeholderMismatch, 0, `${r.locale} placeholders`); assert.equal(r.pluralIncomplete, 0, `${r.locale} plurals`); assert.equal(r.review, "MACHINE_DRAFT");
   }
   assert.equal(FR.REVIEW_STATUS, "MACHINE_DRAFT"); assert.equal(ES.REVIEW_STATUS, "MACHINE_DRAFT");
-  assert.equal(FR.ROWS_FR.length, 1419); assert.equal(ES.ROWS_ES.length, 1419);
+  assert.equal(FR.ROWS_FR.length, 1430); assert.equal(ES.ROWS_ES.length, 1430);
   const keys = ROWS.map((r) => r[0]).sort(); assert.deepEqual(FR.ROWS_FR.map((r) => r[0]).sort(), keys); assert.deepEqual(ES.ROWS_ES.map((r) => r[0]).sort(), keys);
 });
 
