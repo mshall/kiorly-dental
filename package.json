@@ -6,10 +6,11 @@
   "description": "Kiorly Dental: the Kiorly Dental Engine (KDE) domain core, the Dental API and the Dental staff web. Split out of kiorly-radiology (ADR on the dental repository split, supersedes the ADR-095 placement). Shared pieces come from versioned packages: @kiorly/engines, @kiorly/contracts, @kiorly/pay-contract, @kiorly/erx-core and @kiorly/vertical-framework (packed from kiorly-radiology).",
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "tools/*"
   ],
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "test": "npm run test -w @kiorly/dental-domain && npm run test:arch && npm run test -w @kiorly/dental-api",

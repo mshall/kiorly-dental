@@ -3,17 +3,18 @@
 # The shared Kiorly design system (kiorly-ui.css, theme.js, passport-pkce.js, fonts/) comes from the pinned @kiorly/vertical-framework package, not a copy.
 # Non-root nginx (uid 101) on port 8080. Serves apps/dental-web/public at /app/ with the CSP the API's own static handler sends, and proxies every other path
 # to $API_UPSTREAM (default dental-api:4700) so the UI and API share one origin. Probe: GET /web-healthz (the API's /healthz and /readyz pass through).
-FROM node:24-bookworm-slim AS shared
+FROM node:26-bookworm-slim AS shared
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY packages/dental-domain/package.json packages/dental-domain/
 COPY apps/dental-api/package.json apps/dental-api/
+COPY tools/ts-api/package.json tools/ts-api/
 COPY vendor ./vendor
 RUN npm ci --omit=dev --ignore-scripts
 # The four-language contract (@kiorly/contracts/i18n, French and Spanish rollout): only i18n.js and the chunks it imports, served at /app/kiorly-i18n/ like the API does.
 RUN node -e 'const fs=require("fs"),d="node_modules/@kiorly/contracts/dist/",seen=new Set(["i18n.js"]),q=["i18n.js"];while(q.length){const f=q.pop();for(const m of fs.readFileSync(d+f,"utf8").matchAll(/chunk-[A-Z0-9]+\.js/g))if(!seen.has(m[0])){seen.add(m[0]);q.push(m[0])}}fs.mkdirSync("/i18n");for(const f of seen)fs.copyFileSync(d+f,"/i18n/"+f)'
 
-FROM nginxinc/nginx-unprivileged:1.27.5-alpine
+FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY ops/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY apps/dental-web/public /usr/share/nginx/html/app
 # "My Website" menu entry (provider website workspace): the address is a deployment value written into the page; empty keeps the entry hidden.
