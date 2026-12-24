@@ -14,7 +14,7 @@ const ver = (spec: string, name: string) => new RegExp(`${name}-(\\d+\\.\\d+\\.\
 const installed = (pkg: string) => JSON.parse(readFileSync(join(ROOT, "node_modules", pkg, "package.json"), "utf8")).version as string;
 
 test("each shared package is a vendored tarball and the installed version is the pinned one", () => {
-  for (const [pkg, file] of [["@kiorly/contracts", "kiorly-contracts"], ["@kiorly/engines", "kiorly-engines"], ["@kiorly/pay-contract", "kiorly-pay-contract"], ["@kiorly/erx-core", "kiorly-erx-core"], ["@kiorly/vertical-framework", "kiorly-vertical-framework"], ["@kiorly/commerce-kernel", "kiorly-commerce-kernel"]] as const) {
+  for (const [pkg, file] of [["@kiorly/contracts", "kiorly-contracts"], ["@kiorly/engines", "kiorly-engines"], ["@kiorly/pay-contract", "kiorly-pay-contract"], ["@kiorly/erx-core", "kiorly-erx-core"], ["@kiorly/flag-snapshot", "kiorly-flag-snapshot"], ["@kiorly/vertical-framework", "kiorly-vertical-framework"], ["@kiorly/commerce-kernel", "kiorly-commerce-kernel"]] as const) {
     const v = ver(api[pkg] ?? "", file); assert.ok(v, `${pkg} is pinned to a vendored tarball`);
     assert.ok(readdirSync(join(ROOT, "vendor")).includes(`${file}-${v}.tgz`), `${file}-${v}.tgz is in vendor/`);
     assert.equal(installed(pkg), v, `${pkg}: installed ${installed(pkg)} is not the pinned ${v}`);

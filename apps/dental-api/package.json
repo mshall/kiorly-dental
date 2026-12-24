@@ -15,6 +15,7 @@
     "@kiorly/dental-domain": "*",
     "@kiorly/engines": "file:../../vendor/kiorly-engines-1.0.0.tgz",
     "@kiorly/erx-core": "file:../../vendor/kiorly-erx-core-0.6.0.tgz",
+    "@kiorly/flag-snapshot": "file:../../vendor/kiorly-flag-snapshot-0.3.0.tgz",
     "@kiorly/patient-identity": "file:../../vendor/kiorly-patient-identity-0.5.0.tgz",
     "@kiorly/pay-contract": "file:../../vendor/kiorly-pay-contract-2.0.0.tgz",
     "@kiorly/vertical-framework": "file:../../vendor/kiorly-vertical-framework-2.0.0.tgz",

@@ -36,8 +36,8 @@ test("standalone (no control plane configured): no cache installed, flag evaluat
   assert.throws(() => flagCacheConfig({ KIORLY_CONTROL_PLANE_URL: "http://cp.test" }, "kiorly-dental"), /PRODUCT_KEY/);
 });
 
-test("cold start with no snapshot and no cache: launch-locked flags stay OFF, ordinary flags follow their rows (never fail open)", () => {
-  const c = make(); c.load(); installFlagCache(c);
+test("cold start with no snapshot and no cache: launch-locked flags stay OFF, ordinary flags follow their rows (never fail open)", async () => {
+  const c = make(); await c.load(); installFlagCache(c);
   assert.equal(c.state(), "COLD");
   assert.equal(on(LOCKED), false);
   assert.equal(on(ORDINARY), true, "an ordinary flag keeps its row value while cold");
@@ -54,7 +54,7 @@ test("control-plane-down drill: fetch, persist, restart, serve from the cache, e
 
   // the process restarts while the control plane is down: the disk copy serves
   down = true; clock += 2 * HOUR;
-  const b = make(cfg(), fetchImpl); b.load(); installFlagCache(b);
+  const b = make(cfg(), fetchImpl); await b.load(); installFlagCache(b);
   assert.equal(await b.refresh(), false);
   assert.equal(b.state(), "STALE"); assert.equal(b.meta().version, 7);
   assert.equal(on(LOCKED), true, "served from the cache while the control plane is down"); assert.equal(on(ORDINARY), true);
@@ -64,7 +64,7 @@ test("control-plane-down drill: fetch, persist, restart, serve from the cache, e
   clock += 23 * HOUR;
   assert.equal(b.state(), "EXPIRED"); assert.equal(on(LOCKED), false); assert.equal(on(ORDINARY), true);
   // the bound is configurable: 0 = unbounded
-  const unbounded = make(cfg({ KIORLY_FLAGS_MAX_STALE_MS: "0" }), fetchImpl); unbounded.load(); installFlagCache(unbounded);
+  const unbounded = make(cfg({ KIORLY_FLAGS_MAX_STALE_MS: "0" }), fetchImpl); await unbounded.load(); installFlagCache(unbounded);
   assert.equal(unbounded.state(), "STALE"); assert.equal(on(LOCKED), true);
 
   // recovery
@@ -84,7 +84,7 @@ test("the snapshot only restricts: global OFF and an unsatisfied gate turn flags
 test("a tampered or foreign cache file is ignored (cold) and a bad signature on the wire is rejected", async () => {
   const file = join(dir, "cache.json");
   writeFileSync(file, JSON.stringify({ schema: 1, fetchedAt: new Date(clock).toISOString(), etag: null, snapshot: { ...snap(5), version: 99 } }));
-  const c = make(); c.load(); assert.equal(c.state(), "COLD");
+  const c = make(); await c.load(); assert.equal(c.state(), "COLD");
   const bad = make(cfg(), (async () => json({ ...snap(5), version: 6 })) as unknown as typeof fetch);
   assert.equal(await bad.refresh(), false); assert.match(bad.meta().lastError ?? "", /signature/);
   const other = make(cfg(), (async () => json({ ...snap(5), product: "kiorly-lab" })) as unknown as typeof fetch);
@@ -93,7 +93,7 @@ test("a tampered or foreign cache file is ignored (cold) and a bad signature on 
 
 test("304 keeps the copy and confirms freshness; consecutive failures open the poll breaker", async () => {
   let mode: "200" | "304" | "down" = "200";
-  const f = (async (_u: string, init: { headers: Record<string, string> }) => { if (mode === "down") throw new Error("timeout"); if (mode === "304") { assert.equal(init.headers["if-none-match"], '"v1"'); return new Response(null, { status: 304 }); } return json(snap(1), 200, { etag: '"v1"' }); }) as unknown as typeof fetch;
+  const f = (async (_u: string, init: { headers: Record<string, string> }) => { if (mode === "down") throw new Error("timeout"); if (mode === "304") { assert.equal(Object.entries(init.headers).find(([k]) => k.toLowerCase() === "if-none-match")?.[1], '"v1"'); /* header names are case-insensitive; the shared consumer sends If-None-Match */ return new Response(null, { status: 304 }); } return json(snap(1), 200, { etag: '"v1"' }); }) as unknown as typeof fetch;
   const c = make(cfg(), f); await c.refresh(); mode = "304"; clock += 20 * 60_000; assert.equal(c.state(), "STALE");
   assert.equal(await c.refresh(), true); assert.equal(c.state(), "FRESH");
   mode = "down"; for (let i = 0; i < 3; i++) await c.refresh();

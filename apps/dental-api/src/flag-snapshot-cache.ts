@@ -1,173 +1,97 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
-import { signControlPlaneRequest, verifySnapshot } from "@kiorly/contracts";
+import { FlagSnapshotConsumer, flagSnapshotConfigFromEnv, CACHE_SCHEMA_VERSION } from "@kiorly/flag-snapshot";
+import type { FlagSnapshotConsumerConfig, FlagSnapshotStore, SnapshotCacheState, StoredFlagSnapshot } from "@kiorly/flag-snapshot";
 
 /**
  * Stage 1 of the marketplace/provider separation (design section 8, row "control plane down"): the last-known-good flag cache.
  *
- * The product pulls the signed control-plane snapshot (ETag, poll), verifies its signature, and keeps the last good copy on disk (atomic write, versioned, with the
- * time it was last confirmed). Evaluation reads memory only and never calls the network. The cache can only RESTRICT what the practice's own flag rows allow:
- * a global (or configured-market) OFF in the snapshot turns a flag off, and a launch-locked flag whose gate the snapshot says is not satisfied is off.
- * It never turns anything on.
+ * The signed snapshot consumer itself (signed poll with ETag, verification, last-known-good, bounded staleness, cold start, anti-rollback, sticky OFF, poll breaker)
+ * is the shared `@kiorly/flag-snapshot` module (kiorly-backend-components, slim pack; vendored tarball, never a copy). This file is Dental's glue only:
+ *  - the settings (`flagCacheConfig`): standalone unless KIORLY_CONTROL_PLANE_URL is set; a half-configured control plane throws so the process refuses to start; KIORLY_FLAGS_URL is ignored;
+ *    lenient snapshot shape (key and values); sticky OFF `always` and the satisfied-gate extension off are pinned after the environment is read, so the shared module's
+ *    two extra switches (KIORLY_FLAGS_HOLD_EXPIRED_OFF, KIORLY_FLAGS_GATE_SATISFIED_MAX_STALE_MS) can never lift an expired OFF or hold a satisfied launch-locked flag open past the bound here;
+ *  - the cache file path and format (`KIORLY_FLAGS_CACHE_PATH`, default in the OS temp dir; record `{ schema: 1, fetchedAt, etag, snapshot }`), kept byte compatible so an existing file
+ *    keeps working and a rollback of this change still reads it (`LegacyFormatFileStore`);
+ *  - the process-wide singleton and the one hook the flag evaluation calls (`flagBlockedByControlPlane`).
  *
- * Fail-closed rules for launch-locked flags:
- *  - COLD: managed (control plane configured) but no snapshot and no cache on disk => launch-locked flags are OFF;
- *  - EXPIRED: the cache is older than KIORLY_FLAGS_MAX_STALE_MS (default 24 h, 0 = unbounded) => launch-locked flags are OFF, ordinary flags keep their last values;
- *  - a cache file whose signature does not verify is ignored (COLD).
- * Monotonic and sticky (V20.2 s11, same rules as the provider-services consumer): a validly signed snapshot whose version is LOWER than the applied one is refused
- * (rejectedRollback, last good copy kept; an equal version is idempotent; a lower one is accepted only through the operator override KIORLY_FLAGS_ACCEPT_VERSION_RESET=<product>),
- * and an OFF is never lifted on this process's clock when its `expiresAt` passes: it stays OFF until a newer verified snapshot lifts it (the origin sweeps expired OFFs and bumps the version).
- * Standalone (no control plane configured) keeps today's behaviour exactly: the cache is not installed and nothing changes.
+ * The cache can only RESTRICT what the practice's own flag rows allow: a global (or configured-market) OFF in the snapshot turns a flag off, and a launch-locked flag whose gate the
+ * snapshot says is not satisfied is off. It never turns anything on. Fail-closed rules for launch-locked flags: COLD (managed, no snapshot, no cache) => OFF; EXPIRED (older than
+ * KIORLY_FLAGS_MAX_STALE_MS, default 24 h, 0 = unbounded) => OFF, ordinary flags keep their last values; a cache file whose signature does not verify is ignored (COLD).
+ * Monotonic and sticky (V20.2 s11): a validly signed LOWER version is refused (rejectedRollback; equal is idempotent; accepted only through KIORLY_FLAGS_ACCEPT_VERSION_RESET=<product>);
+ * an OFF is never lifted on this process's clock when its `expiresAt` passes. Standalone keeps today's behaviour exactly: the cache is not installed and nothing changes.
  *
- * Scope note: the snapshot's per-organisation OFF values are keyed by Kiorly organisation ids and are not applied here (a practice is switched off by its own
- * flag row, which only a Kiorly admin can change); global and market OFF values and the gate bit are applied.
- * Logs and metrics carry versions, ages and counts only: no organisation, patient or request data.
+ * Scope note: the snapshot's per-organisation OFF values are keyed by Kiorly organisation ids and are not applied here (a practice is switched off by its own flag row,
+ * which only a Kiorly admin can change); global and market OFF values and the gate bit are applied. Logs and metrics carry versions, ages and counts only.
+ *
+ * Differences from the previous in-repo copy (all stricter or additive; listed in docs/service-separation/LKG_FLAG_CACHE_AND_MARKETPLACE_CALLS.md):
+ * a snapshot-side launch lock is honoured at EXPIRED even when the Dental manifest does not mark the key; KIORLY_FLAGS_LOCAL_OFF (break-glass, narrows only) and KIORLY_FLAGS_TIMEOUT_MS exist;
+ * the cache is loaded asynchronously; log lines carry the shared wording; `meta()` is a superset of the old keys.
  */
-export type CacheState = "UNMANAGED" | "COLD" | "FRESH" | "STALE" | "EXPIRED";
-
-export interface FlagCacheConfig {
-  url: string; productKey: string; secret: string; product: string;
-  pollMs: number; staleMs: number; maxStaleMs: number | null; cachePath: string; market?: string;
-  /** Operator override (KIORLY_FLAGS_ACCEPT_VERSION_RESET=<product>): accept a lower version once, for a deliberate reset of the origin's version counter. */
-  acceptVersionReset?: boolean;
-}
+export type CacheState = SnapshotCacheState;
+export type FlagCacheConfig = FlagSnapshotConsumerConfig & { cachePath: string };
 type Env = Record<string, string | undefined>;
+interface Deps { fetch?: typeof fetch; now?: () => number; log?: (line: string) => void }
 
-export const SNAPSHOT_PATH = "/api/v1/control/v1/flags/snapshot";
-const DEFAULT_POLL_MS = 30_000;
-const DEFAULT_STALE_MS = 10 * 60_000;
-const DEFAULT_MAX_STALE_MS = 24 * 3_600_000;
-const BREAKER_THRESHOLD = 3;
-const BREAKER_PROBE_MS = 5 * 60_000;
-
-interface SnapFlag { key: string; launchLocked: boolean; gateSatisfied: boolean; values: { global?: "OFF"; markets?: Record<string, "OFF"> }; expiresAt?: string }
-interface Snap { product: string; version: number; generatedAt: string; flags: SnapFlag[]; signature: string }
-interface CacheFile { schema: 1; fetchedAt: string; etag: string | null; snapshot: Snap }
-
-const num = (v: string | undefined, d: number, min = 1) => { const n = Number(v); return Number.isFinite(n) && n >= min ? n : d; };
+export { SNAPSHOT_PATH } from "@kiorly/flag-snapshot";
 
 /** null = standalone (no control plane configured). A half-configured control plane throws so the process refuses to start (fail closed). */
 export function flagCacheConfig(env: Env, product: string): FlagCacheConfig | null {
   // only KIORLY_CONTROL_PLANE_URL switches the cache on: KIORLY_FLAGS_URL may already be set for other purposes (it is the origin fallback of the reference feed) and must not change behaviour
-  const url = (env.KIORLY_CONTROL_PLANE_URL ?? "").trim().replace(/\/+$/, "");
-  if (!url) return null;
-  const productKey = (env.KIORLY_FLAGS_PRODUCT_KEY ?? "").trim(); const secret = (env.KIORLY_FLAGS_SECRET ?? "").trim();
-  if (!productKey || !secret) throw new Error("flag cache: KIORLY_CONTROL_PLANE_URL needs KIORLY_FLAGS_PRODUCT_KEY and KIORLY_FLAGS_SECRET");
-  const rawMax = env.KIORLY_FLAGS_MAX_STALE_MS;
-  const maxStaleMs = rawMax === undefined || rawMax === "" ? DEFAULT_MAX_STALE_MS : Number(rawMax) === 0 ? null : num(rawMax, DEFAULT_MAX_STALE_MS);
+  if (!(env.KIORLY_CONTROL_PLANE_URL ?? "").trim()) return null;
+  const shared = flagSnapshotConfigFromEnv(env, { product, urlEnv: ["KIORLY_CONTROL_PLANE_URL"], requireCredentials: true, strictShape: false, expiredOffHold: "always" });
   return {
-    url, productKey, secret, product, pollMs: num(env.KIORLY_FLAGS_POLL_MS, DEFAULT_POLL_MS, 1000), staleMs: num(env.KIORLY_FLAGS_STALE_ALERT_MS, DEFAULT_STALE_MS), maxStaleMs,
+    ...shared,
+    // pinned AFTER the environment is read: Dental never had these two switches (see the file comment)
+    expiredOffHold: "always", gateSatisfiedMaxStaleMs: null,
     cachePath: (env.KIORLY_FLAGS_CACHE_PATH ?? "").trim() || join(tmpdir(), `kiorly-flags-cache-${product}.json`),
-    ...(env.KIORLY_FLAGS_MARKET?.trim() ? { market: env.KIORLY_FLAGS_MARKET.trim().toUpperCase() } : {}),
-    ...((env.KIORLY_FLAGS_ACCEPT_VERSION_RESET ?? "").trim() === product ? { acceptVersionReset: true } : {}),
   };
 }
 
-function shapeError(b: unknown, product: string): string | null {
-  const s = b as Partial<Snap> | null;
-  if (!s || typeof s !== "object") return "not an object";
-  if (s.product !== product) return "unexpected product";
-  if (!Number.isInteger(s.version) || (s.version as number) < 0) return "bad version";
-  if (typeof s.generatedAt !== "string" || Number.isNaN(Date.parse(s.generatedAt))) return "bad generatedAt";
-  if (!Array.isArray(s.flags)) return "flags must be an array";
-  for (const f of s.flags) if (!f || typeof f.key !== "string" || typeof f.values !== "object" || f.values === null) return "bad flag entry";
-  return null;
+interface LegacyFile { schema: 1; fetchedAt: string; etag: string | null; snapshot: unknown }
+
+/** The previous on-disk record, unchanged: `{ schema: 1, fetchedAt, etag, snapshot }`, atomic temp-file rename, mode 0600. The consumer re-verifies the signature of whatever `load` returns. */
+export class LegacyFormatFileStore implements FlagSnapshotStore {
+  private readonly path: string; private readonly product: string;
+  constructor(path: string, product: string) { this.path = path; this.product = product; }
+  async load(): Promise<StoredFlagSnapshot | null> {
+    let raw: string;
+    try { raw = await readFile(this.path, "utf8"); } catch (e) { if ((e as NodeJS.ErrnoException)?.code === "ENOENT") return null; throw new Error("flag cache is unreadable"); }
+    let f: Partial<LegacyFile> | null;
+    try { f = JSON.parse(raw) as Partial<LegacyFile> | null; } catch { throw new Error("flag cache is not valid JSON"); }
+    if (!f || f.schema !== 1 || typeof f.fetchedAt !== "string" || !f.snapshot || typeof f.snapshot !== "object") throw new Error("flag cache has an unexpected shape");
+    return { schemaVersion: CACHE_SCHEMA_VERSION, product: this.product, etag: typeof f.etag === "string" ? f.etag : null, payload: f.snapshot, fetchedAt: f.fetchedAt, lastAttemptAt: f.fetchedAt, lastError: null };
+  }
+  async save(r: StoredFlagSnapshot): Promise<void> {
+    const file: LegacyFile = { schema: 1, fetchedAt: r.fetchedAt, etag: r.etag, snapshot: r.payload };
+    const tmp = `${this.path}.${process.pid}.tmp`;
+    try { await mkdir(dirname(this.path), { recursive: true }); await writeFile(tmp, JSON.stringify(file), { mode: 0o600 }); await rename(tmp, this.path); }
+    catch { await rm(tmp, { force: true }).catch(() => undefined); throw new Error("flag cache could not be written"); }
+  }
 }
 
+const defaultLog = (line: string) => console.log(JSON.stringify({ name: "flag_cache", msg: line }));
+
+/** Thin facade over the shared consumer: Dental's names and call shapes (`load`, `state`, `blocks`, `meta`, `refresh`, `start`, `stop`) over `@kiorly/flag-snapshot`. No flag logic lives here. */
 export class FlagSnapshotCache {
-  private snap: Snap | null = null; private byKey = new Map<string, SnapFlag>(); private etag: string | null = null; private fetchedAtMs: number | null = null;
-  private lastError: string | null = null; private refreshOk = 0; private refreshFailed = 0; private consecutive = 0; private nextProbeAt = 0; private servedStale = 0; private rejectedRollback = 0; private lastState: CacheState | null = null;
-  private timer: ReturnType<typeof setInterval> | null = null; private inflight: Promise<boolean> | null = null;
-  readonly cfg: FlagCacheConfig; private readonly deps: { fetch?: typeof fetch; now?: () => number; log?: (line: string) => void };
-  constructor(cfg: FlagCacheConfig, deps: { fetch?: typeof fetch; now?: () => number; log?: (line: string) => void } = {}) { this.cfg = cfg; this.deps = deps; }
-  private now() { return (this.deps.now ?? Date.now)(); }
-  private log(line: string) { (this.deps.log ?? ((l: string) => console.log(JSON.stringify({ name: "flag_cache", msg: l }))))(line); }
-
+  readonly cfg: FlagCacheConfig; readonly consumer: FlagSnapshotConsumer;
+  constructor(cfg: FlagCacheConfig, deps: Deps = {}) {
+    this.cfg = cfg;
+    const log = deps.log ?? defaultLog;
+    this.consumer = new FlagSnapshotConsumer({ store: new LegacyFormatFileStore(cfg.cachePath, cfg.product), config: cfg, runtime: { ...(deps.fetch ? { fetch: deps.fetch } : {}), ...(deps.now ? { now: deps.now } : {}), log: (_level, message) => log(message) } });
+  }
   /** Load the last good copy from disk. A missing, unreadable or unverifiable file leaves the cache cold. */
-  load(): void {
-    try {
-      const f = JSON.parse(readFileSync(this.cfg.cachePath, "utf8")) as CacheFile;
-      if (f.schema !== 1 || shapeError(f.snapshot, this.cfg.product) || !verifySnapshot(this.cfg.secret, f.snapshot as unknown as Record<string, unknown>)) { this.log("cache file ignored: failed verification"); return; }
-      const at = Date.parse(f.fetchedAt); if (Number.isNaN(at)) return;
-      this.set(f.snapshot, f.etag, at);
-    } catch { /* no cache yet */ }
-    this.transition();
-  }
-
-  private set(s: Snap, etag: string | null, at: number) { this.snap = s; this.byKey = new Map(s.flags.map((f) => [f.key, f])); this.etag = etag; this.fetchedAtMs = at; }
-
-  state(now = this.now()): CacheState {
-    if (!this.snap) return "COLD";
-    const age = now - (this.fetchedAtMs ?? 0);
-    if (this.cfg.maxStaleMs != null && age > this.cfg.maxStaleMs) return "EXPIRED";
-    return age > this.cfg.staleMs ? "STALE" : "FRESH";
-  }
-
+  load(): Promise<boolean> { return this.consumer.loadPersisted(); }
+  state(now?: number): CacheState { return this.consumer.cacheState(now); }
   /** True when the control plane (through this cache) switches the flag OFF. `launchLocked` comes from the product's own manifest. Pure memory read. */
-  blocks(key: string, launchLocked: boolean, now = this.now()): boolean {
-    const st = this.state(now);
-    if (st === "STALE" || st === "EXPIRED") this.servedStale++;
-    if (launchLocked && (st === "COLD" || st === "EXPIRED")) return true;
-    const f = this.byKey.get(key); if (!f) return false;
-    // an OFF is never lifted on this clock (V20.2 s11): `expiresAt` is the origin's to enforce, and a lifted OFF arrives as a newer verified snapshot
-    if (f.values.global === "OFF") return true;
-    if (this.cfg.market && Object.entries(f.values.markets ?? {}).some(([m, v]) => m.toUpperCase() === this.cfg.market && v === "OFF")) return true;
-    return (launchLocked || f.launchLocked) && f.gateSatisfied !== true;
-  }
-
-  meta(now = this.now()) {
-    return { state: this.state(now), version: this.snap?.version ?? null, ageSeconds: this.fetchedAtMs == null ? null : Math.floor((now - this.fetchedAtMs) / 1000), maxStaleSeconds: this.cfg.maxStaleMs == null ? null : Math.floor(this.cfg.maxStaleMs / 1000),
-      refreshOk: this.refreshOk, refreshFailed: this.refreshFailed, consecutiveFailures: this.consecutive, breakerOpen: this.consecutive >= BREAKER_THRESHOLD, servedStaleReads: this.servedStale, rejectedRollback: this.rejectedRollback, lastError: this.lastError };
-  }
-
-  refresh(): Promise<boolean> { return (this.inflight ??= this.doRefresh().finally(() => { this.inflight = null; })); }
-
-  private async doRefresh(): Promise<boolean> {
-    try {
-      const { headers } = signControlPlaneRequest({ productKey: this.cfg.productKey, productSecret: this.cfg.secret, method: "GET", path: SNAPSHOT_PATH });
-      const res = await (this.deps.fetch ?? fetch)(`${this.cfg.url}${SNAPSHOT_PATH}?product=${encodeURIComponent(this.cfg.product)}`, { headers: { accept: "application/json", ...headers, ...(this.etag ? { "if-none-match": this.etag } : {}) }, signal: AbortSignal.timeout(8000) });
-      if (res.status === 304) { this.fetchedAtMs = this.now(); this.persist(); return this.ok(); }
-      if (!res.ok) throw new Error(`control plane responded ${res.status}`);
-      const body = (await res.json()) as unknown;
-      const bad = shapeError(body, this.cfg.product); if (bad) throw new Error(`invalid snapshot: ${bad}`);
-      if (!verifySnapshot(this.cfg.secret, body as Record<string, unknown>)) throw new Error("snapshot signature mismatch");
-      const incoming = (body as Snap).version;
-      if (this.snap && incoming < this.snap.version) {
-        if (!this.cfg.acceptVersionReset) { this.rejectedRollback++; throw new Error(`snapshot version ${incoming} is lower than the applied ${this.snap.version}: refused (anti-rollback)`); }
-        this.log(`version reset accepted by operator override (from ${this.snap.version} to ${incoming})`);
-      }
-      this.set(body as Snap, res.headers.get("etag"), this.now()); this.persist(); return this.ok();
-    } catch (e) {
-      this.lastError = e instanceof Error ? e.message : String(e); this.refreshFailed++; this.consecutive++; this.nextProbeAt = this.now() + BREAKER_PROBE_MS;
-      this.log(`refresh failed, keeping last known copy: ${this.lastError}`); this.transition(); return false;
-    }
-  }
-  private ok(): boolean { this.refreshOk++; this.consecutive = 0; this.nextProbeAt = 0; this.lastError = null; this.transition(); return true; }
-
-  private persist(): void {
-    if (!this.snap) return;
-    try {
-      mkdirSync(dirname(this.cfg.cachePath), { recursive: true });
-      const tmp = `${this.cfg.cachePath}.${process.pid}.tmp`;
-      const file: CacheFile = { schema: 1, fetchedAt: new Date(this.fetchedAtMs ?? this.now()).toISOString(), etag: this.etag, snapshot: this.snap };
-      writeFileSync(tmp, JSON.stringify(file), { mode: 0o600 }); renameSync(tmp, this.cfg.cachePath);
-    } catch (e) { this.log(`cache write failed: ${e instanceof Error ? e.message : String(e)}`); }
-  }
-
-  private transition(): void {
-    const st = this.state(); if (st === this.lastState) return;
-    const prev = this.lastState; this.lastState = st;
-    this.log(`state ${prev ?? "-"} -> ${st} version=${this.snap?.version ?? "-"} failures=${this.consecutive}${st === "FRESH" && prev && prev !== "FRESH" ? " (control plane recovered)" : ""}`);
-  }
-
-  /** Poll in the background. While the circuit is open (repeated failures) probe at most every few minutes. */
-  start(): void {
-    void this.refresh();
-    this.timer = setInterval(() => { if (this.consecutive >= BREAKER_THRESHOLD && this.now() < this.nextProbeAt) { this.transition(); return; } void this.refresh().then(() => this.transition()); }, this.cfg.pollMs);
-    this.timer.unref?.();
-  }
-  stop(): void { if (this.timer) clearInterval(this.timer); this.timer = null; }
+  blocks(key: string, launchLocked: boolean, now?: number): boolean { return this.consumer.blocks(key, { launchLocked, ...(now === undefined ? {} : { now }) }); }
+  /** The shared PHI-free meta plus `state`, the key the previous copy used (metrics gauge and the admin read). */
+  meta(now?: number) { const m = this.consumer.meta(now); return { ...m, state: m.cacheState }; }
+  refresh(): Promise<boolean> { return this.consumer.refresh("manual"); }
+  /** Poll in the background (startup refresh, then every KIORLY_FLAGS_POLL_MS); while the circuit is open probe at most every few minutes. */
+  start(): void { this.consumer.startPolling(); }
+  stop(): void { this.consumer.stopPolling(); }
 }
 
 let active: FlagSnapshotCache | null = null;

@@ -50,7 +50,7 @@ test("rollback protection survives a restart (the version comes from the verifie
   const a = new FlagSnapshotCache(cfg(), { now: () => clock, log: () => {}, fetch: (async () => json(snap(9, true))) as unknown as typeof fetch });
   assert.equal(await a.refresh(), true);
   const b = new FlagSnapshotCache(cfg(), { now: () => clock, log: () => {}, fetch: (async () => json(snap(4, false))) as unknown as typeof fetch });
-  b.load(); installFlagCache(b);
+  await b.load(); installFlagCache(b);
   assert.equal(await b.refresh(), false); assert.equal(b.meta().version, 9); assert.equal(await on("org1", ORDINARY), false);
 });
 
@@ -60,5 +60,5 @@ test("the operator override KIORLY_FLAGS_ACCEPT_VERSION_RESET=<product> accepts 
   installFlagCache(c); assert.equal(await c.refresh(), true);
   body = snap(1, false); assert.equal(await c.refresh(), true); assert.equal(c.meta().version, 1);
   const other = flagCacheConfig({ KIORLY_CONTROL_PLANE_URL: "http://cp.test", KIORLY_FLAGS_PRODUCT_KEY: "k", KIORLY_FLAGS_SECRET: SECRET, KIORLY_FLAGS_ACCEPT_VERSION_RESET: "some-other-product" }, "kiorly-dental")!;
-  assert.equal(other.acceptVersionReset, undefined);
+  assert.equal(other.acceptVersionReset, false); // the shared config is complete: false, not absent
 });
