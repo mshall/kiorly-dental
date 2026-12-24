@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import pg from "pg";
 import { buildSite, createWorld, iso, ok, outbox, who } from "./helpers.ts";
 import type { Site, World } from "./helpers.ts";
-import { dispatchOutbox } from "../src/outbox.ts";
+import { dispatchOutbox, outboxBreaker } from "../src/outbox.ts";
 
 let w: World; let S: Site;
 before(async () => { w = await createWorld(); S = await buildSite(w, { kiorly: "CONNECTED", label: "res" }); });
@@ -107,10 +107,13 @@ test("database failure: a failed transaction leaves no partial state; killed con
 
 test("outbox dispatch: retry with backoff, delivered once marked SENT, disconnected organisations never queue for Kiorly", async () => {
   // No Kiorly receiver accepts Dental events today (src/wire.ts KIORLY_ROUTED is empty), so rows are queued here by hand to test the dispatcher mechanics.
-  await w.db.system((c) => c.query("update outbox set status='PENDING', last_error=null where org_id=$1", [S.orgId]));
-  const pending = (await outbox(w, S.orgId)).filter((e) => e.status === "PENDING"); assert.ok(pending.length > 0);
   const t0 = new Date(w.clock.t);
+  // created_at follows the test clock (F-03: the dead-letter horizon is wall-clock from creation; here the world clock is not the database clock)
+  await w.db.system((c) => c.query("update outbox set status='PENDING', last_error=null, created_at=$2 where org_id=$1", [S.orgId, t0]));
+  const pending = (await outbox(w, S.orgId)).filter((e) => e.status === "PENDING"); assert.ok(pending.length > 0);
+  process.env.OUTBOX_BREAKER_THRESHOLD = "1000"; // this test is about the retry mechanics: the F-03 breaker has its own test (outbox-long-outage.e2e.test.ts)
   const failed = await dispatchOutbox(w.db, async () => { throw new Error("kiorly down"); }, t0);
+  delete process.env.OUTBOX_BREAKER_THRESHOLD; outboxBreaker.reset();
   assert.equal(failed.failed, pending.length); assert.equal(failed.sent, 0);
   assert.equal((await dispatchOutbox(w.db, async () => undefined, t0)).sent, 0, "backoff: not due yet");
   const sent: string[] = [];
