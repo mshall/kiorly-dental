@@ -25,7 +25,7 @@ await db.migrate();
 const production = cfg.mode === "production";
 // Stage 1 of the marketplace/provider separation: last-known-good flag cache. Off (standalone, today's behaviour) unless KIORLY_CONTROL_PLANE_URL is set; a half-configured control plane refuses to start.
 const flagCfg = flagCacheConfig(env, "kiorly-dental");
-if (flagCfg) { const fc = new FlagSnapshotCache(flagCfg); fc.load(); installFlagCache(fc); fc.start(); }
+if (flagCfg) { const fc = new FlagSnapshotCache(flagCfg); await fc.load(); installFlagCache(fc); fc.start(); }
 const imaging: ImagingPort = production ? unconfiguredImaging : simulatedImaging;
 const notifier: Notifier = production ? unconfiguredNotifier : simulatedNotifier;
 const tokens = new TokenService(cfg.tokenSecret || undefined);
