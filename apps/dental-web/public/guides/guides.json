@@ -1,0 +1,2277 @@
+{
+ "source": "@kiorly/ui-components 0.10.0",
+ "guides": [
+  {
+   "guideId": "d-billing-balance",
+   "module": "dental",
+   "personas": [
+    "billing",
+    "coordinator"
+   ],
+   "locales": {
+    "en": {
+     "title": "Invoice a plan, take payments in parts and read the balance",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Billing**.",
+       "when": "perm:dental.billing.view"
+      },
+      {
+       "id": "s2",
+       "text": "Select **Invoice from plan**. Choose the **Plan**, tick the items to invoice and select **Create invoice**. Items without a price cannot be invoiced.",
+       "when": "perm:dental.billing.manage"
+      },
+      {
+       "id": "s3",
+       "text": "Select **Issue**.",
+       "when": "perm:dental.billing.manage AND state:invoice=DRAFT"
+      },
+      {
+       "id": "s4",
+       "text": "Select **Take payment**. Enter **Amount** (it starts with the full balance: change it for a part payment), choose **Method** and, if you have one, **Reference**.",
+       "when": "perm:dental.billing.manage AND state:invoice=ISSUED"
+      },
+      {
+       "id": "s5",
+       "text": "Check **Balance**. Open the invoice number to see total, paid and balance, and every receipt line. The patient's **Balance** is on the overview tab."
+      },
+      {
+       "id": "s6",
+       "text": "Select **Export CSV for your accountant**. Optional: a CSV for your accountant.",
+       "when": "perm:dental.billing.view"
+      }
+     ]
+    },
+    "ar": {
+     "title": "إصدار فاتورة لخطة وتحصيل دفعات على أجزاء وقراءة الرصيد",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **الفواتير**.",
+       "when": "perm:dental.billing.view"
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **فاتورة من الخطة**. اختر **الخطة** وعلّم البنود المراد فوترتها ثم اضغط **إنشاء الفاتورة**. البنود بلا سعر لا تُفوتَر.",
+       "when": "perm:dental.billing.manage"
+      },
+      {
+       "id": "s3",
+       "text": "اضغط على **إصدار**.",
+       "when": "perm:dental.billing.manage AND state:invoice=DRAFT"
+      },
+      {
+       "id": "s4",
+       "text": "اضغط على **تحصيل دفعة**. اكتب **المبلغ** (يبدأ بالرصيد كاملًا: غيّره لدفعة جزئية) واختر **الطريقة** و**المرجع** إن وجد.",
+       "when": "perm:dental.billing.manage AND state:invoice=ISSUED"
+      },
+      {
+       "id": "s5",
+       "text": "راجع **الرصيد**. افتح رقم الفاتورة لترى الإجمالي والمدفوع والرصيد وكل سطر إيصال. رصيد المريض **الرصيد** في تبويب النظرة العامة."
+      },
+      {
+       "id": "s6",
+       "text": "اضغط على **تصدير CSV للمحاسب**. اختياري: ملف CSV للمحاسب.",
+       "when": "perm:dental.billing.view"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Facturer un plan, encaisser en plusieurs versements et lire le solde",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Billing**.",
+       "when": "perm:dental.billing.view"
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Invoice from plan**. Choisissez **Formule**, cochez les éléments à facturer puis **Create invoice**. Les éléments sans prix ne peuvent pas être facturés.",
+       "when": "perm:dental.billing.manage"
+      },
+      {
+       "id": "s3",
+       "text": "Sélectionnez **Issue**.",
+       "when": "perm:dental.billing.manage AND state:invoice=DRAFT"
+      },
+      {
+       "id": "s4",
+       "text": "Sélectionnez **Take payment**. Saisissez **Amount** (il propose tout le solde : modifiez-le pour un paiement partiel), choisissez **Method** et, si vous en avez un, **Reference**.",
+       "when": "perm:dental.billing.manage AND state:invoice=ISSUED"
+      },
+      {
+       "id": "s5",
+       "text": "Vérifiez **Balance**. Ouvrez le numéro de facture pour voir total, payé, solde et chaque reçu. Le **Balance** du patient figure dans l'onglet de vue d'ensemble."
+      },
+      {
+       "id": "s6",
+       "text": "Sélectionnez **Export CSV for your accountant**. Facultatif : un CSV pour votre comptable.",
+       "when": "perm:dental.billing.view"
+      }
+     ]
+    },
+    "es": {
+     "title": "Facturar un plan, cobrar en pagos parciales y leer el saldo",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Billing**.",
+       "when": "perm:dental.billing.view"
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Invoice from plan**. Elija **Plan**, marque los elementos a facturar y seleccione **Create invoice**. Los elementos sin precio no se facturan.",
+       "when": "perm:dental.billing.manage"
+      },
+      {
+       "id": "s3",
+       "text": "Seleccione **Issue**.",
+       "when": "perm:dental.billing.manage AND state:invoice=DRAFT"
+      },
+      {
+       "id": "s4",
+       "text": "Seleccione **Take payment**. Indique **Amount** (propone todo el saldo: cámbielo para un pago parcial), elija **Method** y, si lo tiene, **Reference**.",
+       "when": "perm:dental.billing.manage AND state:invoice=ISSUED"
+      },
+      {
+       "id": "s5",
+       "text": "Revise **Balance**. Abra el número de factura para ver total, pagado, saldo y cada recibo. El **Balance** del paciente está en la pestaña de resumen."
+      },
+      {
+       "id": "s6",
+       "text": "Seleccione **Export CSV for your accountant**. Opcional: un CSV para su contable.",
+       "when": "perm:dental.billing.view"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-billing-online",
+   "module": "dental",
+   "personas": [
+    "billing"
+   ],
+   "locales": {
+    "en": {
+     "title": "Send a Kiorly Pay payment link for the whole or part of an invoice",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Billing**.",
+       "when": "perm:dental.billing.view"
+      },
+      {
+       "id": "s2",
+       "text": "Select **Pay online**. On the invoice row. Enter the **Amount**: keep the full balance, or lower it for a part payment.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay AND state:invoice=ISSUED"
+      },
+      {
+       "id": "s3",
+       "text": "Select **Create payment link**.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay"
+      },
+      {
+       "id": "s4",
+       "text": "Check **Payment link**. Share the link with the patient. It shows the amount and its status.",
+       "when": "flag:dental.kiorly_pay"
+      },
+      {
+       "id": "s5",
+       "text": "Select **Copy link**. Alternative: open the invoice number, select **Payment link**, then copy the link.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay"
+      }
+     ]
+    },
+    "ar": {
+     "title": "إرسال رابط دفع كيورلي باي لكامل الفاتورة أو جزء منها",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **الفواتير**.",
+       "when": "perm:dental.billing.view"
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **الدفع الإلكتروني**. في صف الفاتورة. اكتب **المبلغ**: اتركه الرصيد كاملًا أو قلله لدفعة جزئية.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay AND state:invoice=ISSUED"
+      },
+      {
+       "id": "s3",
+       "text": "اضغط على **إنشاء رابط الدفع**.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay"
+      },
+      {
+       "id": "s4",
+       "text": "راجع **رابط الدفع**. شارك الرابط مع المريض. يعرض المبلغ وحالته.",
+       "when": "flag:dental.kiorly_pay"
+      },
+      {
+       "id": "s5",
+       "text": "اضغط على **نسخ الرابط**. بديل: افتح رقم الفاتورة ثم اضغط **رابط الدفع** ثم انسخ الرابط.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Envoyer un lien de paiement Kiorly Pay pour tout ou partie d'une facture",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Billing**.",
+       "when": "perm:dental.billing.view"
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Pay online**. Sur la ligne de la facture. Saisissez **Amount** : laissez tout le solde ou diminuez-le pour un paiement partiel.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay AND state:invoice=ISSUED"
+      },
+      {
+       "id": "s3",
+       "text": "Sélectionnez **Créer un lien de paiement**.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay"
+      },
+      {
+       "id": "s4",
+       "text": "Vérifiez **Lien de paiement**. Partagez le lien avec le patient. Il indique le montant et son statut.",
+       "when": "flag:dental.kiorly_pay"
+      },
+      {
+       "id": "s5",
+       "text": "Sélectionnez **Copier le lien**. Variante : ouvrez le numéro de facture, sélectionnez **Lien de paiement**, puis copiez le lien.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay"
+      }
+     ]
+    },
+    "es": {
+     "title": "Enviar un enlace de pago Kiorly Pay por toda o parte de una factura",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Billing**.",
+       "when": "perm:dental.billing.view"
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Pay online**. En la fila de la factura. Indique **Amount**: deje todo el saldo o redúzcalo para un pago parcial.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay AND state:invoice=ISSUED"
+      },
+      {
+       "id": "s3",
+       "text": "Seleccione **Crear un enlace de pago**.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay"
+      },
+      {
+       "id": "s4",
+       "text": "Revise **Enlace de pago**. Comparta el enlace con el paciente. Muestra el importe y su estado.",
+       "when": "flag:dental.kiorly_pay"
+      },
+      {
+       "id": "s5",
+       "text": "Seleccione **Copiar el enlace**. Alternativa: abra el número de factura, seleccione **Enlace de pago** y copie el enlace.",
+       "when": "perm:dental.billing.manage AND flag:dental.kiorly_pay"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-chair-schedule",
+   "module": "dental",
+   "personas": [
+    "coordinator",
+    "assistant",
+    "dentist"
+   ],
+   "locales": {
+    "en": {
+     "title": "Book a chair, move a visit and follow the patient through the day",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Schedule**."
+      },
+      {
+       "id": "s2",
+       "text": "Select **Book a visit**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s3",
+       "text": "Choose **Patient**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s4",
+       "text": "Choose **Chair**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s5",
+       "text": "Fill in **Date**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s6",
+       "text": "Choose **Minutes**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s7",
+       "text": "Choose **Pick a time**. Select one of the free times shown.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s8",
+       "text": "Select **Book a visit**. Use the button in the dialog.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s9",
+       "text": "Select **Check in**. Select the visit in the day view first. Then in order: **Confirm** (optional), **Check in**, **Seat in chair**, **Complete visit**.",
+       "when": "any(perm:dental.front_desk | perm:dental.assist | perm:dental.plan)"
+      },
+      {
+       "id": "s10",
+       "text": "Select **Reschedule**. Optional: only while the visit is booked or confirmed. Enter the new start and the minutes.",
+       "when": "any(perm:dental.front_desk | perm:dental.assist | perm:dental.plan)"
+      }
+     ]
+    },
+    "ar": {
+     "title": "حجز كرسي ونقل زيارة ومتابعة المريض خلال اليوم",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **المواعيد**."
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **حجز زيارة**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s3",
+       "text": "اختر **المريض**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s4",
+       "text": "اختر **الكرسي**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s5",
+       "text": "املأ الحقل **التاريخ**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s6",
+       "text": "اختر **الدقائق**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s7",
+       "text": "اختر **اختر وقتًا**. اختر أحد الأوقات المتاحة المعروضة.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s8",
+       "text": "اضغط على **حجز زيارة**. استخدم الزر داخل النافذة.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s9",
+       "text": "اضغط على **تسجيل الحضور**. اختر الزيارة من عرض اليوم أولًا. ثم بالترتيب: **تأكيد الحجز** (اختياري) ثم **تسجيل الحضور** ثم **إجلاس على الكرسي** ثم **إنهاء الزيارة**.",
+       "when": "any(perm:dental.front_desk | perm:dental.assist | perm:dental.plan)"
+      },
+      {
+       "id": "s10",
+       "text": "اضغط على **إعادة جدولة**. اختياري: فقط ما دامت الزيارة محجوزة أو مؤكدة. اكتب البداية الجديدة والدقائق.",
+       "when": "any(perm:dental.front_desk | perm:dental.assist | perm:dental.plan)"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Réserver un fauteuil, déplacer une visite et suivre le patient dans la journée",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Planning**."
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Réserver une visite**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s3",
+       "text": "Choisissez **Patient**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s4",
+       "text": "Choisissez **Fauteuil**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s5",
+       "text": "Renseignez **Date**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s6",
+       "text": "Choisissez **Minutes**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s7",
+       "text": "Choisissez **Choisir une heure**. Choisissez l'un des horaires libres affichés.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s8",
+       "text": "Sélectionnez **Réserver une visite**. Utilisez le bouton de la fenêtre.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s9",
+       "text": "Sélectionnez **Enregistrer l'arrivée**. Sélectionnez d'abord la visite dans la vue du jour. Puis dans l'ordre : **Confirmer** (facultatif), **Enregistrer l'arrivée**, **Installer au fauteuil**, **Terminer la visite**.",
+       "when": "any(perm:dental.front_desk | perm:dental.assist | perm:dental.plan)"
+      },
+      {
+       "id": "s10",
+       "text": "Sélectionnez **Déplacer le rendez-vous**. Facultatif : seulement tant que la visite est réservée ou confirmée. Saisissez le nouveau début et les minutes.",
+       "when": "any(perm:dental.front_desk | perm:dental.assist | perm:dental.plan)"
+      }
+     ]
+    },
+    "es": {
+     "title": "Reservar un sillón, mover una visita y seguir al paciente durante el día",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Agenda**."
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Programar una visita**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s3",
+       "text": "Elija **Paciente**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s4",
+       "text": "Elija **Sillón**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s5",
+       "text": "Complete **Fecha**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s6",
+       "text": "Elija **Minutos**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s7",
+       "text": "Elija **Elegir una hora**. Elija uno de los horarios libres mostrados.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s8",
+       "text": "Seleccione **Programar una visita**. Use el botón del cuadro de diálogo.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s9",
+       "text": "Seleccione **Registrar la llegada**. Seleccione primero la visita en la vista del día. Luego en orden: **Confirmar** (opcional), **Registrar la llegada**, **Sentar en el sillón**, **Completar la visita**.",
+       "when": "any(perm:dental.front_desk | perm:dental.assist | perm:dental.plan)"
+      },
+      {
+       "id": "s10",
+       "text": "Seleccione **Cambiar la cita**. Opcional: solo mientras la visita está reservada o confirmada. Indique el nuevo inicio y los minutos.",
+       "when": "any(perm:dental.front_desk | perm:dental.assist | perm:dental.plan)"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-chart-navigate",
+   "module": "dental",
+   "personas": [
+    "dentist",
+    "hygienist",
+    "assistant"
+   ],
+   "locales": {
+    "en": {
+     "title": "Read a patient's tooth chart and switch tooth numbering",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Patients**."
+      },
+      {
+       "id": "s2",
+       "text": "Fill in **Search**. Type a name, phone or number, then select the patient's name in the list."
+      },
+      {
+       "id": "s3",
+       "text": "Select **Chart**."
+      },
+      {
+       "id": "s4",
+       "text": "Choose **Tooth numbering**. Pick **FDI**, **Universal** or **Palmer**. This changes how tooth numbers are shown on your screen only."
+      },
+      {
+       "id": "s5",
+       "text": "Select a tooth on the chart. Its recorded findings appear in the panel beside the chart."
+      },
+      {
+       "id": "s6",
+       "text": "Check **Surfaces**. Surfaces are shown with letters (M, D, B, L, P, O, I). Select a surface on the chart to see it highlighted."
+      },
+      {
+       "id": "s7",
+       "text": "Check **Legend**. The legend explains the colours and symbols."
+      },
+      {
+       "id": "s8",
+       "text": "Check **Findings as a table**. Use the table for a plain-text view of all findings."
+      }
+     ]
+    },
+    "ar": {
+     "title": "قراءة مخطط أسنان المريض وتغيير نظام ترقيم الأسنان",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **المرضى**."
+      },
+      {
+       "id": "s2",
+       "text": "املأ الحقل **بحث**. اكتب الاسم أو الهاتف أو الرقم ثم اضغط على اسم المريض في القائمة."
+      },
+      {
+       "id": "s3",
+       "text": "اضغط على **الأسنان**."
+      },
+      {
+       "id": "s4",
+       "text": "اختر **ترقيم الأسنان**. اختر **FDI** أو **عالمي** أو **بالمر**. هذا يغيّر طريقة عرض أرقام الأسنان على شاشتك فقط."
+      },
+      {
+       "id": "s5",
+       "text": "اضغط على سن في المخطط. تظهر النتائج المسجلة له في اللوحة بجانب المخطط."
+      },
+      {
+       "id": "s6",
+       "text": "راجع **الأسطح**. تظهر الأسطح بحروف (M وD وB وL وP وO وI). اضغط على سطح في المخطط لتراه مظللًا."
+      },
+      {
+       "id": "s7",
+       "text": "راجع **الدليل**. يشرح الدليل الألوان والرموز."
+      },
+      {
+       "id": "s8",
+       "text": "راجع **النتائج في جدول**. استخدم الجدول لعرض كل النتائج كنص بسيط."
+      }
+     ]
+    },
+    "fr": {
+     "title": "Lire le schéma dentaire d'un patient et changer la numérotation",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Patients**."
+      },
+      {
+       "id": "s2",
+       "text": "Renseignez **Rechercher**. Saisissez un nom, un téléphone ou un numéro, puis sélectionnez le nom du patient dans la liste."
+      },
+      {
+       "id": "s3",
+       "text": "Sélectionnez **Schéma**."
+      },
+      {
+       "id": "s4",
+       "text": "Choisissez **Numérotation des dents**. Choisissez **FDI**, **Universelle** ou **Palmer**. Cela ne change que l'affichage des numéros sur votre écran."
+      },
+      {
+       "id": "s5",
+       "text": "Sélectionnez une dent sur le schéma. Ses constatations enregistrées s'affichent dans le panneau à côté."
+      },
+      {
+       "id": "s6",
+       "text": "Vérifiez **Faces**. Les faces sont indiquées par des lettres (M, D, B, L, P, O, I). Sélectionnez une face sur le schéma pour la voir en surbrillance."
+      },
+      {
+       "id": "s7",
+       "text": "Vérifiez **Légende**. La légende explique les couleurs et les symboles."
+      },
+      {
+       "id": "s8",
+       "text": "Vérifiez **Constatations sous forme de tableau**. Utilisez le tableau pour une vue texte de toutes les constatations."
+      }
+     ]
+    },
+    "es": {
+     "title": "Leer el odontograma de un paciente y cambiar la numeración dental",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Pacientes**."
+      },
+      {
+       "id": "s2",
+       "text": "Complete **Buscar**. Escriba un nombre, teléfono o número y seleccione el nombre del paciente en la lista."
+      },
+      {
+       "id": "s3",
+       "text": "Seleccione **Odontograma**."
+      },
+      {
+       "id": "s4",
+       "text": "Elija **Numeración dental**. Elija **FDI**, **Universal** o **Palmer**. Solo cambia cómo se muestran los números en su pantalla."
+      },
+      {
+       "id": "s5",
+       "text": "Seleccione un diente en el gráfico. Sus hallazgos registrados aparecen en el panel lateral."
+      },
+      {
+       "id": "s6",
+       "text": "Revise **Caras**. Las superficies se indican con letras (M, D, B, L, P, O, I). Seleccione una superficie en el gráfico para resaltarla."
+      },
+      {
+       "id": "s7",
+       "text": "Revise **Leyenda**. La leyenda explica los colores y símbolos."
+      },
+      {
+       "id": "s8",
+       "text": "Revise **Hallazgos en forma de tabla**. Use la tabla para ver todos los hallazgos en texto."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-chart-record",
+   "module": "dental",
+   "personas": [
+    "dentist",
+    "hygienist"
+   ],
+   "locales": {
+    "en": {
+     "title": "Record findings on the tooth chart, sign, and correct a recording error",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Chart**."
+      },
+      {
+       "id": "s2",
+       "text": "Select **Start examination**. Choose the **Dentition**, then confirm.",
+       "when": "perm:dental.chart AND state:exam=NONE"
+      },
+      {
+       "id": "s3",
+       "text": "Select the tooth on the chart.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "Choose **Condition**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "Choose **Surfaces**. Required for surface conditions: select at least one surface.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "Choose **Material**. Shown for restorations and crowns.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s7",
+       "text": "Fill in **Note**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s8",
+       "text": "Select **Add finding**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s9",
+       "text": "Select **Sign**. Read the confirmation text, then confirm. Signing seals the examination.",
+       "when": "perm:dental.sign AND state:exam=DRAFT"
+      }
+     ]
+    },
+    "ar": {
+     "title": "تسجيل نتائج الأسنان على المخطط والتوقيع وتصحيح خطأ في التسجيل",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **الأسنان**."
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **بدء فحص**. اختر **نوع الأسنان** ثم أكّد.",
+       "when": "perm:dental.chart AND state:exam=NONE"
+      },
+      {
+       "id": "s3",
+       "text": "اضغط على السن في المخطط.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "اختر **الحالة**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "اختر **الأسطح**. مطلوب لحالات الأسطح: اختر سطحًا واحدًا على الأقل.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "اختر **المادة**. يظهر للحشوات والتيجان.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s7",
+       "text": "املأ الحقل **ملاحظة**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s8",
+       "text": "اضغط على **أضف النتيجة**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s9",
+       "text": "اضغط على **توقيع**. اقرأ نص التأكيد ثم أكّد. التوقيع يختم الفحص.",
+       "when": "perm:dental.sign AND state:exam=DRAFT"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Enregistrer des constatations sur le schéma, signer et corriger une erreur de saisie",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Schéma**."
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Commencer l'examen**. Choisissez **Denture**, puis confirmez.",
+       "when": "perm:dental.chart AND state:exam=NONE"
+      },
+      {
+       "id": "s3",
+       "text": "Sélectionnez la dent sur le schéma.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "Choisissez **État**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "Choisissez **Faces**. Obligatoire pour les états de face : sélectionnez au moins une face.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "Choisissez **Matériau**. Affiché pour les restaurations et couronnes.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s7",
+       "text": "Renseignez **Note**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s8",
+       "text": "Sélectionnez **Ajouter la constatation**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s9",
+       "text": "Sélectionnez **Signer**. Lisez le texte de confirmation, puis confirmez. La signature scelle l'examen.",
+       "when": "perm:dental.sign AND state:exam=DRAFT"
+      }
+     ]
+    },
+    "es": {
+     "title": "Registrar hallazgos en el odontograma, firmar y corregir un error de registro",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Odontograma**."
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Iniciar examen**. Elija **Dentición** y confirme.",
+       "when": "perm:dental.chart AND state:exam=NONE"
+      },
+      {
+       "id": "s3",
+       "text": "Seleccione el diente en el gráfico.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "Elija **Afección**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "Elija **Caras**. Obligatorio para estados de superficie: seleccione al menos una.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "Elija **Material**. Se muestra para restauraciones y coronas.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s7",
+       "text": "Complete **Nota**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s8",
+       "text": "Seleccione **Añadir hallazgo**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s9",
+       "text": "Seleccione **Firmar**. Lea el texto de confirmación y confirme. Firmar sella el examen.",
+       "when": "perm:dental.sign AND state:exam=DRAFT"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-consent",
+   "module": "dental",
+   "personas": [
+    "coordinator",
+    "dentist"
+   ],
+   "locales": {
+    "en": {
+     "title": "Record or withdraw a patient's consent",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Consents**."
+      },
+      {
+       "id": "s2",
+       "text": "Select **Sign a consent form**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s3",
+       "text": "Choose **Form**. Read the form text in **Form text** with the patient.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s4",
+       "text": "Choose **Given by**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s5",
+       "text": "Fill in **Name of the person signing**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s6",
+       "text": "Fill in **Guardian identifier**.",
+       "when": "perm:dental.front_desk AND state:minor=true"
+      },
+      {
+       "id": "s7",
+       "text": "Fill in **Witness (optional)**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s8",
+       "text": "Choose **Signature**. **Typed name** or **Drawn on screen**. If drawn, sign in the signature area first.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s9",
+       "text": "Select **Sign**.",
+       "when": "perm:dental.front_desk"
+      }
+     ]
+    },
+    "ar": {
+     "title": "تسجيل موافقة المريض أو سحبها",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **الموافقات**."
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **توقيع نموذج موافقة**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s3",
+       "text": "اختر **النموذج**. اقرأ نص النموذج في **نص النموذج** مع المريض.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s4",
+       "text": "اختر **صاحب الموافقة**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s5",
+       "text": "املأ الحقل **اسم الموقّع**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s6",
+       "text": "املأ الحقل **معرّف ولي الأمر**.",
+       "when": "perm:dental.front_desk AND state:minor=true"
+      },
+      {
+       "id": "s7",
+       "text": "املأ الحقل **الشاهد (اختياري)**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s8",
+       "text": "اختر **طريقة التوقيع**. **اسم مكتوب** أو **رسم على الشاشة**. إذا اخترت الرسم فوقّع في مساحة التوقيع أولًا.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s9",
+       "text": "اضغط على **وقّع**.",
+       "when": "perm:dental.front_desk"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Enregistrer ou retirer le consentement d'un patient",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Consentements**."
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Sign a consent form**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s3",
+       "text": "Choisissez **Form**. Lisez le texte du formulaire dans **Form text** avec le patient.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s4",
+       "text": "Choisissez **Given by**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s5",
+       "text": "Renseignez **Name of the person signing**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s6",
+       "text": "Renseignez **Guardian identifier**.",
+       "when": "perm:dental.front_desk AND state:minor=true"
+      },
+      {
+       "id": "s7",
+       "text": "Renseignez **Witness (optional)**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s8",
+       "text": "Choisissez **Signature**. **Typed name** ou **Drawn on screen**. Si dessinée, signez d'abord dans la zone de signature.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s9",
+       "text": "Sélectionnez **Sign**.",
+       "when": "perm:dental.front_desk"
+      }
+     ]
+    },
+    "es": {
+     "title": "Registrar o retirar el consentimiento de un paciente",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Consentimientos**."
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Sign a consent form**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s3",
+       "text": "Elija **Form**. Lea el texto del formulario en **Form text** con el paciente.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s4",
+       "text": "Elija **Given by**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s5",
+       "text": "Complete **Name of the person signing**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s6",
+       "text": "Complete **Guardian identifier**.",
+       "when": "perm:dental.front_desk AND state:minor=true"
+      },
+      {
+       "id": "s7",
+       "text": "Complete **Witness (optional)**.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s8",
+       "text": "Elija **Signature**. **Typed name** o **Drawn on screen**. Si es dibujada, firme antes en el área de firma.",
+       "when": "perm:dental.front_desk"
+      },
+      {
+       "id": "s9",
+       "text": "Seleccione **Sign**.",
+       "when": "perm:dental.front_desk"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-files",
+   "module": "dental",
+   "personas": [
+    "dentist",
+    "hygienist",
+    "assistant",
+    "coordinator"
+   ],
+   "locales": {
+    "en": {
+     "title": "Attach photos, X-ray images and documents to a patient",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Images and files**."
+      },
+      {
+       "id": "s2",
+       "text": "Select **Upload**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s3",
+       "text": "Choose **File**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "Choose **Kind**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "Fill in **Teeth**. Optional: FDI numbers separated by commas, for example 16, 17.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "Fill in **Note**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s7",
+       "text": "Select **Upload**. Use the button inside the dialog.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s8",
+       "text": "Select **Request imaging**. Optional, only when imaging requests are switched on for your practice. Give a reason; every image needs one.",
+       "when": "perm:dental.imaging.request AND flag:dental.imaging"
+      }
+     ]
+    },
+    "ar": {
+     "title": "إرفاق صور وأشعة ومستندات بملف المريض",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **الصور والملفات**."
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **رفع ملف**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s3",
+       "text": "اختر **الملف**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "اختر **النوع**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "املأ الحقل **الأسنان**. اختياري: أرقام FDI مفصولة بفواصل مثل 16, 17.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "املأ الحقل **ملاحظة**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s7",
+       "text": "اضغط على **رفع ملف**. استخدم الزر داخل نافذة الرفع.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s8",
+       "text": "اضغط على **طلب أشعة**. اختياري، فقط عندما تكون طلبات الأشعة مفعّلة لعيادتك. اكتب السبب؛ كل صورة تحتاج سببًا.",
+       "when": "perm:dental.imaging.request AND flag:dental.imaging"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Joindre photos, radiographies et documents à un patient",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Images et fichiers**."
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Téléverser**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s3",
+       "text": "Choisissez **Fichier**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "Choisissez **Genre**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "Renseignez **Dents**. Facultatif : numéros FDI séparés par des virgules, par exemple 16, 17.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "Renseignez **Note**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s7",
+       "text": "Sélectionnez **Téléverser**. Utilisez le bouton de la fenêtre.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s8",
+       "text": "Sélectionnez **Demander une imagerie**. Facultatif, seulement si les demandes d'imagerie sont activées pour votre cabinet. Indiquez un motif ; chaque image en exige un.",
+       "when": "perm:dental.imaging.request AND flag:dental.imaging"
+      }
+     ]
+    },
+    "es": {
+     "title": "Adjuntar fotos, radiografías y documentos a un paciente",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Imágenes y archivos**."
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Subir**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s3",
+       "text": "Elija **Archivo**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "Elija **Clase**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "Complete **Dientes**. Opcional: números FDI separados por comas, por ejemplo 16, 17.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "Complete **Nota**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s7",
+       "text": "Seleccione **Subir**. Use el botón dentro del cuadro de diálogo.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s8",
+       "text": "Seleccione **Solicitar imagen**. Opcional, solo si las solicitudes de imagen están activadas en su clínica. Indique un motivo; cada imagen lo necesita.",
+       "when": "perm:dental.imaging.request AND flag:dental.imaging"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-lab-order",
+   "module": "dental",
+   "personas": [
+    "assistant",
+    "dentist"
+   ],
+   "locales": {
+    "en": {
+     "title": "Order and track laboratory work (crowns, bridges, dentures, aligners)",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Lab work**."
+      },
+      {
+       "id": "s2",
+       "text": "Select **New lab work order**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s3",
+       "text": "Choose **Patient**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s4",
+       "text": "Choose **Work type**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s5",
+       "text": "Fill in **Teeth**. FDI numbers separated by commas.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s6",
+       "text": "Choose **Material**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s7",
+       "text": "Fill in **Shade**. Needed for tooth-coloured work, for example A2.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s8",
+       "text": "Choose **Made by**. **Outside lab** or **In-house**, then the lab.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s9",
+       "text": "Choose **Impression**. **Physical** or **Digital scan**. For a scan, enter **Scan file reference**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s10",
+       "text": "Select **Record disinfection**. For a physical impression: enter the disinfectant used.",
+       "when": "perm:dental.lab.manage AND state:order=DRAFT"
+      },
+      {
+       "id": "s11",
+       "text": "Select **Send**.",
+       "when": "perm:dental.lab.manage AND state:order=DRAFT"
+      }
+     ]
+    },
+    "ar": {
+     "title": "طلب ومتابعة أعمال المعمل (التيجان والجسور والأطقم والتقويم الشفاف)",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **أعمال المعمل**."
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **طلب معمل جديد**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s3",
+       "text": "اختر **المريض**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s4",
+       "text": "اختر **نوع العمل**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s5",
+       "text": "املأ الحقل **الأسنان**. أرقام FDI مفصولة بفواصل.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s6",
+       "text": "اختر **المادة**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s7",
+       "text": "املأ الحقل **اللون**. مطلوب للأعمال بلون السن مثل A2.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s8",
+       "text": "اختر **المنفّذ**. **معمل خارجي** أو **داخل العيادة** ثم المعمل.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s9",
+       "text": "اختر **الطبعة**. **فيزيائية** أو **مسح رقمي**. للمسح اكتب **مرجع ملف المسح**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s10",
+       "text": "اضغط على **تسجيل التطهير**. للطبعة الفيزيائية: اكتب المطهّر المستخدم.",
+       "when": "perm:dental.lab.manage AND state:order=DRAFT"
+      },
+      {
+       "id": "s11",
+       "text": "اضغط على **إرسال**.",
+       "when": "perm:dental.lab.manage AND state:order=DRAFT"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Commander et suivre un travail de laboratoire (couronnes, bridges, prothèses, aligneurs)",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Travaux de laboratoire**."
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Nouvelle commande de laboratoire**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s3",
+       "text": "Choisissez **Patient**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s4",
+       "text": "Choisissez **Type de travail**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s5",
+       "text": "Renseignez **Dents**. Numéros FDI séparés par des virgules.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s6",
+       "text": "Choisissez **Matériau**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s7",
+       "text": "Renseignez **Teinte**. Nécessaire pour les travaux de la couleur de la dent, par ex. A2.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s8",
+       "text": "Choisissez **Réalisé par**. **Laboratoire externe** ou **Interne**, puis le laboratoire.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s9",
+       "text": "Choisissez **Empreinte**. **Physique** ou **Scan numérique**. Pour un scan, saisissez **Référence du fichier de scan**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s10",
+       "text": "Sélectionnez **Enregistrer la désinfection**. Pour une empreinte physique : indiquez le désinfectant utilisé.",
+       "when": "perm:dental.lab.manage AND state:order=DRAFT"
+      },
+      {
+       "id": "s11",
+       "text": "Sélectionnez **Envoyer**.",
+       "when": "perm:dental.lab.manage AND state:order=DRAFT"
+      }
+     ]
+    },
+    "es": {
+     "title": "Pedir y seguir trabajos de laboratorio (coronas, puentes, prótesis, alineadores)",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Trabajos de laboratorio**."
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Nueva orden de laboratorio**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s3",
+       "text": "Elija **Paciente**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s4",
+       "text": "Elija **Tipo de trabajo**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s5",
+       "text": "Complete **Dientes**. Números FDI separados por comas.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s6",
+       "text": "Elija **Material**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s7",
+       "text": "Complete **Color**. Necesario para trabajos del color del diente, p. ej. A2.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s8",
+       "text": "Elija **Realizado por**. **Laboratorio externo** o **Propio**, y luego el laboratorio.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s9",
+       "text": "Elija **Impresión**. **Física** o **Escaneo digital**. Para un escaneo indique **Referencia del archivo de escaneo**.",
+       "when": "perm:dental.lab.manage"
+      },
+      {
+       "id": "s10",
+       "text": "Seleccione **Registrar la desinfección**. Para una impresión física: indique el desinfectante usado.",
+       "when": "perm:dental.lab.manage AND state:order=DRAFT"
+      },
+      {
+       "id": "s11",
+       "text": "Seleccione **Enviar**.",
+       "when": "perm:dental.lab.manage AND state:order=DRAFT"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-notes",
+   "module": "dental",
+   "personas": [
+    "dentist",
+    "hygienist"
+   ],
+   "locales": {
+    "en": {
+     "title": "Write, sign and add to a clinical note",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Notes**."
+      },
+      {
+       "id": "s2",
+       "text": "Select **New note**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s3",
+       "text": "Choose **Type**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "Fill in **Complaint (S)**. Then **Findings (O)**, **Assessment (A)** and **Plan (P)** as needed, or just **Text**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "Select **Save**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "Select **Sign**. This button is on the note card. Signing seals the note.",
+       "when": "perm:dental.sign AND state:note=DRAFT"
+      }
+     ]
+    },
+    "ar": {
+     "title": "كتابة ملاحظة سريرية وتوقيعها والإضافة عليها",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **الملاحظات**."
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **ملاحظة جديدة**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s3",
+       "text": "اختر **النوع**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "املأ الحقل **الشكوى (S)**. ثم **الفحص (O)** و**التقييم (A)** و**الخطة (P)** حسب الحاجة، أو **النص** فقط.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "اضغط على **حفظ**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "اضغط على **توقيع**. هذا الزر في بطاقة الملاحظة. التوقيع يختم الملاحظة.",
+       "when": "perm:dental.sign AND state:note=DRAFT"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Rédiger, signer et compléter une note clinique",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Notes**."
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Nouvelle note**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s3",
+       "text": "Choisissez **Type**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "Renseignez **Motif de consultation (S)**. Puis **Constatations (O)**, **Évaluation (A)** et **Plan (P)** selon le besoin, ou seulement **Texte**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "Sélectionnez **Enregistrer**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "Sélectionnez **Signer**. Ce bouton se trouve sur la fiche de la note. La signature scelle la note.",
+       "when": "perm:dental.sign AND state:note=DRAFT"
+      }
+     ]
+    },
+    "es": {
+     "title": "Redactar, firmar y complementar una nota clínica",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Notas**."
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Nueva nota**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s3",
+       "text": "Elija **Tipo**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s4",
+       "text": "Complete **Motivo de consulta (S)**. Luego **Hallazgos (O)**, **Valoración (A)** y **Plan (P)** según haga falta, o solo **Texto**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s5",
+       "text": "Seleccione **Guardar**.",
+       "when": "perm:dental.chart"
+      },
+      {
+       "id": "s6",
+       "text": "Seleccione **Firmar**. Este botón está en la tarjeta de la nota. Firmar sella la nota.",
+       "when": "perm:dental.sign AND state:note=DRAFT"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-plan-accept",
+   "module": "dental",
+   "personas": [
+    "coordinator",
+    "dentist",
+    "billing"
+   ],
+   "locales": {
+    "en": {
+     "title": "Issue a quotation and record the patient's acceptance of a plan",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Treatment plans**."
+      },
+      {
+       "id": "s2",
+       "text": "Select **Quotations**. Opens the quotations of this plan."
+      },
+      {
+       "id": "s3",
+       "text": "Select **Issue a quotation**. A new version replaces an older one when the plan has changed.",
+       "when": "any(perm:dental.plan | perm:dental.billing.manage)"
+      },
+      {
+       "id": "s4",
+       "text": "Select **Accept price**. Or **Decline price**. Choose who is giving the answer, enter the signer's name and confirm."
+      },
+      {
+       "id": "s5",
+       "text": "Select **Close**."
+      },
+      {
+       "id": "s6",
+       "text": "Select **Record acceptance**. A consent form dialog opens: complete it as in the consent guide, then name the guardian if the patient is under age.",
+       "when": "perm:dental.plan AND state:plan=PRESENTED"
+      }
+     ]
+    },
+    "ar": {
+     "title": "إصدار عرض سعر وتسجيل موافقة المريض على الخطة",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **خطط العلاج**."
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **عروض الأسعار**. يفتح عروض أسعار هذه الخطة."
+      },
+      {
+       "id": "s3",
+       "text": "اضغط على **إصدار عرض سعر**. تحل نسخة جديدة محل القديمة عندما تتغير الخطة.",
+       "when": "any(perm:dental.plan | perm:dental.billing.manage)"
+      },
+      {
+       "id": "s4",
+       "text": "اضغط على **قبول السعر**. أو **رفض السعر**. اختر من يعطي الرد واكتب اسم الموقّع وأكّد."
+      },
+      {
+       "id": "s5",
+       "text": "اضغط على **إغلاق**."
+      },
+      {
+       "id": "s6",
+       "text": "اضغط على **تسجيل الموافقة**. تفتح نافذة نموذج موافقة: أكملها كما في دليل الموافقات، ثم اكتب ولي الأمر إذا كان المريض قاصرًا.",
+       "when": "perm:dental.plan AND state:plan=PRESENTED"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Émettre un devis et enregistrer l'acceptation du plan par le patient",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Plans de traitement**."
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Devis**. Ouvre les devis de ce plan."
+      },
+      {
+       "id": "s3",
+       "text": "Sélectionnez **Émettre un devis**. Une nouvelle version remplace l'ancienne quand le plan a changé.",
+       "when": "any(perm:dental.plan | perm:dental.billing.manage)"
+      },
+      {
+       "id": "s4",
+       "text": "Sélectionnez **Accepter le prix**. Ou **Refuser le prix**. Indiquez qui répond, saisissez le nom du signataire et confirmez."
+      },
+      {
+       "id": "s5",
+       "text": "Sélectionnez **Fermer**."
+      },
+      {
+       "id": "s6",
+       "text": "Sélectionnez **Enregistrer l'acceptation**. Une fenêtre de consentement s'ouvre : complétez-la comme dans le guide du consentement, puis indiquez le tuteur si le patient est mineur.",
+       "when": "perm:dental.plan AND state:plan=PRESENTED"
+      }
+     ]
+    },
+    "es": {
+     "title": "Emitir un presupuesto y registrar la aceptación del plan por el paciente",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Planes de tratamiento**."
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Presupuestos**. Abre los presupuestos de este plan."
+      },
+      {
+       "id": "s3",
+       "text": "Seleccione **Emitir un presupuesto**. Una versión nueva reemplaza a la anterior cuando el plan cambió.",
+       "when": "any(perm:dental.plan | perm:dental.billing.manage)"
+      },
+      {
+       "id": "s4",
+       "text": "Seleccione **Aceptar el precio**. O **Rechazar el precio**. Indique quién responde, escriba el nombre del firmante y confirme."
+      },
+      {
+       "id": "s5",
+       "text": "Seleccione **Cerrar**."
+      },
+      {
+       "id": "s6",
+       "text": "Seleccione **Registrar la aceptación**. Se abre el formulario de consentimiento: complételo como en la guía de consentimientos y, si el paciente es menor, indique al tutor.",
+       "when": "perm:dental.plan AND state:plan=PRESENTED"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-plan-build",
+   "module": "dental",
+   "personas": [
+    "dentist",
+    "coordinator"
+   ],
+   "locales": {
+    "en": {
+     "title": "Build a phased treatment plan, see the estimate and present it",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Treatment plans**."
+      },
+      {
+       "id": "s2",
+       "text": "Select **New treatment plan**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s3",
+       "text": "Choose **Procedure**. Depending on the procedure you are asked for a tooth, surfaces, a quadrant or an arch. Hints show if it needs written consent, an image or lab work.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s4",
+       "text": "Fill in **Phase**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s5",
+       "text": "Fill in **session(s)**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s6",
+       "text": "Choose **Depends on**. Optional: pick an item that must be done first.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s7",
+       "text": "Select **Add to plan**. Repeat steps 3 to 7 for each item. The estimate line updates as you add.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s8",
+       "text": "Select **Save as draft**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s9",
+       "text": "Select **Estimate**. Opens the estimate with a price per line and the total.",
+       "when": "any(perm:dental.plan | perm:dental.front_desk | perm:dental.billing.view)"
+      },
+      {
+       "id": "s10",
+       "text": "Select **Show to patient**. Shows the plan to the patient in plain words, without internal notes.",
+       "when": "any(perm:dental.plan | perm:dental.front_desk | perm:dental.billing.view)"
+      },
+      {
+       "id": "s11",
+       "text": "Select **Present to patient**.",
+       "when": "perm:dental.plan AND state:plan=DRAFT"
+      }
+     ]
+    },
+    "ar": {
+     "title": "بناء خطة علاج على مراحل وعرض التقدير وتقديمها للمريض",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **خطط العلاج**."
+      },
+      {
+       "id": "s2",
+       "text": "اضغط على **خطة علاج جديدة**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s3",
+       "text": "اختر **الإجراء**. حسب الإجراء يُطلب منك سن أو أسطح أو ربع أو فك. تظهر تلميحات إذا كان يحتاج موافقة مكتوبة أو صورة أو عمل معمل.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s4",
+       "text": "املأ الحقل **المرحلة**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s5",
+       "text": "املأ الحقل **جلسة**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s6",
+       "text": "اختر **يعتمد على**. اختياري: اختر بندًا يجب إنجازه أولًا.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s7",
+       "text": "اضغط على **أضف إلى الخطة**. كرر الخطوات من 3 إلى 7 لكل بند. يتحدث سطر التقدير أثناء الإضافة.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s8",
+       "text": "اضغط على **حفظ كمسودة**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s9",
+       "text": "اضغط على **التقدير**. يفتح التقدير بسعر كل سطر والإجمالي.",
+       "when": "any(perm:dental.plan | perm:dental.front_desk | perm:dental.billing.view)"
+      },
+      {
+       "id": "s10",
+       "text": "اضغط على **عرض للمريض**. يعرض الخطة للمريض بكلمات بسيطة دون ملاحظات داخلية.",
+       "when": "any(perm:dental.plan | perm:dental.front_desk | perm:dental.billing.view)"
+      },
+      {
+       "id": "s11",
+       "text": "اضغط على **عرض على المريض**.",
+       "when": "perm:dental.plan AND state:plan=DRAFT"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Construire un plan de traitement par phases, voir l'estimation et le présenter",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Plans de traitement**."
+      },
+      {
+       "id": "s2",
+       "text": "Sélectionnez **Nouveau plan de traitement**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s3",
+       "text": "Choisissez **Acte**. Selon l'acte, on demande une dent, des faces, un quadrant ou une arcade. Des indications signalent consentement écrit, image ou travail de laboratoire.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s4",
+       "text": "Renseignez **Phase**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s5",
+       "text": "Renseignez **séance(s)**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s6",
+       "text": "Choisissez **Dépend de**. Facultatif : choisissez un élément à réaliser d'abord.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s7",
+       "text": "Sélectionnez **Ajouter au plan**. Répétez les étapes 3 à 7 pour chaque élément. La ligne d'estimation se met à jour.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s8",
+       "text": "Sélectionnez **Enregistrer comme brouillon**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s9",
+       "text": "Sélectionnez **Devis**. Ouvre l'estimation avec le prix par ligne et le total.",
+       "when": "any(perm:dental.plan | perm:dental.front_desk | perm:dental.billing.view)"
+      },
+      {
+       "id": "s10",
+       "text": "Sélectionnez **Montrer au patient**. Montre le plan au patient en termes simples, sans notes internes.",
+       "when": "any(perm:dental.plan | perm:dental.front_desk | perm:dental.billing.view)"
+      },
+      {
+       "id": "s11",
+       "text": "Sélectionnez **Présenter au patient**.",
+       "when": "perm:dental.plan AND state:plan=DRAFT"
+      }
+     ]
+    },
+    "es": {
+     "title": "Crear un plan de tratamiento por fases, ver la estimación y presentarlo",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Planes de tratamiento**."
+      },
+      {
+       "id": "s2",
+       "text": "Seleccione **Nuevo plan de tratamiento**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s3",
+       "text": "Elija **Procedimiento**. Según el procedimiento se pide diente, superficies, cuadrante o arcada. Las indicaciones señalan si necesita consentimiento escrito, imagen o trabajo de laboratorio.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s4",
+       "text": "Complete **Fase**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s5",
+       "text": "Complete **sesión(es)**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s6",
+       "text": "Elija **Depende de**. Opcional: elija un elemento que debe hacerse primero.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s7",
+       "text": "Seleccione **Añadir al plan**. Repita los pasos 3 a 7 para cada elemento. La línea de estimación se actualiza.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s8",
+       "text": "Seleccione **Guardar como borrador**.",
+       "when": "perm:dental.plan"
+      },
+      {
+       "id": "s9",
+       "text": "Seleccione **Presupuesto**. Abre la estimación con precio por línea y total.",
+       "when": "any(perm:dental.plan | perm:dental.front_desk | perm:dental.billing.view)"
+      },
+      {
+       "id": "s10",
+       "text": "Seleccione **Mostrar al paciente**. Muestra el plan al paciente en lenguaje sencillo, sin notas internas.",
+       "when": "any(perm:dental.plan | perm:dental.front_desk | perm:dental.billing.view)"
+      },
+      {
+       "id": "s11",
+       "text": "Seleccione **Presentar al paciente**.",
+       "when": "perm:dental.plan AND state:plan=DRAFT"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "guideId": "d-plan-progress",
+   "module": "dental",
+   "personas": [
+    "dentist",
+    "assistant"
+   ],
+   "locales": {
+    "en": {
+     "title": "Follow a multi-visit plan: record a session, item consent and materials",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Select **Chairside**."
+      },
+      {
+       "id": "s2",
+       "text": "Check **Treatment to do**. Each row shows sessions done out of planned and the consent badge."
+      },
+      {
+       "id": "s3",
+       "text": "Select **Sign consent**. On the plan card in the plans tab. Complete the consent form as in the consent guide.",
+       "when": "perm:dental.treat AND state:item=NEEDS_CONSENT"
+      },
+      {
+       "id": "s4",
+       "text": "Select **Record material**. Choose the lot and the quantity. A recalled or expired lot cannot be chosen.",
+       "when": "any(perm:dental.treat | perm:dental.assist)"
+      },
+      {
+       "id": "s5",
+       "text": "Select **Complete a session**. Use it once per visit, after the work was done.",
+       "when": "perm:dental.treat"
+      },
+      {
+       "id": "s6",
+       "text": "Select **Defer**. Only if an item is set aside; enter the reason.",
+       "when": "perm:dental.plan"
+      }
+     ]
+    },
+    "ar": {
+     "title": "متابعة خطة متعددة الزيارات: تسجيل جلسة وموافقة البند والمواد",
+     "status": "SOURCE_AUTHORED",
+     "needsNativeReview": false,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "اضغط على **عند الكرسي**."
+      },
+      {
+       "id": "s2",
+       "text": "راجع **العلاج المطلوب**. يعرض كل صف الجلسات المنجزة من المخططة وشارة الموافقة."
+      },
+      {
+       "id": "s3",
+       "text": "اضغط على **توقيع الموافقة**. في بطاقة الخطة داخل تبويب الخطط. أكمل نموذج الموافقة كما في دليل الموافقات.",
+       "when": "perm:dental.treat AND state:item=NEEDS_CONSENT"
+      },
+      {
+       "id": "s4",
+       "text": "اضغط على **تسجيل المادة**. اختر التشغيلة والكمية. لا يمكن اختيار تشغيلة مسحوبة أو منتهية.",
+       "when": "any(perm:dental.treat | perm:dental.assist)"
+      },
+      {
+       "id": "s5",
+       "text": "اضغط على **إنهاء جلسة**. استخدمه مرة لكل زيارة بعد إنجاز العمل.",
+       "when": "perm:dental.treat"
+      },
+      {
+       "id": "s6",
+       "text": "اضغط على **تأجيل**. فقط إذا تم تأجيل بند؛ اكتب السبب.",
+       "when": "perm:dental.plan"
+      }
+     ]
+    },
+    "fr": {
+     "title": "Suivre un plan sur plusieurs visites : séance, consentement d'élément et matériaux",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Sélectionnez **Au fauteuil**."
+      },
+      {
+       "id": "s2",
+       "text": "Vérifiez **Soins à réaliser**. Chaque ligne indique les séances faites sur prévues et le badge de consentement."
+      },
+      {
+       "id": "s3",
+       "text": "Sélectionnez **Sign consent**. Sur la fiche du plan dans l'onglet des plans. Complétez le formulaire comme dans le guide du consentement.",
+       "when": "perm:dental.treat AND state:item=NEEDS_CONSENT"
+      },
+      {
+       "id": "s4",
+       "text": "Sélectionnez **Enregistrer un matériau**. Choisissez le lot et la quantité. Un lot rappelé ou périmé ne peut pas être choisi.",
+       "when": "any(perm:dental.treat | perm:dental.assist)"
+      },
+      {
+       "id": "s5",
+       "text": "Sélectionnez **Terminer une séance**. Utilisez-le une fois par visite, une fois le travail fait.",
+       "when": "perm:dental.treat"
+      },
+      {
+       "id": "s6",
+       "text": "Sélectionnez **Reporter**. Seulement si un élément est mis de côté ; indiquez le motif.",
+       "when": "perm:dental.plan"
+      }
+     ]
+    },
+    "es": {
+     "title": "Seguir un plan de varias visitas: registrar sesión, consentimiento del elemento y materiales",
+     "status": "MACHINE_DRAFT",
+     "needsNativeReview": true,
+     "steps": [
+      {
+       "id": "s1",
+       "text": "Seleccione **Junto al sillón**."
+      },
+      {
+       "id": "s2",
+       "text": "Revise **Tratamiento por hacer**. Cada fila muestra sesiones hechas de las previstas y la insignia de consentimiento."
+      },
+      {
+       "id": "s3",
+       "text": "Seleccione **Sign consent**. En la tarjeta del plan dentro de la pestaña de planes. Complete el formulario como en la guía de consentimientos.",
+       "when": "perm:dental.treat AND state:item=NEEDS_CONSENT"
+      },
+      {
+       "id": "s4",
+       "text": "Seleccione **Registrar material**. Elija el lote y la cantidad. Un lote retirado o caducado no puede elegirse.",
+       "when": "any(perm:dental.treat | perm:dental.assist)"
+      },
+      {
+       "id": "s5",
+       "text": "Seleccione **Completar una sesión**. Úselo una vez por visita, cuando el trabajo esté hecho.",
+       "when": "perm:dental.treat"
+      },
+      {
+       "id": "s6",
+       "text": "Seleccione **Aplazar**. Solo si un elemento se aparta; indique el motivo.",
+       "when": "perm:dental.plan"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

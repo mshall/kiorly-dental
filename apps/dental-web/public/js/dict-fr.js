@@ -1421,5 +1421,16 @@ export const ROWS_FR = [
 ["cc3.zoomOut", "Zoom arrière"],
 ["cc3.generic", "Un adulte générique, pas ce patient. Le schéma fait foi. Les dents de sagesse et les dents de lait n'ont pas de modèle 3D."],
 ["nav.myWebsite", "Mon site web"],
+["nav.help", "Aide"],
+["help.subtitle", "Guides pas à pas pour votre rôle."],
+["help.search", "Rechercher dans les guides"],
+["help.draft", "Brouillon : pas encore relu"],
+["help.fallback", "Affiché en anglais"],
+["help.needsFeature", "Nécessite l'activation d'une fonctionnalité"],
+["help.open", "Ouvrir cet écran"],
+["help.results", "{n} guides"],
+["help.appliesWhen", "S'applique quand"],
+["help.empty", "Aucun guide ne correspond à votre recherche."],
+["help.none", "Aucun guide n'est encore disponible pour votre rôle."],
 ];
 export const HELD_FR = ["cred.k.PROFESSIONAL_LICENCE","cred.k.FACILITY_LICENCE","cx.step.fee_schedule","cx.step.licence","cx.step.terms","cx.acceptTerms","cx.termsAccepted","cx.markLicence","price","role.billing","nav.billing","alert.allergy","alert.medication","tab.rx","tab.billing","overview.balance","overview.balanceHint","chart.addFinding","plans.guardian","plans.signConsent","plans.payment","plans.needsConsent","imaging.referral","consent.sign","consent.signNow","consent.signed","consent.form","consent.text","consent.signedBy","consent.byPatient","consent.byGuardian","consent.signerName","consent.guardianRef","consent.guardianHint","consent.witness","consent.method","consent.typed","consent.drawn","consent.sigPad","consent.clearSig","consent.drawFirst","consent.minorNote","consent.legalNote","consent.none","consent.noneHint","consent.noneApproved","consent.valid","consent.withdrawn","consent.withdraw","consent.withdrawText","rx.new","rx.noticeShort","rx.indication","rx.drug","rx.strength","rx.dose","rx.route","rx.frequency","rx.days","rx.instructions","rx.issue","rx.allergyConfirm","rx.print","rx.cancel","rx.cancelText","rx.handoff","rx.handoffOff","rx.none","rx.noneHint","kp.payOnline","billing.invoices","billing.invoice","billing.number","billing.paid","billing.balance","billing.none","billing.noneHint","billing.notFiscal","billing.exportCsv","billing.fromPlan","billing.fromPlanHint","billing.noPlan","billing.createInvoice","billing.issue","billing.takePayment","billing.payment","billing.refund","billing.void","billing.voidText","billing.amount","billing.method","billing.reference","pm.KIORLY_PAY","ster.result","step.fee-schedule","step.consent-forms","settings.licence","settings.licenceHint","flag.erx","err.CONSENT_REQUIRED","err.LEGAL_REVIEW_REQUIRED","err.ALLERGY_CHECK_REQUIRED","err.REFUND_TOO_LARGE","err.PRICE_MISSING","err.GUARDIAN_REQUIRED","basis.invoice","rule.INVOICE_OVERDUE","cs.planConsent","cs.noConsent","pr.noPrice","pr.consentNote","err.QUOTE_PRICE_MISSING","err.QUOTE_STALE","err.QUOTE_EXPIRED","err.QUOTE_PLAN_CLOSED","fi.rule.PRICE_MISMATCH","fi.rule.REFUND_DUPLICATE","fi.rule.SUPPLIER_PRICE_RISE","cc2.noAllergyRecord","cc3.results"];

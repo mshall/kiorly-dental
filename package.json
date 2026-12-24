@@ -20,10 +20,12 @@
     "test:arch": "node --test \"test/*.test.ts\"",
     "e2e:stack": "node scripts/e2e-private-stack.ts",
     "ci:test": "npm run typecheck && npm run test:unit && KX_REQUIRE_BROWSER=1 npm run test:integration && npm run e2e:stack && npm run compat:pay",
+    "guides:bundle": "node tools/guides/bundle.mjs",
     "compat:pay": "kiorly-pay-compat --package apps/dental-api/package.json --require ^2.0.0"
   },
   "devDependencies": {
     "@kiorly/engines": "file:vendor/kiorly-engines-1.0.0.tgz",
+    "@kiorly/ui-components": "file:vendor/kiorly-ui-components-0.10.0.tgz",
     "typescript": "^7.1.2"
   },
   "overrides": {
