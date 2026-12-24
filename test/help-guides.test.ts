@@ -19,7 +19,7 @@ const bundle = JSON.parse(readFileSync(join(PUB, "guides/guides.json"), "utf8"))
 
 test("the committed bundle is exactly what the pinned package and the articles produce", () => {
   execFileSync(process.execPath, [join(ROOT, "tools/guides/bundle.mjs"), "--check"], { stdio: "pipe" });
-  assert.match(bundle.source, /^@kiorly\/ui-components 0\.10\./);
+  assert.match(bundle.source, /^@kiorly\/ui-components 0\.10\.1$/);
 });
 
 test("guides are bundled (count > 0, only articles/) in ar, en, fr and es, each with steps", () => {
@@ -47,6 +47,20 @@ test("role filter: each Dental role sees its own guides, the administrator sees 
   assert.deepEqual(personasForMe({ user: { role: "STAFF" }, permissions: ["dental.view"] }), []);
 });
 
+test("localized condition markers are parsed by the package (no raw markup in any locale) and conditions are not shown raw", async () => {
+  for (const g of bundle.guides) for (const [l, b] of Object.entries(g.locales)) for (const st of b.steps as Array<{ text: string; when?: string }>) {
+    assert.doesNotMatch(st.text, /_\(|\)_|`/, `${g.guideId}/${l}/${st.text.slice(0, 40)}`);
+  }
+  assert.ok(bundle.guides.some((g) => (g.locales.ar!.steps as Array<{ when?: string }>).some((st) => st.when)), "ar conditions are recognised");
+  assert.doesNotMatch(readFileSync(join(PUB, "js/views/help.js"), "utf8"), /\.when\b[^/\n]*kui-guides__when|kui-guides__when/, "raw condition tokens are not rendered");
+});
+
+test("every guide opens a real in-app screen", () => {
+  const routes = new Set(["/billing", "/schedule", "/lab", "/patients"]);
+  for (const g of bundle.guides) { assert.ok(g.deepLink && core.safeDeepLink(g.deepLink), g.guideId); assert.ok(routes.has(g.deepLink!), `${g.guideId} ${g.deepLink}`); }
+  const main = readFileSync(join(PUB, "js/main.js"), "utf8"); for (const r of routes) assert.match(main, new RegExp(`\\["${r.slice(1)}"`), r);
+});
+
 test("search, locale fallback, in-app links only and no markup injection", () => {
   const g = bundle.guides;
   assert.ok(core.searchGuides(g, "billing", "en").length > 0);
@@ -63,7 +77,7 @@ test("the Help screen is wired: nav entry, route module, lazy bundle, strings in
   assert.match(main, /\["help", "help", "dental\.view"\]/); assert.match(main, /"chairside", "help"\]/);
   const view = readFileSync(join(PUB, "js/views/help.js"), "utf8");
   assert.match(view, /route\("help"/); assert.doesNotMatch(view, /innerHTML|style=|setAttribute\("style"/);
-  const keys = [...new Set([...view.matchAll(/\bt\("((?:nav\.help|help\.[A-Za-z]+))"/g)].map((m) => m[1]))]; assert.ok(keys.length >= 9);
+  const keys = [...new Set([...view.matchAll(/\bt\("((?:nav\.help|help\.[A-Za-z]+))"/g)].map((m) => m[1]))]; assert.ok(keys.length >= 8);
   const dict = (await import(pathToFileURL(join(PUB, "js/dict.js")).href)) as { ROWS: [string, string, string][] };
   const fr = (await import(pathToFileURL(join(PUB, "js/dict-fr.js")).href)) as { ROWS_FR: [string, string][] }; const es = (await import(pathToFileURL(join(PUB, "js/dict-es.js")).href)) as { ROWS_ES: [string, string][] };
   for (const k of keys) { const r = dict.ROWS.find((x) => x[0] === k); assert.ok(r && r[1] && r[2], k); assert.ok(fr.ROWS_FR.some((x) => x[0] === k && x[1]), `fr ${k}`); assert.ok(es.ROWS_ES.some((x) => x[0] === k && x[1]), `es ${k}`); }

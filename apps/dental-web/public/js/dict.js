@@ -92,7 +92,6 @@ export const ROWS = [
 ["help.needsFeature", "Needs a feature to be switched on", "يتطلب تفعيل ميزة"],
 ["help.open", "Open this screen", "افتح هذه الشاشة"],
 ["help.results", "{n} guides", "{n} دليل"],
-["help.appliesWhen", "Applies when", "ينطبق عندما"],
 ["help.empty", "No guide matches your search.", "لا يوجد دليل مطابق لبحثك."],
 ["help.none", "No guides are available for your role yet.", "لا توجد أدلة متاحة لدورك بعد."],
 ];

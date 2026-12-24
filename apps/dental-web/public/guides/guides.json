@@ -1,5 +1,5 @@
 {
- "source": "@kiorly/ui-components 0.10.0",
+ "source": "@kiorly/ui-components 0.10.1",
  "guides": [
   {
    "guideId": "d-billing-balance",
@@ -8,6 +8,7 @@
     "billing",
     "coordinator"
    ],
+   "deepLink": "/billing",
    "locales": {
     "en": {
      "title": "Invoice a plan, take payments in parts and read the balance",
@@ -161,6 +162,7 @@
    "personas": [
     "billing"
    ],
+   "deepLink": "/billing",
    "locales": {
     "en": {
      "title": "Send a Kiorly Pay payment link for the whole or part of an invoice",
@@ -300,6 +302,7 @@
     "assistant",
     "dentist"
    ],
+   "deepLink": "/schedule",
    "locales": {
     "en": {
      "title": "Book a chair, move a visit and follow the patient through the day",
@@ -535,6 +538,7 @@
     "hygienist",
     "assistant"
    ],
+   "deepLink": "/patients",
    "locales": {
     "en": {
      "title": "Read a patient's tooth chart and switch tooth numbering",
@@ -701,6 +705,7 @@
     "dentist",
     "hygienist"
    ],
+   "deepLink": "/patients",
    "locales": {
     "en": {
      "title": "Record findings on the tooth chart, sign, and correct a recording error",
@@ -915,6 +920,7 @@
     "coordinator",
     "dentist"
    ],
+   "deepLink": "/patients",
    "locales": {
     "en": {
      "title": "Record or withdraw a patient's consent",
@@ -1131,6 +1137,7 @@
     "assistant",
     "coordinator"
    ],
+   "deepLink": "/patients",
    "locales": {
     "en": {
      "title": "Attach photos, X-ray images and documents to a patient",
@@ -1325,6 +1332,7 @@
     "assistant",
     "dentist"
    ],
+   "deepLink": "/lab",
    "locales": {
     "en": {
      "title": "Order and track laboratory work (crowns, bridges, dentures, aligners)",
@@ -1579,6 +1587,7 @@
     "dentist",
     "hygienist"
    ],
+   "deepLink": "/patients",
    "locales": {
     "en": {
      "title": "Write, sign and add to a clinical note",
@@ -1734,6 +1743,7 @@
     "dentist",
     "billing"
    ],
+   "deepLink": "/patients",
    "locales": {
     "en": {
      "title": "Issue a quotation and record the patient's acceptance of a plan",
@@ -1876,6 +1886,7 @@
     "dentist",
     "coordinator"
    ],
+   "deepLink": "/patients",
    "locales": {
     "en": {
      "title": "Build a phased treatment plan, see the estimate and present it",
@@ -2130,6 +2141,7 @@
     "dentist",
     "assistant"
    ],
+   "deepLink": "/patients",
    "locales": {
     "en": {
      "title": "Follow a multi-visit plan: record a session, item consent and materials",
