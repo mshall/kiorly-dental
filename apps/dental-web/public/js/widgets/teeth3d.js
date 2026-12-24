@@ -43,7 +43,7 @@ export function Teeth3D({ findings = {}, selected = null, onSelect }) {
   async function open() {
     if (toggle.getAttribute("aria-expanded") === "true") { toggle.setAttribute("aria-expanded", "false"); toggle.textContent = t("cc3.show3d"); clear(stage); draw = () => {}; return; }
     toggle.setAttribute("aria-expanded", "true"); toggle.textContent = t("cc3.hide3d");
-    const canvas = h("canvas", { class: "t3d-canvas", role: "img", width: "640", height: "420" });
+    const canvas = h("canvas", { class: "t3d-canvas", dir: "ltr", "data-clinical-orientation": "teeth3d", role: "img", width: "640", height: "420" });
     const gl = canvas.getContext("webgl", { antialias: true, preserveDrawingBuffer: true }); if (!gl) return unavailable();
     let m; try { m = await load(); } catch { return unavailable(); }
     if (toggle.getAttribute("aria-expanded") !== "true") return;

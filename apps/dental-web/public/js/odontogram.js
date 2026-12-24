@@ -46,7 +46,7 @@ export function legend(cat) {
 
 export function Odontogram(o) {
   const { cat, dentition, onTooth, onSurface } = o; const st = { numbering: o.numbering ?? "FDI", findings: o.findings ?? {}, selected: o.selected ?? null, marks: new Set(o.marks ?? []), surfaces: new Set(o.surfaces ?? []), readOnly: !!o.readOnly };
-  const svg = h("svg", { class: "odo-svg", viewBox: `0 0 1000 ${dentition === "MIXED" ? 640 : 380}`, role: "group", "aria-label": t("chart.title") });
+  const svg = h("svg", { class: "odo-svg", direction: "ltr", "data-clinical-orientation": "odontogram", viewBox: `0 0 1000 ${dentition === "MIXED" ? 640 : 380}`, role: "group", "aria-label": t("chart.title") });
   const toothEls = new Map();
   function draw() {
     svg.replaceChildren(patterns()); toothEls.clear();
