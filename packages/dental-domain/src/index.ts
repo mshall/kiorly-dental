@@ -26,3 +26,4 @@ export * from "./recall.ts";
 export * from "./attachments.ts";
 export * from "./patient-profile.ts";
 export * from "./world-class.ts";
+export * from "./passport-proposal.ts";
