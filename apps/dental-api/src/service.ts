@@ -15,14 +15,17 @@ export const PATIENT_ACCOUNT_LABELS = {
   ar: { total: "الإجمالي", paid: "المدفوع", remaining: "الرصيد المتبقي" },
 } as const;
 
+/** The platform proves who the patient is; this proves the account is linked to that record, the link is not revoked and the patient app is on for the practice. */
+export async function linkedPatientRef(x: Ctx, i: Rec): Promise<string> {
+  if (!x.flags.has("dental.patient_app")) throw new GateError("FEATURE_DISABLED", "dental.patient_app is off for this organisation", { key: "dental.patient_app", scope: "org" });
+  const ref = ident(i.patientRef, "patientRef"), user = ident(i.kiorlyUserRef, "kiorlyUserRef");
+  if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorly_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
+  return ref;
+}
+
 export function serviceApi(op: Op) {
   const PERM = ["dental.patient_service"];
-  async function link(x: Ctx, i: Rec): Promise<string> {
-    if (!x.flags.has("dental.patient_app")) throw new GateError("FEATURE_DISABLED", "dental.patient_app is off for this organisation", { key: "dental.patient_app", scope: "org" });
-    const ref = ident(i.patientRef, "patientRef"), user = ident(i.kiorlyUserRef, "kiorlyUserRef");
-    if (!(await x.c.query("select 1 from patient_links where org_id=$1 and kiorly_user_ref=$2 and patient_ref=$3 and revoked_at is null", [x.orgId, user, ref])).rowCount) throw new DomainError("NOT_LINKED", "this account is not linked to that patient record");
-    return ref;
-  }
+  const link = linkedPatientRef;
   const home = op({ name: "patient-home", perm: PERM, audit: true, entity: "patient-link" }, async (x, i: Rec) => {
     const ref = await link(x, i);
     const fee = (await x.c.query("select value from config where org_id=$1 and key='price_list' order by version desc limit 1", [x.orgId])).rows[0]?.value as PriceList | undefined;

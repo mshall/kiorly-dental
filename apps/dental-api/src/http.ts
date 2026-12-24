@@ -185,6 +185,9 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/plans/:id/quotations", ({ p, params, body, key }) => app.quotationIssue(p, { ...body, planId: params[0] }, key));
   r("/v1/plans/:id/quotations", ({ p, params }) => app.quotationList(p, { planId: params[0]! }));
   w("/v1/plans/:id/presentation", ({ p, params, body }) => app.planPresentation(p, { ...body, planId: params[0] }));
+  w("/v1/plans/:id/passport-proposals", ({ p, params, body, key }) => app.proposalIssue(p, { ...body, planId: params[0] }, key));
+  r("/v1/plans/:id/passport-proposal", ({ p, params }) => app.proposalStaffView(p, { planId: params[0]! }));
+  w("/v1/passport-proposals/:id/withdraw", ({ p, params, body, key }) => app.proposalWithdraw(p, { ...body, proposalId: params[0] }, key));
   w("/v1/quotations/:id/decision", ({ p, params, body, key }) => app.quotationDecide(p, { ...body, quotationId: params[0] }, key));
   // material traceability and the lab price of a case
   w("/v1/material-lots", ({ p, body, key }) => app.materialReceive(p, body, key));
@@ -488,6 +491,7 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   w("/v1/service/link/redeem", ({ p, body, key }) => app.redeem(p, body, key));
   w("/v1/service/link/revoke", ({ p, body, key }) => app.revokeLink(p, body, key));
   add("POST", "/v1/service/patient-home", ({ p, body }) => app.patientHome(p, body), { read: true });
+  add("POST", "/v1/service/passport-proposal", ({ p, body }) => app.proposalPatientView(p, body), { read: true });
   w("/v1/service/appointment-request", ({ p, body, key }) => app.patientRequest(p, body, key));
   add("GET", "/healthz", async () => ({ ok: true }), { auth: false });
   add("GET", "/readyz", async () => { if (!(await (opts.ready?.() ?? Promise.resolve(true)))) throw new DomainError("NOT_READY", "database unavailable or migrations pending"); return { ready: true }; }, { auth: false });
