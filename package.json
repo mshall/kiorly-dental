@@ -23,7 +23,8 @@
     "compat:pay": "kiorly-pay-compat --package apps/dental-api/package.json --require ^2.0.0"
   },
   "devDependencies": {
-    "@kiorly/engines": "file:vendor/kiorly-engines-1.0.0.tgz"
+    "@kiorly/engines": "file:vendor/kiorly-engines-1.0.0.tgz",
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@kiorly/vertical-framework": "file:vendor/kiorly-vertical-framework-2.0.0.tgz"
