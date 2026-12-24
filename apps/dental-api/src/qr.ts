@@ -1,12 +1,7 @@
 // QR for the branded portal and print sheets: byte mode, error correction level M, versions 1 to 10 (up to 213 bytes). The symbol comes from `@kiorly/barcode`
 // (`compat: "dental"`, the mask rule of the former in-repo encoder), pinned byte for byte by test/qr-golden.test.ts. This module keeps its own size limit and its
 // own SVG writer, so the public page still needs no script and no third-party code at runtime. Verified in test/passport-portal.core.test.ts.
-import { createRequire } from "node:module";
-import type { encodeQr as EncodeQr } from "@kiorly/barcode/qr";
-
-// The API runs as native ES modules; `@kiorly/barcode` 0.2.0 ships its ESM build with extensionless relative imports that Node cannot resolve, so the
-// CommonJS build is loaded explicitly (same code, same output). Types still come from the package.
-const { encodeQr } = createRequire(import.meta.url)("@kiorly/barcode/qr") as { encodeQr: typeof EncodeQr };
+import { encodeQr } from "@kiorly/barcode/qr";
 
 export const QR_MAX_BYTES = 213;
 
