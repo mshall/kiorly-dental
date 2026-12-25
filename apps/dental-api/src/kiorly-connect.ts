@@ -70,6 +70,12 @@ export const unseal = (enc: string): string | undefined => {
   return tag === p[3] ? s : undefined;
 };
 const isEnrolment = (code: unknown): code is string => typeof code === "string" && !!enrolmentIdOf(code);
+/**
+ * W454 (Business-without-Marketplace): is a Kiorly host actually configured? An explicit `KIORLY_BASE_URL` / `KIORLY_API_URL`, or any non-production mode
+ * (KD_MODE other than production: the local default host is only a developer convenience). A production deployment that sets neither has no Marketplace
+ * to talk to, so the connection request answers KIORLY_NOT_CONFIGURED instead of sending a signed request to a loopback address.
+ */
+export const marketplaceConfigured = (env: Record<string, string | undefined> = process.env): boolean => !!(env.KIORLY_BASE_URL?.trim() || env.KIORLY_API_URL?.trim()) || env.KD_MODE !== "production";
 const marketplaceHost = () => (process.env.KIORLY_BASE_URL ?? process.env.KIORLY_API_URL ?? "http://localhost:4000").replace(/\/+$/, "").replace(/\/api\/v1$/, "");
 const deriveStatusToken = (orgId: string) => createHmac("sha256", createHash("sha256").update(kek()).digest()).update(`kiorly-connect-status:${orgId}`).digest("base64url");
 
@@ -150,6 +156,7 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
 
   const request = op({ name: "kiorly-connect-request", perm: ["dental.admin"], write: true, admin: true, entity: "kiorly-connect" }, async (x, i: Rec) => {
     kek(); // fail closed before anything is generated or sent
+    if (!marketplaceConfigured()) throw new DomainError("KIORLY_NOT_CONFIGURED", "Kiorly connection is not configured for this deployment");
     const state = await viewOf(x);
     const doc0 = await load(x.c, x.orgId);
     if (!state.canRequest && state.status !== "REQUESTED") throw new DomainError("CONFLICT", "Finish every required Connect step first");
