@@ -1,12 +1,13 @@
 import { DomainError } from "@kiorly/vertical-framework";
 import { workOrderOverview } from "@kiorly/dental-domain";
 import { activationOf, effectiveFlags } from "./core.ts";
+import { kuxfFlags } from "./kuxf-flags.ts";
 import type { Deps } from "./core.ts";
 import type { Principal } from "./auth.ts";
 
 /**
  * Staff mobile app (Kiorly) backend-for-frontend for Dental. `GET /v1/mobile/bootstrap` answers the shape every Kiorly product answers.
- * Modules are derived on the server from the caller's permissions, the organisation's flags and its granted entitlements. Absent flag means OFF.
+ * Modules are derived on the server from the caller's permissions, the organisation's flags and its granted entitlements. Absent flag means OFF, except the KUXF kill switches (`kuxf.*`), which are always written, true or false.
  * Nothing here returns patient data: work orders are listed by id, state, due date and vendor kind only.
  */
 export interface MobileModule { key: string; permission: string; /** sub-feature flag and entitlement that must also be on (lab work orders) */ flag?: string; screens: string[] }
@@ -38,6 +39,7 @@ export function mobileApi(d: Deps) {
       const flagRows = (await c.query("select key, enabled, gate_evidence from flag_state where org_id=$1", [p.orgId])).rows; const flagKeys: string[] = [...effectiveFlags(flagRows)];
       const ents: string[] = (await c.query("select key from entitlements where org_id=$1 and granted", [p.orgId])).rows.map((r) => r.key);
       const flags = Object.fromEntries(flagKeys.map((k) => [k, true]));
+      Object.assign(flags, kuxfFlags(flagRows)); // KUXF kill switches (W436): written true or false, the app treats an absent key as ON
       const master = flagKeys.includes("dental.enabled") && ents.includes("dental.access");
       // Staff app screens need the app flag (on by default for an entitled clinic) and the permission; lab work orders also need their own flag and add-on.
       const appOn = master && flagKeys.includes("dental.staff_app");

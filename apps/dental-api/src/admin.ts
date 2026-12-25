@@ -5,6 +5,7 @@ import type { Tx } from "./db.ts";
 import { KNOWN_ENTITLEMENTS, KNOWN_FLAGS, arr, bad, ident, isoDate, notFound, obj, oneOf, str, patientDob, num } from "./core.ts";
 import type { Deps, Op, Rec } from "./core.ts";
 import type { Principal } from "./auth.ts";
+import { isKuxfKillSwitch } from "./kuxf-flags.ts";
 
 const CONFIG_KEYS = ["numbering", "arabicDigits", "currency", "perio", "minorAgeYears", "imagingMaxAgeDays", "chairTurnoverMinutes", "defaultLabTurnaroundDays", "sterilization", "controlledIngredients", "commsHubMode", "detection", "timezone", "dayStartHour", "dayEndHour", "recallDays", "remindersEnabled", "followUpCooldownDays", "restrictChartReads", "revenueDeliveryRule", "accrualCutOverDate"];
 const LAYERS = ["MARKET", "ORGANIZATION"] as const;
@@ -34,6 +35,7 @@ export function adminApi(d: Deps, op: Op) {
   const setFlags = op({ name: "set-flags", perm: ["@KIORLY_ADMIN", "dental.admin"], write: true, admin: true, entity: "flags", org: (i: Rec) => ident(i.orgId, "orgId") }, async (x, i) => {
     const flags = obj(i.flags, "flags"); const evidence = i.gateEvidence ? obj(i.gateEvidence, "gateEvidence") : {};
     for (const [k, v] of Object.entries(flags)) {
+      if (isKuxfKillSwitch(k)) { if (typeof v !== "boolean") throw bad(`${k} must be true or false`); continue; } // KUXF kill switches (W436): not manifest flags, never locked, no gate
       const def = FLAG_DEF.get(k);
       if (!def) throw new DomainError("UNKNOWN_FLAG", `${k} is not a flag of the dental manifest (safety controls have no flag)`);
       if (typeof v !== "boolean") throw bad(`${k} must be true or false`);
