@@ -29,6 +29,7 @@ after(async () => { await w.close(); });
 
 /** Tables that carry no org_id on purpose. Each entry says why; a new table must be added here or get row level security. */
 const NO_ORG_ID: Record<string, string> = {
+  country_accounting_policy: "D-FIN-PERIOD-CLOSE-1: global registry of country accounting parameters (same for every tenant, no tenant data; values UNVALIDATED)",
   schema_migrations: "migration bookkeeping, no tenant data",
   organizations: "the tenant root; RLS on id",
   reference_dental_procedures: "E20 shared Kiorly-curated reference list (no tenant data; app role reads only)",
