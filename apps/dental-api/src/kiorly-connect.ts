@@ -7,6 +7,7 @@ import { INTAKE_PATH, enrolmentIdOf, newIntakeNonce, signIntakeRequest } from "@
 import { providerOnboarding } from "@kiorly/engines";
 import { DomainError } from "@kiorly/vertical-framework";
 import type { Ctx, Deps, Op, Rec } from "./core.ts";
+import { kiorlyMarketplaceBase } from "./kiorly-peer.ts";
 import { canRequest, computeDentalSteps, progressPct, type ConnectStatus, type ConnectStep } from "./kiorly-connect.logic.ts";
 
 /**
@@ -75,8 +76,9 @@ const isEnrolment = (code: unknown): code is string => typeof code === "string" 
  * (KD_MODE other than production: the local default host is only a developer convenience). A production deployment that sets neither has no Marketplace
  * to talk to, so the connection request answers KIORLY_NOT_CONFIGURED instead of sending a signed request to a loopback address.
  */
-export const marketplaceConfigured = (env: Record<string, string | undefined> = process.env): boolean => !!(env.KIORLY_BASE_URL?.trim() || env.KIORLY_API_URL?.trim()) || env.KD_MODE !== "production";
-const marketplaceHost = () => (process.env.KIORLY_BASE_URL ?? process.env.KIORLY_API_URL ?? "http://localhost:4000").replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+export const marketplaceConfigured = (env: Record<string, string | undefined> = process.env): boolean => kiorlyMarketplaceBase(env) !== null;
+/** W511: `null` in production when no Kiorly host is configured (was a loopback default in every mode). */
+export const marketplaceHost = (env: Record<string, string | undefined> = process.env): string | null => kiorlyMarketplaceBase(env);
 const deriveStatusToken = (orgId: string) => createHmac("sha256", createHash("sha256").update(kek()).digest()).update(`kiorly-connect-status:${orgId}`).digest("base64url");
 
 export function marketplaceConnectApi(d: Deps, op: Op) {
@@ -183,9 +185,11 @@ export function marketplaceConnectApi(d: Deps, op: Op) {
     });
     const ts = Math.floor(Date.now() / 1000);
     const headers = signIntakeRequest({ secret: code ?? intakeKey!, body, timestamp: ts, enrolmentCode: code });
+    const host = marketplaceHost(); // W511: resolved once, before anything is signed or sent
+    if (!host) throw new DomainError("KIORLY_NOT_CONFIGURED", "Kiorly connection is not configured for this deployment");
     let res: Response;
     try {
-      res = await fetch(`${marketplaceHost()}/api/v1${INTAKE_PATH}`, { method: "POST", headers, body, signal: AbortSignal.timeout(8000) });
+      res = await fetch(`${host}/api/v1${INTAKE_PATH}`, { method: "POST", headers, body, signal: AbortSignal.timeout(8000) });
     } catch {
       throw new DomainError("PROVIDER_ERROR", "Kiorly could not be reached");
     }
