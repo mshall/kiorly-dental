@@ -513,14 +513,17 @@ export function buildServer(app: App, tokens: TokenService, opts: ServerOptions 
   // The four-language contract (@kiorly/contracts/i18n) is served from the installed package, never copied into the web folder (same pattern as the shared staff design system).
   const I18N_DIR = resolve(fileURLToPath(new URL(".", import.meta.resolve("@kiorly/contracts/i18n"))));
   const I18N_FILES = /^kiorly-i18n\/(i18n\.js|chunk-[A-Z0-9]+\.js)$/;
+  // The Document Capture SDK (@kiorly/document-capture, vendored) is likewise served from the installed package: its ESM build only, .js files, no react entry, never copied.
+  const CAPTURE_DIR = resolve(fileURLToPath(new URL(".", import.meta.resolve("@kiorly/document-capture"))));
+  const CAPTURE_FILES = /^kiorly-document-capture\/(?!react\/)(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.js$/;
   const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".ico": "image/x-icon", ".png": "image/png", ".woff2": "font/woff2", ".ttf": "font/ttf", ".bin": "application/octet-stream" };
   const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
   /** Static workspace: GET /app/* only, traversal-safe, strict CSP (no inline script, no third-party origins). */
   const serveStatic = async (pathname: string, res: ServerResponse) => {
     const rel = pathname === "/app" || pathname === "/app/" ? "index.html" : pathname.slice("/app/".length);
-    const fromContract = I18N_FILES.test(rel);
-    const base = fromContract ? I18N_DIR : SHARED_FILES.test(rel) ? SHARED : WEB;
-    const file = fromContract ? resolve(base, rel.slice("kiorly-i18n/".length)) : resolve(base, normalize(rel));
+    const fromContract = I18N_FILES.test(rel), fromCapture = CAPTURE_FILES.test(rel);
+    const base = fromContract ? I18N_DIR : fromCapture ? CAPTURE_DIR : SHARED_FILES.test(rel) ? SHARED : WEB;
+    const file = fromContract ? resolve(base, rel.slice("kiorly-i18n/".length)) : fromCapture ? resolve(base, rel.slice("kiorly-document-capture/".length)) : resolve(base, normalize(rel));
     if (!file.startsWith(base + "/") || !MIME[extname(file)]) return send(res, 404, { error: "NOT_FOUND", code: "NOT_FOUND" });
     let data: Buffer; try { data = await readFile(file); } catch { return send(res, 404, { error: "NOT_FOUND", code: "NOT_FOUND" }); }
     res.writeHead(200, { "content-type": MIME[extname(file)]!, "cache-control": "no-store", "content-security-policy": CSP, "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "permissions-policy": "camera=(), microphone=(), geolocation=()" }); res.end(data);
