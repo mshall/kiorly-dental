@@ -13,7 +13,7 @@ import { FlagSnapshotCache, flagCacheConfig, installFlagCache } from "../src/fla
  * `kuxf.offline`; class Module, default ON, no lock, no gate). The app treats an absent key as ON and only an explicit false as OFF, and this map lists
  * only flags that are ON, so a switched-off key has to be written as false. Real Postgres, synthetic data.
  */
-const KUXF = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline"] as const;
+const KUXF = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline", "kuxf.wallet", "kuxf.nfc"] as const;
 const SECRET = "test-flags-secret-0123456789";
 let w: World; let S: Site; let S2: Site; let dir = ""; const clock = 1_800_000_000_000;
 before(async () => { w = await createWorld(); S = await buildSite(w, { label: "kx1" }); S2 = await buildSite(w, { label: "kx2" }); });
@@ -25,7 +25,7 @@ const boot = async (site: Site) => ok(await w.call(who.assistant(site.orgId), "G
 const setFlag = async (site: Site, key: string, enabled: boolean) => ok(await w.call(who.kiorly(site.orgId), "PUT", `/v1/admin/organizations/${site.orgId}/flags`, { flags: { [key]: enabled } }));
 const strip = (b: Record<string, unknown>) => { const { flags: _f, serverTime: _s, ...rest } = b; return rest; };
 const kuxfOf = (f: Record<string, boolean>) => Object.fromEntries(KUXF.map((k) => [k, f[k]]));
-const ALL_ON = { "kuxf.deep_links": true, "kuxf.barcode": true, "kuxf.offline": true };
+const ALL_ON = { "kuxf.deep_links": true, "kuxf.barcode": true, "kuxf.offline": true, "kuxf.wallet": true, "kuxf.nfc": true };
 async function installSnapshot(flags: { key: string; off?: boolean }[]) {
   const body = { product: "kiorly-dental", version: 1, generatedAt: "2026-12-19T10:00:00.000Z", flags: flags.map((f) => ({ key: f.key, class: "MODULE", scopes: ["GLOBAL", "MARKET", "ORG"], dependsOn: [], launchLocked: false, gateSatisfied: false, values: f.off ? { global: "OFF" } : {} })) };
   const fetchImpl = (async () => new Response(JSON.stringify({ ...body, signature: signSnapshot(SECRET, body) }), { status: 200 })) as unknown as typeof fetch;
@@ -56,7 +56,7 @@ test("an organisation override of one key turns only that key false, only for th
 
 test("the flag admin accepts the kuxf keys, still refuses unknown keys, and a kuxf key never needs gate evidence", async () => {
   for (const k of KUXF) await setFlag(S2, k, false);
-  assert.deepEqual(kuxfOf((await boot(S2)).flags), { "kuxf.deep_links": false, "kuxf.barcode": false, "kuxf.offline": false });
+  assert.deepEqual(kuxfOf((await boot(S2)).flags), { "kuxf.deep_links": false, "kuxf.barcode": false, "kuxf.offline": false, "kuxf.wallet": false, "kuxf.nfc": false });
   const r = await w.call(who.kiorly(S2.orgId), "PUT", `/v1/admin/organizations/${S2.orgId}/flags`, { flags: { "kuxf.unknown_key": false } });
   assert.deepEqual([r.status, (r.body as { code?: string }).code], [422, "UNKNOWN_FLAG"], "an unknown key is refused");
   const nb = await w.call(who.kiorly(S2.orgId), "PUT", `/v1/admin/organizations/${S2.orgId}/flags`, { flags: { "kuxf.barcode": "no" } });
