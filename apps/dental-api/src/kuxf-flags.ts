@@ -7,7 +7,7 @@ import { flagBlockedByControlPlane } from "./flag-snapshot-cache.ts";
  * The staff app treats an absent key as ON and only an explicit false as OFF, so every key is always written, true or false.
  * Nothing else is gated by them: they never change modules, entitlement, activation, permissions or any clinical behaviour.
  */
-export const KUXF_KILL_SWITCH_KEYS = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline"] as const;
+export const KUXF_KILL_SWITCH_KEYS = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline", "kuxf.wallet", "kuxf.nfc"] as const;
 export const isKuxfKillSwitch = (key: string): boolean => (KUXF_KILL_SWITCH_KEYS as readonly string[]).includes(key);
 
 export function kuxfFlags(rows: readonly { key: string; enabled: boolean }[]): Record<string, boolean> {
