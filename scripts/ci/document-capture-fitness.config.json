@@ -1,0 +1,6 @@
+{
+  "repo": "kiorly-dental",
+  "roots": ["apps", "packages"],
+  "sdkHomes": [],
+  "ignoreFiles": []
+}

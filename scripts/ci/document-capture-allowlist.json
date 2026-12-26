@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "note": "One entry per file, exact per-signal counts, generated from the current tree for W583-D2 (Document Capture fitness rule adoption, Kiorly Dental). Rows are only ever removed or lowered. Rules: Clinic _docs/document-capture/FITNESS_RULE.md; inventory row: Clinic _docs/document-capture/INVENTORY.md (DN-01).",
+  "entries": [
+    {"id":"DN-01","file":"apps/dental-web/public/js/views/records.js","signals":{"FILE_INPUT":1},"class":"SDK_HELPER_PENDING_RETIREMENT","owner":"DC-10","expiry":null,"expiryRef":"exempt pending retirement: legacy native chooser kept only when the DN-01 kill switch (DOCUMENT_CAPTURE_SDK) is off or the shared SDK does not load; the records upload runs on the Document Capture SDK import path since W448 (PR 85, default on), byte identity per kind; the native fallback retires with the kill switch"}
+  ]
+}
